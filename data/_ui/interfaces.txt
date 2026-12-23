@@ -33,6 +33,7 @@ color "dead" .4 0. 0. 0.
 # Colors used for certain UI elements. These elements generally have a variable
 # size (e.g. they may fit to the current screen dimensions).
 color "panel background" .1 .1 .1 1.
+color "panel background selected" .13 .13 .13 1.
 color "panel outline" .45 .45 .45 1.
 color "performance info background" .1 .1 .1 .7
 color "dialog backdrop" 0. 0. 0. .7
@@ -40,9 +41,13 @@ color "conversation background" .125 .125 .125 1.
 color "map side panel background" .125 .125 .125 1.
 color "map view range color" .1 .1 .1 .0
 color "map jump range color" .3 .3 .3 .0
+color "shop main panel background" .0 .0 .0 1.
+color "shop main panel background selected" .03 .03 .03 1.
 color "shop side panel background" .2 .2 .2 1.
+color "shop side panel background selected" .23 .23 .23 1.
 color "shop side panel footer" .3 .3 .3 1.
 color "shop info panel background" .055 .055 .055 1.
+color "shop info panel background selected" .1 .1 .1 1.
 color "tooltip background" .2 .2 .2 1.
 color "player info hardpoint gun" .5 .375 0. 1.
 color "player info hardpoint gun hover" .8 .6 0. 1.
@@ -84,6 +89,8 @@ color "cloak highlight" .45 0. 0. .65
 
 color "drag select" .2 1. 0. 0.
 color "drag select invalid" 1. .2 0. 0.
+
+color "black" 0. 0. 0. 1.
 
 # Colors used for drawing mission or job pointers on the map,
 # to indicate where the player should go.
@@ -307,6 +314,44 @@ interface "menu background"
 	sprite "_menu/title"
 		center 0 -200
 
+	anchor bottom right
+	# draw the text in black offset by one pixel in every direction,
+	# then draw the real text on top of it. This makes it so that you
+	# can read it, even with the stars in the background.
+	string "game version"
+		center -159 -14
+		dimensions 300 30
+		align right
+		color black
+		size 18
+	string "game version"
+		center -161 -14
+		dimensions 300 30
+		align right
+		color black
+		size 18
+	string "game version"
+		center -159 -16
+		dimensions 300 30
+		align right
+		color black
+		size 18
+	string "game version"
+		center -161 -16
+		dimensions 300 30
+		align right
+		color black
+		size 18
+	string "game version"
+		center -160 -15
+		dimensions 300 30
+		align right
+		color medium
+		size 18
+	# should make this a button, but want to support double-click
+	box "version box"
+		center -160 -15
+		dimensions 300 30
 
 
 interface "main menu"
@@ -356,6 +401,11 @@ interface "main menu"
 	button p "_Preferences..."
 		center -420 155
 		dimensions 120 30
+	sprite "ui/wide button"
+		center -435 195
+	button b "Edit _Buttons"
+		center -435 195
+		dimensions 90 30
 
 
 
@@ -530,11 +580,16 @@ interface "load menu"
 	
 	sprite "ui/wide button"
 		center -435 195
-	active
-	button o "_Open Saves"
+	button x "E_xport..."
 		center -435 195
+		dimensions 120 30
+	active
+	sprite "ui/wide button"
+		center -285 195
+	button i "_Import..."
+		center -285 195
 		dimensions 90 30
-	
+
 	active if "can add snapshot"
 	button a "_Add Snapshot"
 		center -60 155
@@ -563,6 +618,22 @@ interface "load menu"
 
 
 interface "controls"
+	# Box to hold supported gestures
+	uirect
+		center -344.5 -35
+		dimensions 161 96
+	box "supported gestures"
+		center -344.5 -30
+		dimensions 136 97
+	
+	# dropdown for displayed control type
+	uirect
+		center -344.5 170
+		dimensions 161 30
+	box "control type"
+		center -344.5 170
+		dimensions 159 28
+
 	sprite "ui/settings four buttons"
 		center -337 -180
 	sprite "ui/settings audio bar"
@@ -630,6 +701,210 @@ interface "controls"
 	button e "S_elect Profile"
 		center 66 210
 		dimensions 120 30
+
+	uirect
+		center -324 209.5
+		dimensions 120 31
+	button g "_Game Controllers"
+		center -324 209.5
+		dimensions 120 31
+		color medium
+		hover bright
+
+interface "gamepad panel"
+	uirect
+		from 50 50 top left
+		to -50 -50 bottom right
+		color "panel background"
+
+	uirect
+		center -120 -25 bottom right
+		dimensions 140 30
+		color "panel background"
+	
+	button b "_Back to Preferences"
+		center -120 -25 bottom right
+		dimensions 140 30
+		color medium
+		hover bright
+	
+	visible if "has controller"
+	uirect
+		center 120 -25 bottom left
+		dimensions 140 30
+		color "panel background"
+	button r "_Remap Buttons"
+		center 120 -25 bottom left
+		dimensions 140 30
+		color medium
+		hover bright
+
+	uirect
+		center 270 -25 bottom left
+		dimensions 140 30
+		color "panel background"
+	button e "R_eset Buttons"
+		center 270 -25 bottom left
+		dimensions 140 30
+		color medium
+		hover bright
+
+	visible if "needs save"
+	uirect
+		center 270 -25 bottom left
+		dimensions 140 30
+		color "panel background"
+	button r "_Save Mapping"
+		center 270 -25 bottom left
+		dimensions 140 30
+		color medium
+		hover bright
+
+	# gamepad and button overlays
+	visible
+	anchor top left
+	sprite "ui/gamepad"
+		center 316 218.5 top left
+
+	ring "B Button"
+		center 515 215
+		dimensions 20 20
+		color shields
+		size 11
+	ring "A Button"
+		center 472 251
+		dimensions 20 20
+		color shields
+		size 11
+	ring "Y Button"
+		center 475 184
+		dimensions 20 20
+		color shields
+		size 11
+	ring "X Button"
+		center 431 217
+		dimensions 20 20
+		color shields
+		size 11
+
+	ring "Guide Button"
+		center 317 211
+		dimensions 26 26
+		color shields
+		size 14
+	ring "Start Button"
+		center 374 219
+		dimensions 14 14
+		color shields
+		size 8
+	ring "Back Button"
+		center 261 219
+		dimensions 14 14
+		color shields
+		size 8
+	visible if "Left Shoulder Button"
+	fill
+		center 160 120
+		dimensions 90 26
+		color shields
+	visible if "Right Shoulder Button"
+	fill
+		center 476 120
+		dimensions 90 26
+		color shields
+	visible if "Left Trigger Button"
+	fill
+		center 175 84
+		dimensions 30 42
+		color shields
+	visible if "Right Trigger Button"
+	fill
+		center 460 84
+		dimensions 30 42
+		color shields
+	visible
+	fill "Left Stick Button"
+		center 157 236
+		dimensions 26 26
+		color shields
+	fill "Right Stick Button"
+		center 391 314
+		dimensions 26 26
+		color shields
+	visible if "Left Dpad Button"
+	sprite "ui/left_button"
+		center 207 302
+	visible if "Right Dpad Button"
+	sprite "ui/right_button"
+		center 272 302
+	visible if "Up Dpad Button"
+	sprite "ui/up_button"
+		center 240 270
+	visible if "Down Dpad Button"
+	sprite "ui/down_button"
+		center 240 334
+
+	box "Left Joystick"
+		center 157 236
+		dimensions 96 96
+	
+	box "Right Joystick"
+		center 391 314
+		dimensions 96 96
+
+	visible if "Left Joystick Left"
+	sprite "ui/left_button"
+		center 125 236
+	visible if "Left Joystick Right"
+	sprite "ui/right_button"
+		center 189 236
+	visible if "Left Joystick Up"
+	sprite "ui/up_button"
+		center 157 204
+	visible if "Left Joystick Down"
+	sprite "ui/down_button"
+		center 157 268
+
+	visible if "Right Joystick Left"
+	sprite "ui/left_button"
+		center 359 314
+	visible if "Right Joystick Right"
+	sprite "ui/right_button"
+		center 423 314
+	visible if "Right Joystick Up"
+	sprite "ui/up_button"
+		center 391 282
+	visible if "Right Joystick Down"
+	sprite "ui/down_button"
+		center 391 346
+
+	# Begin text
+	visible
+	box "Gamepad Dropdown"
+		from -360 60 to -60 80 top right
+	box "Button List"
+		from -360 82 top right
+		to -60 -60 bottom right
+	
+	label "Joystick Dead Zone:"
+		from -550 60 to -450 80 top right
+		size 18
+		align right
+	box "Deadzone Dropdown"
+		from -445 60 to -365 80 top right
+	label "Joystick Trigger Threshold:"
+		from -550 85 to -450 105 top right
+		size 18
+		align right
+	box "Trigger Threshold Dropdown"
+		from -445 85 to -365 105 top right
+
+	string "status"
+		from 60 -60 to 80 -80 bottom left
+		size 18
+		# put the text at the bottom-left of its bounding box. it will overflow
+		# the bounding box to the right
+		align bottom left
 
 
 
@@ -718,8 +993,21 @@ interface "plugins"
 		dimensions 90 30
 		color medium
 		hover bright
-	button o "_Open Plugins"
-		center -195 210
+	visible if "plugin import"
+	# hide the "open plugin folder button" under the import/remove button
+	fill
+		center -180 210
+		dimensions 20 40
+		color black
+	sprite "ui/dialog cancel"
+		center -220 210
+	button i "_Import"
+		center -220 210
+		dimensions 120 30
+	sprite "ui/dialog cancel"
+		center -140 210
+	button r "_Remove"
+		center -140 210
 		dimensions 120 30
 	visible if "show plugins changed"
 	label "Restart to apply changes"
@@ -1343,6 +1631,9 @@ interface "hud"
 		center 75 315
 		dimensions 140 140
 	value "target radius" 70
+	image "planet sprite"
+		center 75 315
+		dimensions 100 100
 	visible if "!fast hud sprites"
 	outline "target sprite"
 		center 75 315
@@ -1494,11 +1785,11 @@ interface "hud"
 	
 	# Other HUD elements:
 	box "escorts"
-		from 0 460 top left
-		to 120 0 bottom left
+		from 0 442 top left
+		to 160 0 bottom left
 	box "messages"
-		from 120 0 bottom left
-		to -110 -200 bottom right
+		from 180 0 bottom left
+		to -375 -100 bottom right
 	value "messages reversed" 0
 	value "message animation duration" 30
 	box "ammo"
@@ -1535,8 +1826,8 @@ interface "starfield"
 
 
 interface "escort element"
-	value "width" 120
-	value "basic height" 30
+	value "width" 80
+	value "basic height" 25
 	value "system label height" 15
 
 	anchor top left
@@ -1562,31 +1853,31 @@ interface "escort element"
 	visible if "!multiple"
 	bar "shields high"
 		from 35 1.5
-		dimensions 70 0
+		dimensions 50 0
 		size 1.5
 		reversed
 		color "escort shields"
 	bar "hull high"
 		from 35 5.5
-		dimensions 70 0
+		dimensions 50 0
 		size 1.5
 		reversed
 		color "escort hull"
 	bar "energy high"
 		from 40 9.5
-		dimensions 65 0
+		dimensions 45 0
 		size 1.5
 		reversed
 		color "escort energy"
 	bar "heat high"
 		from 40 13.5
-		dimensions 65 0
+		dimensions 45 0
 		size 1.5
 		reversed
 		color "escort heat"
 	bar "fuel high"
 		from 40 17.5
-		dimensions 65 0
+		dimensions 45 0
 		size 1.5
 		reversed
 		color "escort fuel"
@@ -1594,67 +1885,67 @@ interface "escort element"
 	visible if "multiple"
 	anchor top right
 	string "count"
-		from -15 3 to -55 17
+		from 5 3 to -55 17
 		align right
 		color "escort elsewhere"
 	anchor top left
 	bar "shields high"
 		from 35 1.5
-		dimensions 50 0
+		dimensions 35 0
 		size 1.5
 		reversed
 		color "escort split shields"
 	bar "shields low"
 		from 35 1.5
-		dimensions 50 0
+		dimensions 35 0
 		size 1.5
 		reversed
 		color "escort split shields"
 	bar "hull high"
 		from 35 5.5
-		dimensions 50 0
+		dimensions 35 0
 		size 1.5
 		reversed
 		color "escort split hull"
 	bar "hull low"
 		from 35 5.5
-		dimensions 50 0
+		dimensions 35 0
 		size 1.5
 		reversed
 		color "escort split hull"
 	bar "energy high"
 		from 40 9.5
-		dimensions 45 0
+		dimensions 30 0
 		size 1.5
 		reversed
 		color "escort split energy"
 	bar "energy low"
 		from 40 9.5
-		dimensions 45 0
+		dimensions 30 0
 		size 1.5
 		reversed
 		color "escort split energy"
 	bar "heat high"
 		from 40 13.5
-		dimensions 45 0
+		dimensions 30 0
 		size 1.5
 		reversed
 		color "escort split heat"
 	bar "heat low"
 		from 40 13.5
-		dimensions 45 0
+		dimensions 30 0
 		size 1.5
 		reversed
 		color "escort split heat"
 	bar "fuel high"
 		from 40 17.5
-		dimensions 45 0
+		dimensions 30 0
 		size 1.5
 		reversed
 		color "escort split fuel"
 	bar "fuel low"
 		from 40 17.5
-		dimensions 45 0
+		dimensions 30 0
 		size 1.5
 		reversed
 		color "escort split fuel"
@@ -2023,6 +2314,10 @@ interface "trade"
 	value "column: buy" 310
 	value "column: sell" 370
 	value "column: in cargo hold" 430
+	box "buy multiplier"
+		from 60 80 to 118 96
+	box "sell multiplier"
+		from 120 80 to 178 96
 
 	fill
 		center 0 95
@@ -2161,6 +2456,12 @@ interface "mission" bottom
 
 
 interface "map buttons" bottom right
+	active
+	sprite "ui/wide button"
+		from -564 -50 to -454 0
+	button n "_Info"
+		from -554 -40 to -464 -10
+
 	active if "!is shipyards"
 	sprite "ui/wide button"
 		from -544 -50 to -434 0
@@ -2216,6 +2517,12 @@ interface "map buttons" bottom right
 
 
 interface "map buttons (small screen)" bottom right
+	active
+	sprite "ui/dialog cancel"
+		from -350 -50 to -260 0
+	button n "_Info"
+		from -350 -40 to -260 -10
+
 	active if "!is shipyards"
 	sprite "ui/wide button"
 		from -270 -40 to -160 -90
@@ -2590,6 +2897,15 @@ interface "message log"
 		from 300 0 left
 		color medium
 
+	visible
+	active
+	uirect
+		center 704 -80 bottom left
+		dimensions 172 40
+	button "View message log" "Close"
+		center 704 -80 bottom left
+		dimensions 172 40
+
 
 
 interface "hail panel"
@@ -2715,3 +3031,508 @@ interface "map: sales key"
 		color bright
 		dimensions 10 10
 		"orientation vector" 1 0
+
+
+interface "main buttons" bottom right
+	customizable "Star map"
+	visible
+	active
+	sprite "ui/round_button_bg"
+		center -33 -438
+		dimensions 60 60
+	sprite "ui/icon_map"
+		center -33 -438
+		dimensions 44.4 44.4
+	button "View star map"
+		center -33 -438
+		radius 30
+
+	customizable "Jump"
+	visible
+	active
+	sprite "ui/round_button_bg"
+		center -33 -375
+		dimensions 60 60
+	sprite "ui/icon_jump"
+		center -33 -375
+		dimensions 44.4 44.4
+	button "Initiate hyperspace jump"
+		center -33 -375
+		radius 30
+
+	customizable "Land"
+	visible
+	active
+	sprite "ui/round_button_bg"
+		center -33 -312
+		dimensions 60 60
+	sprite "ui/icon_land"
+		center -33 -312
+		dimensions 39.6 39.6
+	button "Land on planet / station"
+		center -33 -312
+		radius 30
+
+	customizable "Attack"
+	visible
+	active
+	sprite "ui/round_button_bg"
+		center -159.5 -203.5
+		dimensions 119 119
+	sprite "ui/icon_fire"
+		center -159.5 -203.5
+		dimensions 95.2 95.2
+	visible if "!can attack"
+	button "Fire primary weapon"
+		center -159.5 -203.5
+		radius 59.5
+	visible if "can attack"
+	button "Fire primary weapon"
+		center -159.5 -203.5
+		radius 59.5
+		command "Fleet: Fight my target"
+
+	customizable "Missile"
+	visible if "has secondary"
+	active if "secondary selected"
+	sprite "ui/round_button_bg"
+		center -232 -101
+		dimensions 114 114
+	sprite "ui/icon_secondary"
+		center -232 -101
+		dimensions 84.4 84.4
+	button "Fire secondary weapon"
+		center -232 -101
+		radius 57
+
+	customizable "Menu"
+	visible
+	active
+	sprite "ui/round_button_bg"
+		center -38 -40
+		dimensions 60 60
+	sprite "ui/icon_menu"
+		center -38 -40
+		dimensions 50.4 50.4
+	# This is in the corner of the screen, where a drag could be mistaken for one
+	# of the system's own gestures. It can be tapped open instead.
+	radial
+		center -38 -40
+		radius 30
+		selection_angles -1.42 -.1
+		selection_radius 240
+		"View message log"
+		"View player info"
+		"Toggle fast-forward"
+		"Pause"
+		"Show main menu"
+
+	customizable "Next enemy"
+	visible
+	active
+	sprite "ui/round_button_bg"
+		center -329.5 -104.5
+		dimensions 59 59
+	sprite "ui/icon_target"
+		center -329.5 -104.5
+		dimensions 43.7 43.7
+	button "Select next hostile ship"
+		center -329.5 -104.5
+		radius 29.5
+
+	customizable "Next friendly"
+	visible
+	active
+	sprite "ui/round_button_bg"
+		center -33 -249
+		dimensions 60 60
+	sprite "ui/icon_target_friendly"
+		center -33 -249
+		dimensions 44.4 44.4
+	button "Select next friendly ship"
+		center -33 -249
+		radius 30
+
+	customizable "Scan"
+	visible if "can scan"
+	active
+	sprite "ui/round_button_bg"
+		center -101 -399
+		dimensions 54 54
+	sprite "ui/icon_scan"
+		center -101 -399
+		dimensions 35.6 35.6
+	button "Scan selected ship"
+		center -101 -399
+		radius 27
+
+	customizable "Cloak"
+	visible if "can cloak"
+	active
+	sprite "ui/round_button_bg"
+		center -101 -457
+		dimensions 54 54
+	sprite "ui/icon_cloak"
+		center -101 -457
+		dimensions 35.6 35.6
+	button "Toggle cloaking device"
+		center -101 -457
+		radius 27
+
+	customizable "Fleet"
+	visible if "has fleet"
+	active
+	sprite "ui/round_button_bg"
+		center -167 -341
+		dimensions 54 54
+	sprite "ui/icon_fleet"
+		center -167 -341
+		dimensions 40 40
+	radial
+		center -167 -341
+		radius 33
+		selection_angles -2.79 -.17
+		selection_radius 200
+		"Initiate fleet jump"
+		"Fleet: Toggle Formation"
+		"Fleet: Toggle ammo usage"
+		"Fleet: Harvest flotsam"
+		"Fleet: Hold position"
+		"Fleet: Gather around me"
+		"Fleet: Fight my target"
+
+	customizable "Fighters"
+	visible if "can deploy"
+	active
+	sprite "ui/round_button_bg"
+		center -33 -161
+		dimensions 54 54
+	sprite "ui/icon_deploy"
+		center -33 -161
+		dimensions 40 40
+	button "Deploy / recall fighters"
+		center -33 -161
+		radius 27
+
+	customizable "Fighters"
+	visible if "can recall"
+	active
+	sprite "ui/round_button_bg"
+		center -33 -161
+		dimensions 54 54
+	sprite "ui/icon_recall"
+		center -33 -161
+		dimensions 40 40
+	button "Deploy / recall fighters"
+		center -33 -161
+		radius 27
+
+	customizable
+	visible
+	active
+	# The engine will draw the secondary weapons list here.
+	box "ammo"
+		from -359 -265 to -232 -170
+
+	customizable
+	# Overlayed on target display, but the hud doesn't have a panel, so to
+	# handle input, we put it here instead.
+	visible
+	active
+	anchor top left
+	button "Tap target display"
+		center 75 315
+		radius 80
+
+	# The afterburner is next to the target display.
+	customizable "Afterburner"
+	visible if "can afterburner"
+	active
+	sprite "ui/round_button_bg"
+		center 104 478
+		dimensions 72 72
+	sprite "ui/icon_afterburner"
+		center 104 478
+		dimensions 53 53
+	button "Fire afterburner"
+		center 104 478
+		radius 36
+
+	customizable
+	visible
+	active
+	# Overlayed on the navigational panel, which displays something like
+	# "Can land on: Earth"
+	button "Land on planet / station"
+		from 200 0 to 380 60
+
+	# hidden button in top-left corner that turns on fast-forwarding
+	button "Toggle fast-forward"
+		from 0 0 to 48 48
+
+	anchor bottom left
+	# The size of the onscreen joystick. It is drawn wherever it is touched.
+	box "onscreen joystick"
+		center 128 -128
+		dimensions 192 192
+	# The list of escorts, which starts below the afterburner button.
+	box "escorts"
+		from 0 525 top left
+		to 160 0 bottom left
+	# Where a touch will bring up the joystick. This leaves out a strip along the
+	# bottom of the screen, where the system watches for its own gestures.
+	box "onscreen joystick area"
+		from 0 -440 to 588 -36
+
+
+
+interface "main buttons short" bottom right
+	customizable "Attack"
+	visible
+	active
+	sprite "ui/round_button_bg"
+		center -159.5 -203.5
+		dimensions 119 119
+	sprite "ui/icon_fire"
+		center -159.5 -203.5
+		dimensions 95.2 95.2
+	visible if "!can attack"
+	button "Fire primary weapon"
+		center -159.5 -203.5
+		radius 59.5
+	visible if "can attack"
+	button "Fire primary weapon"
+		center -159.5 -203.5
+		radius 59.5
+		command "Fleet: Fight my target"
+
+	customizable "Missile"
+	visible if "has secondary"
+	active if "secondary selected"
+	sprite "ui/round_button_bg"
+		center -232 -101
+		dimensions 114 114
+	sprite "ui/icon_secondary"
+		center -232 -101
+		dimensions 84.4 84.4
+	button "Fire secondary weapon"
+		center -232 -101
+		radius 57
+
+	customizable "Menu"
+	visible
+	active
+	sprite "ui/round_button_bg"
+		center -38 -40
+		dimensions 60 60
+	sprite "ui/icon_menu"
+		center -38 -40
+		dimensions 50.4 50.4
+	# This is in the corner of the screen, where a drag could be mistaken for one
+	# of the system's own gestures. It can be tapped open instead.
+	radial
+		center -38 -40
+		radius 30
+		selection_angles -1.42 -.1
+		selection_radius 240
+		"View message log"
+		"View player info"
+		"Toggle fast-forward"
+		"Pause"
+		"Show main menu"
+
+	customizable "Next enemy"
+	visible
+	active
+	sprite "ui/round_button_bg"
+		center -329.5 -104.5
+		dimensions 59 59
+	sprite "ui/icon_target"
+		center -329.5 -104.5
+		dimensions 43.7 43.7
+	button "Select next hostile ship"
+		center -329.5 -104.5
+		radius 29.5
+
+	customizable
+	visible
+	active
+	# The engine will draw the secondary weapons list here.
+	box "ammo"
+		from -359 -265 to -232 -170
+
+	anchor top right
+	customizable "Star map"
+	visible
+	active
+	sprite "ui/round_button_bg"
+		center -205 35
+		dimensions 60 60
+	sprite "ui/icon_map"
+		center -205 35
+		dimensions 44.4 44.4
+	button "View star map"
+		center -205 35
+		radius 30
+
+	customizable "Jump"
+	visible
+	active
+	sprite "ui/round_button_bg"
+		center -270 35
+		dimensions 60 60
+	sprite "ui/icon_jump"
+		center -270 35
+		dimensions 44.4 44.4
+	button "Initiate hyperspace jump"
+		center -270 35
+		radius 30
+
+	customizable "Land"
+	visible
+	active
+	sprite "ui/round_button_bg"
+		center -335 35
+		dimensions 60 60
+	sprite "ui/icon_land"
+		center -335 35
+		dimensions 39.6 39.6
+	button "Land on planet / station"
+		center -335 35
+		radius 30
+
+	customizable "Next friendly"
+	visible
+	active
+	sprite "ui/round_button_bg"
+		center -400 35
+		dimensions 60 60
+	sprite "ui/icon_target_friendly"
+		center -400 35
+		dimensions 44.4 44.4
+	button "Select next friendly ship"
+		center -400 35
+		radius 30
+
+	customizable "Scan"
+	visible if "can scan"
+	active
+	sprite "ui/round_button_bg"
+		center -262 98
+		dimensions 54 54
+	sprite "ui/icon_scan"
+		center -262 98
+		dimensions 35.6 35.6
+	button "Scan selected ship"
+		center -262 98
+		radius 27
+
+	customizable "Cloak"
+	visible if "can cloak"
+	active
+	sprite "ui/round_button_bg"
+		center -205 98
+		dimensions 54 54
+	sprite "ui/icon_cloak"
+		center -205 98
+		dimensions 35.6 35.6
+	button "Toggle cloaking device"
+		center -205 98
+		radius 27
+
+	customizable "Fleet"
+	visible if "has fleet"
+	active
+	sprite "ui/round_button_bg"
+		center -376 98
+		dimensions 54 54
+	sprite "ui/icon_fleet"
+		center -376 98
+		dimensions 40 40
+	radial
+		center -376 98
+		radius 33
+		selection_angles -3.2 -1.4
+		selection_radius 235
+		"Initiate fleet jump"
+		"Fleet: Toggle Formation"
+		"Fleet: Toggle ammo usage"
+		"Fleet: Harvest flotsam"
+		"Fleet: Hold position"
+		"Fleet: Gather around me"
+		"Fleet: Fight my target"
+
+	customizable "Fighters"
+	visible if "can deploy"
+	active
+	sprite "ui/round_button_bg"
+		center -433 98
+		dimensions 54 54
+	sprite "ui/icon_deploy"
+		center -433 98
+		dimensions 40 40
+	button "Deploy / recall fighters"
+		center -433 98
+		radius 27
+
+	customizable "Fighters"
+	visible if "can recall"
+	active
+	sprite "ui/round_button_bg"
+		center -433 98
+		dimensions 54 54
+	sprite "ui/icon_recall"
+		center -433 98
+		dimensions 40 40
+	button "Deploy / recall fighters"
+		center -433 98
+		radius 27
+
+	customizable
+	# Overlayed on target display, but the hud doesn't have a panel, so to
+	# handle input, we put it here instead.
+	visible
+	active
+	anchor top left
+	button "Tap target display"
+		center 75 315
+		radius 80
+
+	# The afterburner is next to the target display.
+	customizable "Afterburner"
+	visible if "can afterburner"
+	active
+	sprite "ui/round_button_bg"
+		center 192 315
+		dimensions 60 60
+	sprite "ui/icon_afterburner"
+		center 192 315
+		dimensions 44 44
+	button "Fire afterburner"
+		center 192 315
+		radius 30
+
+	customizable
+	visible
+	active
+	# Overlayed on the navigational panel, which displays something like
+	# "Can land on: Earth"
+	button "Land on planet / station"
+		from 200 0 to 380 60
+
+	# hidden button in top-left corner that turns on fast-forwarding
+	button "Toggle fast-forward"
+		from 0 0 to 48 48
+
+	anchor bottom left
+	# The size of the onscreen joystick. It is drawn wherever it is touched.
+	box "onscreen joystick"
+		center 128 -128
+		dimensions 192 192
+	# Where a touch will bring up the joystick. This leaves out a strip along the
+	# bottom of the screen, where the system watches for its own gestures.
+	box "onscreen joystick area"
+		from 0 -440 to 588 -36
+
+
+

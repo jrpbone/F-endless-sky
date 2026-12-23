@@ -38,6 +38,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "Rectangle.h"
 #include "TaskQueue.h"
 
+#include <chrono>
 #include <list>
 #include <map>
 #include <memory>
@@ -106,6 +107,26 @@ public:
 	void RightOrMiddleClick(const Point &point, MouseButton button, int clicks);
 	void SelectGroup(int group, bool hasShift, bool hasControl);
 	void QueueCommand(const Command &queue);
+
+	// Touchscreen controls
+	bool FingerDown(const Point &p, int fid);
+	bool FingerUp(const Point &p, int fid);
+	bool FingerMove(const Point &p, int fid);
+	// The onscreen joystick appears wherever a finger touches down in its area.
+	// These return true if the joystick is using the given finger.
+	bool JoystickDown(const Point &p, int fid);
+	bool JoystickMove(const Point &p, int fid);
+	// Let go of the joystick. If it was only tapped, isTap is set to true.
+	bool JoystickUp(int fid, bool &isTap);
+	int JoystickFinger() const;
+	// The flagship was tapped. Three taps in a row will end the formation.
+	void TapFlagship();
+	// The last tap was part of some other gesture, so don't act on it.
+	void CancelTap();
+	// Get the flagship's position on the screen, and how close to it a touch must
+	// be to count as touching it. The radius is zero if it can't be touched.
+	Point FlagshipScreenPosition() const;
+	double FlagshipTouchRadius() const;
 
 	// Break targeting on all projectiles between the player and the given
 	// government; gov projectiles stop targeting the player and player's
@@ -217,7 +238,9 @@ private:
 	void SendHails() const;
 	void HandleKeyboardInputs();
 	void HandleMouseClicks();
+	void HandleTouchEvents();
 	void HandleMouseInput(Command &activeCommands);
+	void HandleGamepadInput(Command &activeCommands);
 
 	void FillCollisionSets();
 
@@ -235,6 +258,7 @@ private:
 	void EmplaceStatusOverlay(const std::shared_ptr<Ship> &ship, Preferences::OverlayState overlaySetting,
 		Status::Type type, double cloak);
 
+	void HandleJoystickMovement(const Point& p);
 
 private:
 	PlayerInfo &player;
@@ -345,10 +369,36 @@ private:
 	MouseButton mouseButton = MouseButton::NONE;
 	int numClicks = 0;
 	bool isRadarClick = false;
+	bool isTouch = false;
+	int isFingerDown = -1;
 	Point clickPoint;
 	Rectangle uiClickBox;
 	Rectangle clickBox;
 	int groupSelect = -1;
+	bool touchMoveActive = false;
+	Point touchMoveVector;
+	int joystickFinger = -1;
+	Point joystickOrigin;
+	double joystickTravel = 0.;
+	std::chrono::steady_clock::time_point joystickStart;
+
+	// While escorts are selected, a tap may be the first half of a double tap that
+	// gives them a place in formation. Otherwise, it deselects them.
+	bool hasFormationTap = false;
+	bool formationTapIsEmpty = false;
+	Point formationTapPoint;
+	std::chrono::steady_clock::time_point formationTapTime;
+	// Double tapping an escort, or its icon, removes it from formation.
+	std::weak_ptr<Ship> escortTap;
+	std::chrono::steady_clock::time_point escortTapTime;
+	bool IsEscortDoubleTap(const std::shared_ptr<Ship> &escort);
+	// Where the assigned places are, if they should be shown.
+	std::vector<Point> formationMarkers;
+	// Count how many times in a row the flagship was tapped.
+	int flagshipTaps = 0;
+	std::chrono::steady_clock::time_point flagshipTapTime;
+	// Whether a ship was targeted since the flagship began to land.
+	bool showTargetWhileLanding = false;
 
 	// Set of asteroids scanned in the current system.
 	std::set<std::string> asteroidsScanned;

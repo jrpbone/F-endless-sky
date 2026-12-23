@@ -76,6 +76,8 @@ target_sources(EndlessSkyLib PRIVATE
 	ConversationPanel.h
 	CoreStartData.cpp
 	CoreStartData.h
+	CrashState.cpp
+	CrashState.h
 	CustomEvents.cpp
 	CustomEvents.h
 	DamageDealt.h
@@ -147,6 +149,12 @@ target_sources(EndlessSkyLib PRIVATE
 	GameEvent.h
 	GameLoadingPanel.cpp
 	GameLoadingPanel.h
+	GamePad.cpp
+	GamePad.h
+	GamepadCursor.cpp
+	GamepadCursor.h
+	GamepadPanel.cpp
+	GamepadPanel.h
 	Gamerules.cpp
 	Gamerules.h
 	GamerulesPanel.cpp
@@ -155,6 +163,8 @@ target_sources(EndlessSkyLib PRIVATE
 	GameVersion.h
 	GameWindow.cpp
 	GameWindow.h
+	Gesture.cpp
+	Gesture.h
 	Government.cpp
 	Government.h
 	HailPanel.cpp
@@ -210,6 +220,10 @@ target_sources(EndlessSkyLib PRIVATE
 	MenuPanel.h
 	Message.cpp
 	Message.h
+	ButtonLayout.cpp
+	ButtonLayout.h
+	ButtonLayoutPanel.cpp
+	ButtonLayoutPanel.h
 	MessageLogPanel.cpp
 	MessageLogPanel.h
 	Messages.cpp
@@ -287,6 +301,8 @@ target_sources(EndlessSkyLib PRIVATE
 	Projectile.h
 	Radar.cpp
 	Radar.h
+	RadialSelectionPanel.cpp
+	RadialSelectionPanel.h
 	RaidFleet.cpp
 	RaidFleet.h
 	Random.cpp
@@ -360,12 +376,16 @@ target_sources(EndlessSkyLib PRIVATE
 	TextReplacements.h
 	Tooltip.cpp
 	Tooltip.h
+	TouchScreen.cpp
+	TouchScreen.h
 	Trade.cpp
 	Trade.h
 	TradingPanel.cpp
 	TradingPanel.h
 	UI.cpp
 	UI.h
+	UiRectShader.cpp
+	UiRectShader.h
 	UniverseObjects.cpp
 	UniverseObjects.h
 	Variant.cpp
@@ -381,6 +401,8 @@ target_sources(EndlessSkyLib PRIVATE
 	WormholeStrategy.h
 	ZipFile.cpp
 	ZipFile.h
+	ZoomGesture.cpp
+	ZoomGesture.h
 	opengl.cpp
 	opengl.h
 	pi.h
@@ -446,6 +468,8 @@ target_sources(EndlessSkyLib PRIVATE
 	image/SpriteLoadManager.h
 	image/SpriteSet.cpp
 	image/SpriteSet.h
+	image/KtxFile.cpp
+	image/KtxFile.h
 	shader/BatchDrawList.cpp
 	shader/BatchDrawList.h
 	shader/BatchShader.cpp

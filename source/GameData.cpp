@@ -21,6 +21,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "Command.h"
 #include "ConditionsStore.h"
 #include "Conversation.h"
+#include "CrashState.h"
 #include "DataNode.h"
 #include "DataWriter.h"
 #include "Depreciation.h"
@@ -33,6 +34,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "FormationPattern.h"
 #include "Galaxy.h"
 #include "GameEvent.h"
+#include "GamePad.h"
 #include "Government.h"
 #include "Hazard.h"
 #include "image/ImageFileData.h"
@@ -66,6 +68,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "test/Test.h"
 #include "test/TestData.h"
 #include "UniverseObjects.h"
+#include "UiRectShader.h"
 
 #include <algorithm>
 #include <cassert>
@@ -135,8 +138,8 @@ namespace {
 		}
 	}
 
-	const char *const FONT_14_NAME = "font/ubuntu14r.png";
-	const char *const FONT_18_NAME = "font/ubuntu18r.png";
+	const char *const FONT_14_NAME = "font/ubuntu14r";
+	const char *const FONT_18_NAME = "font/ubuntu18r";
 }
 
 
@@ -204,6 +207,44 @@ void GameData::SaveCommands()
 
 void GameData::LoadCommands()
 {
+	// The gestures and controller buttons are not part of a keyboard profile. Before
+	// 0.11.5 they were in the same file as the keys.
+	const filesystem::path touchPath = Files::Config() / "touch controls.txt";
+	const filesystem::path oldPath = Files::Config() / "keys.txt";
+	if(Files::Exists(touchPath))
+		Command::LoadTouchSettings(touchPath);
+	else if(Files::Exists(oldPath))
+		Command::LoadTouchSettings(oldPath);
+	else
+	{
+		Command::SetGesture(Command::STOP, Gesture::CARET_DOWN);
+		Command::SetGesture(Command::BOARD, Gesture::CARET_UP);
+		Command::SetGesture(Command::GATHER, Gesture::CIRCLE);
+		Command::SetGesture(Command::HOLD_POSITION, Gesture::X);
+
+		Command::SetControllerButton(Command::LAND, SDL_CONTROLLER_BUTTON_A);
+		Command::SetControllerButton(Command::HAIL, SDL_CONTROLLER_BUTTON_B);
+		Command::SetControllerButton(Command::SCAN, SDL_CONTROLLER_BUTTON_X);
+		Command::SetControllerButton(Command::JUMP, SDL_CONTROLLER_BUTTON_Y);
+		Command::SetControllerButton(Command::INFO, SDL_CONTROLLER_BUTTON_BACK);
+		Command::SetControllerButton(Command::MENU, SDL_CONTROLLER_BUTTON_GUIDE);
+		Command::SetControllerButton(Command::MAP, SDL_CONTROLLER_BUTTON_START);
+		Command::SetControllerButton(Command::STOP, SDL_CONTROLLER_BUTTON_LEFTSTICK);
+		Command::SetControllerButton(Command::NEAREST_ASTEROID, SDL_CONTROLLER_BUTTON_RIGHTSTICK);
+		Command::SetControllerButton(Command::SELECT, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER);
+		Command::SetControllerButton(Command::DEPLOY, SDL_CONTROLLER_BUTTON_DPAD_UP);
+		Command::SetControllerButton(Command::BOARD, SDL_CONTROLLER_BUTTON_DPAD_DOWN);
+		Command::SetControllerButton(Command::CLOAK, SDL_CONTROLLER_BUTTON_DPAD_LEFT);
+		Command::SetControllerButton(Command::FASTFORWARD, SDL_CONTROLLER_BUTTON_DPAD_RIGHT);
+
+		Command::SetControllerTrigger(Command::TARGET, SDL_CONTROLLER_AXIS_RIGHTX, false);
+		Command::SetControllerTrigger(Command::NEAREST, SDL_CONTROLLER_AXIS_RIGHTX, true);
+		Command::SetControllerTrigger(Command::PRIMARY, SDL_CONTROLLER_AXIS_TRIGGERLEFT, true);
+		Command::SetControllerTrigger(Command::SECONDARY, SDL_CONTROLLER_AXIS_TRIGGERRIGHT, true);
+	}
+
+	GamePad::Init();
+
 	// Identify current settings profile.
 	string currentProfilePath = Files::Read(Files::Config() / "controls profile.txt");
 	// Trim trailing whitespace (including newlines) from the profile name.
@@ -291,6 +332,14 @@ void GameData::LoadShaders()
 	SpriteShader::Init();
 	BatchShader::Init();
 	RenderBuffer::Init();
+	
+	UiRectShader::Init(
+		// Race condition. Gamedata may not be available yet.
+		// *GameData::Colors().Get("medium"),
+		// *GameData::Colors().Get("dim"),
+		// *GameData::Colors().Get("bright")
+		Color(.5), Color(.25), Color(.75)
+	);
 
 	FontSet::Add(font14Path, 14);
 	FontSet::Add(font18Path, 18);

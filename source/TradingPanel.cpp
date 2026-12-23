@@ -61,6 +61,21 @@ TradingPanel::TradingPanel(PlayerInfo &player)
 	COMMODITY_COUNT(GameData::Commodities().size())
 {
 	SetTrapAllEvents(false);
+
+	buyMultiplier = std::make_shared<Dropdown>();
+	buyMultiplier->SetAlign(Dropdown::LEFT);
+	buyMultiplier->SetFontSize(14);
+	buyMultiplier->SetPadding(0);
+	buyMultiplier->SetOptions({"x 1", "x 10", "x 100", "x 1000"});
+	AddChild(buyMultiplier);
+
+	sellMultiplier = std::make_shared<Dropdown>();
+	sellMultiplier->SetAlign(Dropdown::LEFT);
+	sellMultiplier->SetFontSize(14);
+	sellMultiplier->SetPadding(0);
+	sellMultiplier->SetOptions({"x 1", "x 10", "x 100", "x 1000"});
+	AddChild(sellMultiplier);
+
 }
 
 
@@ -124,6 +139,24 @@ void TradingPanel::Draw()
 	string mod = "x " + to_string(Modifier());
 	info.SetString("multiplier", mod);
 
+
+	int modifier = Modifier();
+	if (modifier != 1)
+	{
+		buyMultiplier->SetText("x " + std::to_string(modifier));
+		sellMultiplier->SetText("x " + std::to_string(modifier));
+		quantityIsModifier = true;
+	}
+	else if (quantityIsModifier)
+	{
+		quantityIsModifier = false;
+		buyMultiplier->SetText("x 1");
+		sellMultiplier->SetText("x 1");
+	}
+
+	buyMultiplier->SetPosition(tradeUi->GetBox("buy multiplier"));
+	sellMultiplier->SetPosition(tradeUi->GetBox("sell multiplier"));
+
 	info.SetString("free cargo space", to_string(player.Cargo().Free()));
 
 	int missionCargo = player.Cargo().MissionCargoSize();
@@ -184,6 +217,11 @@ void TradingPanel::Draw()
 
 			font.Draw("[buy]", Point(minX + buyX, y), color);
 			font.Draw("[sell]", Point(minX + sellX, y), color);
+
+			Rectangle buyRect = Rectangle::FromCorner(Point(minX + buyX, y), Point(sellX - buyX, 20));
+			Rectangle sellRect = Rectangle::FromCorner(Point(minX + sellX, y), Point(holdX - sellX, 20));
+			AddZone(buyRect, [this, buyRect]() { Click(buyRect.Center().X(), buyRect.Center().Y(), MouseButton::LEFT, 1); });
+			AddZone(sellRect, [this, sellRect]() { Click(sellRect.Center().X(), sellRect.Center().Y(), MouseButton::LEFT, 1); });
 		}
 		else
 		{
@@ -309,6 +347,27 @@ bool TradingPanel::Click(int x, int y, MouseButton button, int clicks)
 
 
 
+bool TradingPanel::ControllerTriggerPressed(SDL_GameControllerAxis axis, bool positive)
+{
+	if(axis == SDL_CONTROLLER_AXIS_RIGHTY)
+	{
+		int selectedRow = player.MapColoring();
+		selectedRow += positive ? 1 : -1;
+		if(selectedRow < 0) selectedRow = 0;
+		else if(selectedRow >= COMMODITY_COUNT) selectedRow = COMMODITY_COUNT -1;
+		player.SetMapColoring(selectedRow);
+		return true;
+	}
+	if(axis == SDL_CONTROLLER_AXIS_RIGHTX)
+	{
+		Buy(positive ? -1 : 1);
+		return true;
+	}
+	return false;
+}
+
+
+
 bool TradingPanel::Hover(int x, int y)
 {
 	const Interface *tradeUi = GameData::Interfaces().Get("trade");
@@ -335,7 +394,10 @@ void TradingPanel::Buy(int64_t amount)
 	if(selectedRow < 0 || selectedRow >= COMMODITY_COUNT)
 		return;
 
-	amount *= Modifier();
+	if(amount > 0)
+		amount *= std::stoi(buyMultiplier->Text().substr(2));
+	else
+		amount *= std::stoi(sellMultiplier->Text().substr(2));
 	const string &type = GameData::Commodities()[selectedRow].name;
 	int64_t price = system.Trade(type);
 	if(!price)

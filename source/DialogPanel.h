@@ -240,6 +240,9 @@ protected:
 	virtual bool KeyDown(SDL_Keycode key, Uint16 mod, const Command &command, bool isNewPress) override;
 	virtual bool Click(int x, int y, MouseButton button, int clicks) override;
 
+	virtual bool FingerDown(int x, int y, int fid) override;
+	virtual bool FingerUp(int x, int y, int fid) override;
+
 	virtual void Resize() override;
 	void Resize(int height);
 	// The width of the dialog, excluding margins.
@@ -332,6 +335,9 @@ protected:
 
 	const System *system = nullptr;
 	PlayerInfo *player = nullptr;
+
+	// Keep track of whether or not an input is drawn.
+	bool hasInput = false;
 };
 
 

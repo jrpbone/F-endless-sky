@@ -235,6 +235,7 @@ public:
 	static double ViewZoom();
 	static bool ZoomViewIn();
 	static bool ZoomViewOut();
+	static bool ZoomView(double amount);
 	static double MinViewZoom();
 	static double MaxViewZoom();
 	static const std::vector<double> &Zooms();
@@ -391,6 +392,10 @@ public:
 	static const std::string TURRETS_FOCUS_FIRE;
 	static const std::string UNDERLINE_SHORTCUTS;
 	static const std::string VSYNC;
+	// Mobile specific:
+	static const std::string AUTOMATIC_CHASE;
+	static const std::string ONSCREEN_BUTTONS;
+	static const std::string ONSCREEN_JOYSTICK;
 	static const std::string WINDOW_SIZE;
 	static const std::string ZOOM_FACTOR_MAIN;
 	static const std::string ZOOM_FACTOR_VIEW;

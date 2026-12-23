@@ -15,11 +15,13 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 
 #pragma once
 
+#include "ButtonLayout.h"
 #include "text/Alignment.h"
 #include "Color.h"
 #include "Command.h"
 #include "Point.h"
 #include "Rectangle.h"
+#include "pi.h"
 #include "text/Truncate.h"
 #include "text/WrappedText.h"
 
@@ -32,12 +34,23 @@ class DataNode;
 class Information;
 class Panel;
 class Sprite;
+class RadialSelectionPanel;
 
 
 
 // Class representing a user interface, specified in a data file and filled with
 // the contents of an Information object.
 class Interface {
+public:
+	// A button that the player can move and resize, with its default placement.
+	class Button {
+	public:
+		std::string name;
+		Point center;
+		double radius;
+	};
+
+
 public:
 	void Load(const DataNode &node);
 
@@ -49,6 +62,11 @@ public:
 	bool HasPoint(const std::string &name) const;
 	Point GetPoint(const std::string &name) const;
 	Rectangle GetBox(const std::string &name) const;
+
+	// Get every button that can be customized.
+	std::vector<Button> Buttons() const;
+	// Get how far the player moved the given button from its default position.
+	Point ButtonOffset(const std::string &name) const;
 
 	// Get a named value.
 	double GetValue(const std::string &name) const;
@@ -90,16 +108,31 @@ private:
 
 		// Draw this element, relative to the given anchor point. If this is a
 		// button, it will add a clickable zone to the given panel.
-		void Draw(const Information &info, Panel *panel) const;
+		// The player may have customized the size and position of a button.
+		void Draw(const Information &info, Panel *panel, const ButtonLayout::Placement *placement = nullptr) const;
 
 		// Set the conditions that control when this element is visible and active.
 		// An empty string means it is always visible or active.
 		void SetConditions(const std::string &visible, const std::string &active);
+		// Set which customizable button this element is part of, if any.
+		void SetButton(const std::string &name) { button = name; }
+		const std::string &GetButton() const { return button; }
 
 		// Get the bounding rectangle, given the current screen dimensions.
 		Rectangle Bounds() const;
 		// Get the bounding rectangle, treating the Region within the Information as the screen area.
 		Rectangle Bounds(const Information &info) const;
+
+		// copy position and alignment from another element
+		void SetBounds(const Element& o)
+		{
+			from = o.from;
+			to = o.to;
+			alignment = o.alignment;
+			padding = o.padding;
+			visibleIf = o.visibleIf;
+			activeIf = o.activeIf;
+		}
 
 	protected:
 		// Parse the given data line: one that is not recognized by Element
@@ -111,7 +144,7 @@ private:
 		virtual void Draw(const Rectangle &rect, const Information &info, int state) const;
 		// Add any click handlers needed for this element. This will only be
 		// called if the element is visible and active.
-		virtual void Place(const Rectangle &bounds, Panel *panel) const;
+		virtual void Place(const Rectangle &bounds, Panel *panel, const Information &info) const;
 
 	protected:
 		AnchoredPoint from;
@@ -120,6 +153,9 @@ private:
 		Point padding;
 		std::string visibleIf;
 		std::string activeIf;
+		std::string button;
+		float radius = 0;
+		mutable float opacity = 1.f;
 	};
 
 	// This class handles "sprite", "image", and "outline" elements.
@@ -155,6 +191,7 @@ private:
 	class TextElement : public Element {
 	public:
 		TextElement(const DataNode &node, const Point &globalAnchor);
+		const std::string& Text() const { return str; }
 
 	protected:
 		// Parse the given data line: one that is not recognized by Element
@@ -162,7 +199,7 @@ private:
 		virtual bool ParseLine(const DataNode &node) override;
 		// Add any click handlers needed for this element. This will only be
 		// called if the element is visible and active.
-		virtual void Place(const Rectangle &bounds, Panel *panel) const override;
+		virtual void Place(const Rectangle &bounds, Panel *panel, const Information &info) const override;
 
 		// Fill in any undefined state colors.
 		void FinishLoadingColors();
@@ -176,9 +213,10 @@ private:
 		const Color *color[3] = {nullptr, nullptr, nullptr};
 		int fontSize = 14;
 		char buttonKey = '\0';
-		Command buttonCommand;
 		bool isDynamic = false;
 		Truncate truncate = Truncate::NONE;
+
+		Command command = Command::NONE;
 	};
 
 	// This class handles "label", "string", "button", and "dynamic button" elements.
@@ -271,8 +309,53 @@ private:
 		const Color *color = nullptr;
 	};
 
+	// This class handles "uirect" elements.
+	class UiRectElement : public Element {
+	public:
+		UiRectElement(const DataNode &node, const Point &globalAnchor);
+
+	protected:
+		// Parse the given data line: one that is not recognized by Element
+		// itself. This returns false if it does not recognize the line, either.
+		virtual bool ParseLine(const DataNode &node) override;
+		// Draw this element in the given rectangle.
+		virtual void Draw(const Rectangle &rect, const Information &info, int state) const override;
+
+	private:
+		const Color *color = nullptr;
+	};
+
+	// This class handles "radial" elements
+	class RadialSelectionElement : public Element {
+	public:
+		RadialSelectionElement(const DataNode &node, const Point &globalAnchor);
+		~RadialSelectionElement();
+
+	protected:
+		// Parse the given data line: one that is not recognized by Element
+		// itself. This returns false if it does not recognize the line, either.
+		virtual bool ParseLine(const DataNode &node) override;
+		// Add any click handlers needed for this element. This will only be
+		// called if the element is visible and active.
+		virtual void Place(const Rectangle &bounds, Panel *panel, const Information &info) const override;
+
+	private:
+		double start_angle = 0;
+		double stop_angle = 3.14159;
+		double selection_radius = 150;
+		std::string visible_if;
+
+		struct Option {
+			std::string visible_if;
+			Command cmd;
+			std::string icon;
+			std::string description;
+		};
+		std::vector<Option> options;
+	};
 
 private:
+	std::string name;
 	std::vector<std::unique_ptr<Element>> elements;
 	std::map<std::string, Element> points;
 	std::map<std::string, double> values;

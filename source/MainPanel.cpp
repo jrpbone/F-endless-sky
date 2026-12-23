@@ -15,11 +15,23 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "MainPanel.h"
 
+#include "AI.h"
+#include "Screen.h"
+#include "TouchScreen.h"
 #include "BoardingPanel.h"
+#include "ButtonLayout.h"
+#include "Command.h"
+#include "CrashState.h"
+#include "RadialSelectionPanel.h"
+#include "Weapon.h"
+#include "shader/RingShader.h"
 #include "comparators/ByGivenOrder.h"
 #include "CategoryList.h"
 #include "CoreStartData.h"
 #include "DialogPanel.h"
+#include "Interface.h"
+#include "text/Font.h"
+#include "text/FontSet.h"
 #include "text/Format.h"
 #include "GameData.h"
 #include "Government.h"
@@ -43,15 +55,23 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "opengl.h"
 
+#include <SDL2/SDL.h>
 #include <cmath>
 #include <ranges>
 #include <sstream>
 #include <string>
 
+#include "image/SpriteSet.h"
+
 using namespace std;
 
 namespace {
 	constexpr double MINIMUM_DRAG_BOX_SIZE = 25.;
+
+	// Hold the flagship for this many milliseconds, or drag away from it by this
+	// many pixels, to open the action wheel.
+	constexpr Uint32 SHIP_MENU_HOLD_TIME = 300;
+	constexpr double SHIP_MENU_DRAG = 20.;
 }
 
 
@@ -100,6 +120,8 @@ void MainPanel::Step()
 		GetUI().Push(new MessageLogPanel());
 		isActive = false;
 	}
+	else if(show.Has(Command::HAIL_PLANET)) // Mobile specific
+		isActive = !ShowHailPanel(true);
 	else if(show.Has(Command::HAIL))
 		isActive = !ShowHailPanel();
 	else if(show.Has(Command::HELP))
@@ -113,6 +135,13 @@ void MainPanel::Step()
 		engine.DisengageAutopilot();
 		GetUI().Push(new PlanetPanel(player, bind(&MainPanel::OnCallback, this)));
 		player.Land(GetUI());
+		// Save on landing, in case the app is killed uncleanly
+		// Only auto-load on landing if the game is fully loaded. otherwise,
+		// it auto-saves every time the game starts.
+		if(CrashState::Get() == CrashState::LOADED)
+		{
+			player.Save();
+		}
 		isActive = false;
 	}
 
@@ -133,6 +162,20 @@ void MainPanel::Step()
 	// Display any relevant help/tutorial messages.
 	if(isActive)
 		isActive = !ShowHelp(false);
+
+	// Poll zones for any commands that should also be active.
+	Command zoneCommands = GetUI().ZoneCommands(engine.JoystickFinger());
+	if(!(zoneCommands == Command()))
+		Command::InjectOnceNoEvent(zoneCommands);
+
+	// If the player is holding their ship, open the action wheel.
+	if(!isActive)
+		shipFinger = -1;
+	else if(shipFinger != -1 && SDL_GetTicks() - shipFingerTime >= SHIP_MENU_HOLD_TIME)
+	{
+		ShowShipMenu();
+		isActive = false;
+	}
 
 	engine.Step(isActive);
 
@@ -187,6 +230,146 @@ void MainPanel::Draw()
 		else
 			isDragging = false;
 	}
+
+	// Show that the ship is being held, and how long until the wheel opens.
+	if(shipFinger != -1)
+	{
+		double held = min(1., (SDL_GetTicks() - shipFingerTime) / static_cast<double>(SHIP_MENU_HOLD_TIME));
+		RingShader::Draw(engine.FlagshipScreenPosition(), engine.FlagshipTouchRadius() + 10., 2.f, held,
+			*GameData::Colors().Get("medium"));
+	}
+
+	bool isActive = (GetUI().Top().get() == this);
+	if (isActive && Preferences::Has("Show buttons on map"))
+	{
+		Information info;
+		const Interface *mapInterface = GameData::Interfaces().Get("map");
+		// Short screens don't have room for a column of buttons below the ship status.
+		const Interface *mapButtonUi = GameData::Interfaces().Get(ButtonLayout::InterfaceName());
+		if(player.MapZoom() >= static_cast<int>(mapInterface->GetValue("max zoom")))
+			info.SetCondition("max zoom");
+		if(player.MapZoom() <= static_cast<int>(mapInterface->GetValue("min zoom")))
+			info.SetCondition("min zoom");
+		if(player.Flagship())
+		{
+			info.SetCondition("has flagship");
+			if (player.Flagship()->GetTargetStellar())
+			{
+				info.SetCondition("can hail");
+			}
+
+			bool hasFighters = false;
+			bool hasReservedFighters = false;
+			bool hasFleet = false;
+			for (auto &ship: player.Ships())
+			{
+				if (!ship->IsParked() && !ship->IsDestroyed())
+				{
+					if (ship != player.FlagshipPtr())
+						hasFleet = true;
+					if (ship->CanBeCarried() )
+					{
+						hasFighters = true;
+
+						if (!(ship->HasDeployOrder()))
+						{
+							hasReservedFighters = true;
+							break; // found the reserve, no need to look further
+						}
+					}
+				}
+			}
+			if (hasFighters)
+			{
+				if (hasReservedFighters)
+					info.SetCondition("can deploy");
+				else
+					info.SetCondition("can recall");
+			}
+			if (hasFleet)
+				info.SetCondition("has fleet");
+
+
+			auto target = player.Flagship()->GetTargetShip();
+			if (target)
+			{
+				info.SetCondition("can hail");
+				if (player.Flagship()->Attributes().Get("outfit scan power") ||
+				    player.Flagship()->Attributes().Get("cargo scan power"))
+					info.SetCondition("can scan");
+				if (!target->IsYours())
+					info.SetCondition("can attack");
+			}
+			else if (player.Flagship()->GetTargetAsteroid())
+			{
+				info.SetCondition("targeting asteroid");
+			}
+			if (player.Flagship()->Attributes().Get("cloak"))
+				info.SetCondition("can cloak");
+			if (player.Flagship()->Attributes().Get("asteroid scan power"))
+				info.SetCondition("can scan asteroids");
+			if (player.Flagship()->Attributes().Get("afterburner thrust"))
+				info.SetCondition("can afterburner");
+			if (player.Flagship()->Attributes().Get("reverse thrust"))
+				info.SetCondition("can reverse");
+			if (player.Flagship()->Attributes().Get("jump drive") || player.Flagship()->Attributes().Get("hyperdrive"))
+				info.SetCondition("can jump");
+
+			if (player.GetSystem())
+			{
+				for (auto& object: player.GetSystem()->Objects())
+				{
+					if(object.HasValidPlanet() && object.GetPlanet()->IsAccessible(player.Flagship()) && object.IsVisible(player.Flagship()->Position()))
+					{
+						info.SetCondition("can land");
+						break;
+					}
+				}
+			}
+
+			bool hasSecondaryWeapon = false;
+			for (auto& outfit: player.Flagship()->Outfits())
+			{
+				if (outfit.first->GetWeapon())
+				{
+					hasSecondaryWeapon = true;
+					break;
+				}
+			}
+			if (hasSecondaryWeapon)
+			{
+				// Set the conditions for the interface to draw the fire button, and
+				// custom draw the missile icon in the provided rect.
+				info.SetCondition("has secondary");
+				Rectangle icon_box = mapButtonUi->GetBox("ammo icon");
+				if(icon_box.Center())
+				{
+					auto& selectedWeapons = player.SelectedSecondaryWeapons();
+					// The weapons selection cycle goes through three states:
+					// 1. no weapons selected
+					// 2. one weapon selected. Each selection gets the next weapon in sequence
+					// 3. All weapons selected. It will fire all secondary weapons at once.
+					if (selectedWeapons.empty())
+					{
+						SpriteShader::Draw(SpriteSet::Get("icon/none"), icon_box.Center());
+					}
+					else if (selectedWeapons.size() == 1)
+					{
+						info.SetCondition("secondary selected");
+						SpriteShader::Draw((*selectedWeapons.begin())->GetWeapon()->Icon(), icon_box.Center());
+					}
+					else
+					{
+						info.SetCondition("secondary selected");
+						SpriteShader::Draw(SpriteSet::Get("icon/all"), icon_box.Center());
+					}
+				}
+			}
+		}
+		if(Preferences::Has("Onscreen Joystick"))
+			info.SetCondition("onscreen joystick");
+		mapButtonUi->Draw(info, this);
+	}
 }
 
 
@@ -236,6 +419,8 @@ bool MainPanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &command, boo
 
 	if(command.Has(Command::MAP | Command::INFO | Command::MESSAGE_LOG | Command::HAIL | Command::HELP))
 		show = command;
+	else if (command.Has(Command::HAIL_PLANET))
+		show = command;
 	else if(command.Has(Command::TURRET_TRACKING))
 	{
 		bool newValue = Preferences::Toggle(Preferences::TURRETS_FOCUS_FIRE);
@@ -259,6 +444,8 @@ bool MainPanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &command, boo
 		Preferences::ZoomViewIn();
 	else if(key >= '0' && key <= '9' && !command)
 		engine.SelectGroup(key - '0', mod & KMOD_SHIFT, mod & (KMOD_CTRL | KMOD_GUI));
+	else if(key == 0 && !(command == Command()) && !(command == Command::FASTFORWARD))
+		return true; // any other command will be handled in the engine
 	else if(isActive)
 		engine.QueueCommand(command);
 	else
@@ -286,6 +473,7 @@ bool MainPanel::Click(int x, int y, MouseButton button, int clicks)
 	// Don't respond to clicks if another panel is active.
 	if(!canClick)
 		return true;
+
 	// Only allow drags that start when clicking was possible.
 	canDrag = true;
 
@@ -344,6 +532,249 @@ bool MainPanel::Scroll(double dx, double dy)
 		return false;
 
 	return true;
+}
+
+
+
+bool MainPanel::FingerDown(int x, int y, int fid)
+{
+	// Don't respond to clicks if another panel is active.
+	if(!canClick)
+		return false;
+
+	// If the gui is active, check for input
+	bool isActive = (GetUI().Top().get() == this);
+	if (isActive)
+	{
+		engine.Wait();
+		// The joystick comes first, so that steering with one finger and touching
+		// the screen with another is not mistaken for a pinch.
+		if(engine.JoystickDown(Point(x, y), fid))
+			return true;
+		// Check for zoom events
+		if(zoomGesture.FingerDown(Point(x, y), fid))
+		{
+			shipFinger = -1;
+			engine.CancelTap();
+			return true;
+		}
+		// Check for a finger on the flagship. Don't tell the engine about it yet,
+		// because it would clear the target that the player may want to act on.
+		if(shipFinger == -1 && Preferences::Has("Show buttons on map"))
+		{
+			if(Point(x, y).Distance(engine.FlagshipScreenPosition()) < engine.FlagshipTouchRadius())
+			{
+				shipFinger = fid;
+				shipFingerStart = Point(x, y);
+				shipFingerPosition = shipFingerStart;
+				shipFingerTime = SDL_GetTicks();
+				return true;
+			}
+		}
+	}
+
+
+	return engine.FingerDown(Point(x, y), fid);
+}
+
+
+
+bool MainPanel::FingerMove(int x, int y, int fid)
+{
+	if (!canClick)
+		return false;
+
+	engine.Wait();
+	if(engine.JoystickMove(Point(x, y), fid))
+		return true;
+
+	if(zoomGesture.FingerMove(Point(x, y), fid))
+	{
+		Preferences::ZoomView(zoomGesture.Zoom());
+		return true;
+	}
+
+	if(fid == shipFinger)
+	{
+		shipFingerPosition = Point(x, y);
+		if(shipFingerPosition.Distance(shipFingerStart) > SHIP_MENU_DRAG)
+			ShowShipMenu();
+		return true;
+	}
+
+	return engine.FingerMove(Point(x, y), fid);
+}
+
+
+
+bool MainPanel::FingerUp(int x, int y, int fid)
+{
+	engine.Wait();
+	bool isTap = false;
+	if(engine.JoystickUp(fid, isTap))
+	{
+		// A quick tap in the joystick's area can still select a ship or planet.
+		if(isTap)
+		{
+			engine.FingerDown(Point(x, y), fid);
+			engine.FingerUp(Point(x, y), fid);
+		}
+		return true;
+	}
+
+	bool wasZoom = zoomGesture.FingerUp(Point(x, y), fid);
+	if(fid == shipFinger)
+	{
+		// This was a tap, not a hold.
+		shipFinger = -1;
+		engine.TapFlagship();
+		return true;
+	}
+	if(wasZoom)
+		return true;
+	return engine.FingerUp(Point(x, y), fid);
+}
+
+
+
+bool MainPanel::ControllerAxis(SDL_GameControllerAxis axis, int position)
+{
+	if(axis == SDL_CONTROLLER_AXIS_LEFTX || axis == SDL_CONTROLLER_AXIS_LEFTY)
+	{
+		// Swallow these events. They are handled in Engine::HandleGamepadInput()
+		return true;
+	}
+	return false;
+}
+
+
+
+bool MainPanel::ControllerTriggerPressed(SDL_GameControllerAxis axis, bool positive)
+{
+	return false;
+}
+
+
+
+bool MainPanel::ControllerButtonDown(SDL_GameControllerButton	button)
+{
+	// TODO: make these configurable.
+	if(button == SDL_CONTROLLER_BUTTON_LEFTSHOULDER)
+	{
+		bool hasFleet = false;
+		bool hasFighters = false;
+		bool hasReservedFighters = false;
+		for(auto &ship: player.Ships())
+		{
+			if(ship.get() == player.Flagship())
+				continue;
+			if(!ship->IsParked() && !ship->IsDestroyed())
+			{
+				if (ship->CanBeCarried())
+				{
+					hasFighters = true;
+
+					if (!(ship->HasDeployOrder()))
+					{
+						// This ship still needs deployed
+						hasReservedFighters = true;
+					}
+					else
+					{
+						// already deployed, flying around somewhere
+						hasFleet = true;
+					}
+				}
+				else
+				{
+					// normal ship that isn't the flagship
+					hasFleet = true;
+				}
+			}
+		}
+		bool canHail = player.Flagship()->GetTargetShip() || player.Flagship()->GetTargetStellar();
+		bool canCloak = player.Flagship()->Attributes().Get("cloak");
+
+		// Don't pop up the selection if there is nothing to display
+		if(!hasFleet && !hasFighters && !canHail && !canCloak)
+			return false;
+
+		auto selection = new RadialSelectionPanel();
+		selection->ReleaseWithButtonUp(button);
+		if(hasFleet)
+		{
+			selection->AddOption(Command::FIGHT);
+			selection->AddOption(Command::GATHER);
+			selection->AddOption(Command::HOLD_POSITION);
+			selection->AddOption(Command::HOLD_FIRE);
+			selection->AddOption(Command::HARVEST);
+		}
+		if(hasFighters)
+		{
+			if(hasReservedFighters)
+				selection->AddOption("ui/icon_deploy", "Deploy Fighters", []() { Command::InjectOnce(Command::DEPLOY, true); });
+			else
+				selection->AddOption("ui/icon_recall", "Recall Fighters", []() { Command::InjectOnce(Command::DEPLOY, true); });
+		}
+		if(canHail)
+			selection->AddOption(Command::HAIL);
+		if(canCloak)
+			selection->AddOption(Command::CLOAK);
+		GetUI().Push(selection);
+		return true;
+	}
+	return false;
+}
+
+
+
+// Open a wheel of actions around the flagship. The player drags the finger that
+// is holding the ship onto an action, and lifts it to choose that action.
+void MainPanel::ShowShipMenu()
+{
+	int fid = shipFinger;
+	shipFinger = -1;
+	// The wheel will receive the rest of this finger's events.
+	zoomGesture.FingerUp(shipFingerPosition, fid);
+	TouchScreen::CancelGesture();
+
+	engine.Wait();
+	const Ship *flagship = player.Flagship();
+	if(!flagship || flagship->IsDestroyed())
+		return;
+
+	auto *menu = new RadialSelectionPanel();
+	menu->ReleaseWithFingerUp(shipFingerPosition, fid);
+	menu->SetPosition(engine.FlagshipScreenPosition());
+	menu->SetRadius(min(215., Screen::Height() * .5 - 50.));
+
+	// Every action has a fixed place on the wheel. If it can't be used right now it
+	// is dimmed instead of removed, so that the other actions don't move.
+	const auto add = [menu](const Command &command, const string &description, bool enabled = true)
+	{
+		menu->AddOption(command.Icon(), description,
+			[command]() { Command::InjectOnce(command, true); }, enabled);
+	};
+
+	const shared_ptr<Ship> target = flagship->GetTargetShip();
+	string shipName = "ship";
+	if(target)
+		shipName = target->GivenName().empty() ? target->DisplayModelName() : target->GivenName();
+	const StellarObject *stellar = flagship->GetTargetStellar();
+	const bool hasPlanet = stellar && stellar->HasValidPlanet() && !stellar->GetPlanet()->IsWormhole();
+
+	add(Command::HAIL, "Talk to " + shipName, target != nullptr);
+	add(Command::BOARD, "Board " + shipName, target && AI::CanBoard(*flagship, *target));
+	menu->AddOption("asteroid/small rock/spin", "Target nearest asteroid",
+		[]() { Command::InjectOnce(Command::NEAREST_ASTEROID, true); },
+		flagship->Attributes().Get("asteroid scan power"));
+	add(Command::FASTFORWARD, "Fast-forward");
+	add(Command::STOP, "Stop");
+	add(Command::MESSAGE_LOG, "Message log");
+	add(Command::INFO, "Player info");
+	add(Command::HAIL_PLANET, "Talk to " + (hasPlanet ? stellar->DisplayName() : "planet"), hasPlanet);
+
+	GetUI().Push(menu);
 }
 
 
@@ -454,8 +885,9 @@ void MainPanel::ShowScanDialog(const ShipEvent &event) const
 
 
 
-bool MainPanel::ShowHailPanel()
+bool MainPanel::ShowHailPanel(bool planet_only)
 {
+	// planet_only is for mobile, to implement TALK_PLANET command.
 	// An exploding ship cannot communicate.
 	const Ship *flagship = player.Flagship();
 	if(!flagship || flagship->IsDestroyed())
@@ -473,7 +905,7 @@ bool MainPanel::ShowHailPanel()
 		Messages::Add(*GameData::Messages().Get("cannot hail while jumping"));
 	else if(flagship->IsCloaked() && !flagship->CanCommunicateWhileCloaked())
 		Messages::Add(*GameData::Messages().Get("cannot hail while cloaked"));
-	else if(target)
+	else if(target && !planet_only)
 	{
 		// If the target is out of system, always report a generic response
 		// because the player has no way of telling if it's presently jumping or

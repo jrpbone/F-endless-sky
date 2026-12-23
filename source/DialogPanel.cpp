@@ -265,6 +265,7 @@ void DialogPanel::Draw()
 	// Draw the input, if any.
 	if(AcceptsInput())
 	{
+		hasInput = true;
 		FillShader::Fill(inputPos, Point(Width() - HORIZONTAL_PADDING, INPUT_HEIGHT), (flickerTime % 6 > 3) ? dim : back);
 		if(flickerTime)
 			--flickerTime;
@@ -354,6 +355,7 @@ bool DialogPanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &command, b
 
 	auto it = KEY_MAP.find(key);
 	bool isCloseRequest = key == SDLK_ESCAPE || (key == 'w' && (mod & (KMOD_CTRL | KMOD_GUI)));
+	isCloseRequest |= key == SDLK_AC_BACK;
 	if(stringFun && Clipboard::KeyDown(input, key, mod))
 	{
 		// Input handled by Clipboard.
@@ -432,6 +434,10 @@ bool DialogPanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &command, b
 			if(!isOkDisabled)
 			{
 				DoCallback();
+				if (intFun || stringFun)
+				{
+					SDL_StopTextInput();
+				}
 				GetUI().Pop(this);
 			}
 			else
@@ -445,7 +451,11 @@ bool DialogPanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &command, b
 		{
 			// Do third button callback. If this returns true, also close the dialog.
 			if(!isButtonThreeDisabled && buttonThree.buttonAction && buttonThree.buttonAction(input))
+			{
+				if(hasInput)
+					SDL_StopTextInput();
 				GetUI().Pop(this);
+			}
 			else
 			{
 				UI::PlaySound(UI::UISound::FAILURE);
@@ -453,7 +463,13 @@ bool DialogPanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &command, b
 			}
 		}
 		else
-			GetUI().Pop(this);
+		{
+			if (hasInput)
+			{
+				SDL_StopTextInput();
+			}
+ 			GetUI().Pop(this);
+		}
 	}
 	else if((key == 'm' || command.Has(Command::MAP)) && system && player)
 		GetUI().Push(new MapDetailPanel(*player, system, true));
@@ -503,6 +519,12 @@ bool DialogPanel::Click(int x, int y, MouseButton button, int clicks)
 			activeButton = 3;
 			return DoKey(SDLK_RETURN);
 		}
+	}
+
+	if (hasInput)
+	{
+		// Clicked on edit field. popup touchscreen keyboard if needed.
+		SDL_StartTextInput();
 	}
 
 	return true;
@@ -583,6 +605,23 @@ int DialogPanel::Width() const
 {
 	const Sprite *top = SpriteSet::Get(isWide ? "ui/dialog top wide" : "ui/dialog top");
 	return top->Width() - HORIZONTAL_MARGIN;
+}
+
+
+
+bool DialogPanel::FingerDown(int x, int y, int fid)
+{
+	// Consume fingerdown event, so that we process the tap on a finger up
+	// instead. This is so that we don't inadvertently leak a finger up event
+	// to a controlling panel when we close on a click event.
+	return true;
+}
+
+
+
+bool DialogPanel::FingerUp(int x, int y, int fid)
+{
+	return Click(x, y, MouseButton::LEFT, 1);
 }
 
 

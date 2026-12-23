@@ -38,6 +38,13 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "windows/WinVersion.h"
 #endif
 
+#include "CrashState.h"
+#include <SDL2/SDL_log.h>
+
+#ifdef __linux__
+#include <sys/sysinfo.h>
+#endif
+
 #include <algorithm>
 #include <cstddef>
 #include <map>
@@ -53,10 +60,12 @@ namespace {
 	int scrollSpeed = 60;
 	int tooltipActivation = 60;
 
-	const int ZOOM_FACTOR_MIN = 100;
+	const int ZOOM_FACTOR_MIN = 50;
 	const int ZOOM_FACTOR_INCREMENT = 10;
 
-	size_t zoomIndex = 4;
+	// On a touchscreen, the view can be zoomed by any amount.
+	constexpr double ZOOM_INTERVAL = 1.25;
+	double viewZoom = 1.;
 	constexpr double VOLUME_SCALE = .25;
 
 	const map<string, SoundCategory> VOLUME_SETTINGS = {
@@ -218,6 +227,9 @@ const string Preferences::TRADE_CONFIRM_OUTFITS = "Confirm selling outfits";
 const string Preferences::TURRETS_FOCUS_FIRE = "Turrets focus fire";
 const string Preferences::UNDERLINE_SHORTCUTS = "Always underline shortcuts";
 const string Preferences::VSYNC = "vsync";
+const string Preferences::AUTOMATIC_CHASE = "Automatic chase";
+const string Preferences::ONSCREEN_BUTTONS = "Show buttons on map";
+const string Preferences::ONSCREEN_JOYSTICK = "Onscreen Joystick";
 const string Preferences::WINDOW_SIZE = "window size";
 const string Preferences::ZOOM_FACTOR_MAIN = "zoom";
 const string Preferences::ZOOM_FACTOR_VIEW = "view zoom";
@@ -335,7 +347,7 @@ void Preferences::Init()
 	});
 	settings[REACTIVATE_HELP].SetOnToggleFunc([](UI *) -> void {
 		for(const auto &it : GameData::HelpTemplates())
-			SetHelp("help: " + it.first, false);
+			help["help: " + it.first] = false;
 	});
 
 	settings[REDUCE_LARGE_GRAPHICS] = Setting::List("Reduce large graphics", {"off", "largest only", "all"}, 0);
@@ -583,8 +595,32 @@ void Preferences::Init()
 			ZoomViewIn();
 	});
 	settings[ZOOM_FACTOR_VIEW].SetResetPrefFunc([]() -> void {
-		zoomIndex = 4;
+		viewZoom = 1.;
 	});
+
+	// Mobile specific settings, and settings with a different default there.
+#ifdef __ANDROID__
+	constexpr bool IS_MOBILE = true;
+	settings[AUTO_FIRE] = Setting::List("Automatic firing", {"off", "on", "guns only", "turrets only"}, 1);
+
+	// Default to reduced graphics if the device has less than 4 GB of memory.
+	struct sysinfo si;
+	if(!sysinfo(&si))
+	{
+		SDL_Log("sysinfo: totalram: %lu mem_unit %u", si.totalram, si.mem_unit);
+		if(static_cast<uint64_t>(si.totalram) * si.mem_unit < static_cast<uint64_t>(4) * 1024 * 1024 * 1024)
+		{
+			SDL_Log("Detected low memory... defaulting Reduced graphics to true");
+			settings[REDUCE_LARGE_GRAPHICS] = Setting::List("Reduce large graphics", {"off", "largest only", "all"},
+				static_cast<int>(LargeGraphicsReduction::ALL));
+		}
+	}
+#else
+	constexpr bool IS_MOBILE = false;
+#endif
+	settings[AUTOMATIC_CHASE] = Setting::OnOff("Automatic chase", IS_MOBILE);
+	settings[ONSCREEN_BUTTONS] = Setting::OnOff("Show buttons on map", IS_MOBILE);
+	settings[ONSCREEN_JOYSTICK] = Setting::OnOff("Onscreen joystick", IS_MOBILE);
 
 #ifdef _WIN32
 	settings[TITLE_BAR_THEME] = Setting::List("Title bar theme", {"system default", "light", "dark"}, 0);
@@ -623,7 +659,7 @@ void Preferences::Load()
 		else if(key == TOOLTIP_ACTIVATION_TIME && hasValue)
 			tooltipActivation = node.Value(1);
 		else if(key == ZOOM_FACTOR_VIEW && hasValue)
-			zoomIndex = max(0., node.Value(1));
+			viewZoom = clamp(node.Value(1), .05, 8.);
 		else if(key == STATUS_OVERLAYS_ALL && hasValue)
 			statusOverlaySettings[OverlayType::ALL].SetState(node.Value(1));
 		else if(key == STATUS_OVERLAYS_FLAGSHIP && hasValue)
@@ -729,6 +765,14 @@ void Preferences::Load()
 
 	for(const auto &key : unrecognized | views::keys)
 		Logger::Log("Unrecognized preference: " + key, Logger::Level::WARNING);
+
+	// Check if the app crashed on startup.
+	if(CrashState::HasCrashed())
+	{
+		// Force low graphics mode to on.
+		SDL_Log("Previous loading crashed... defaulting Reduced graphics to true");
+		settings[REDUCE_LARGE_GRAPHICS].SetIndex(static_cast<int>(LargeGraphicsReduction::ALL));
+	}
 }
 
 
@@ -747,7 +791,7 @@ void Preferences::Save()
 	out.Write(ZOOM_FACTOR_MAIN, Screen::UserZoom());
 	out.Write(SCROLL_SPEED, scrollSpeed);
 	out.Write(TOOLTIP_ACTIVATION_TIME, tooltipActivation);
-	out.Write(ZOOM_FACTOR_VIEW, zoomIndex);
+	out.Write(ZOOM_FACTOR_VIEW, viewZoom);
 	out.Write(STATUS_OVERLAYS_ALL, statusOverlaySettings[OverlayType::ALL].ToInt());
 	out.Write(STATUS_OVERLAYS_FLAGSHIP, statusOverlaySettings[OverlayType::FLAGSHIP].ToInt());
 	out.Write(STATUS_OVERLAYS_ESCORT, statusOverlaySettings[OverlayType::ESCORT].ToInt());
@@ -790,6 +834,8 @@ void Preferences::Set(const string &name, bool on)
 	auto it = settings.find(name);
 	if(it != settings.end())
 		it->second.SetIndex(on);
+	// A mobile device can close the game at any time, so save every change right away.
+	Save();
 }
 
 
@@ -799,6 +845,7 @@ void Preferences::Reset(const string &name)
 	auto it = settings.find(name);
 	if(it != settings.end())
 		it->second.ResetPref();
+	Save();
 }
 
 
@@ -806,9 +853,11 @@ void Preferences::Reset(const string &name)
 int Preferences::Toggle(const string &name, UI *ui)
 {
 	auto it = settings.find(name);
-	if(it != settings.end())
-		return it->second.Toggle(ui);
-	return 0;
+	if(it == settings.end())
+		return 0;
+	const int result = it->second.Toggle(ui);
+	Save();
+	return result;
 }
 
 
@@ -818,6 +867,7 @@ void Preferences::Scroll(const string &name, double dy)
 	auto it = settings.find(name);
 	if(it != settings.end())
 		it->second.Scroll(dy);
+	Save();
 }
 
 
@@ -851,6 +901,7 @@ bool Preferences::HelpShown(const string &name)
 void Preferences::SetHelp(const string &name, bool shown)
 {
 	help[name] = shown;
+	Save();
 }
 
 
@@ -913,38 +964,41 @@ void Preferences::SetTooltipActivation(int steps)
 
 double Preferences::ViewZoom()
 {
-	const auto &zooms = GameData::Interfaces().Get("main view")->GetList("zooms");
-	if(zoomIndex >= zooms.size())
-		return zooms.empty() ? 1. : zooms.back();
-	return zooms[zoomIndex];
+	return viewZoom;
 }
 
 
 
 bool Preferences::ZoomViewIn()
 {
-	const auto &zooms = GameData::Interfaces().Get("main view")->GetList("zooms");
-	if(zooms.empty() || zoomIndex >= zooms.size() - 1)
-		return false;
-
-	++zoomIndex;
-	return true;
+	return ZoomView(ZOOM_INTERVAL);
 }
 
 
 
 bool Preferences::ZoomViewOut()
 {
-	const auto &zooms = GameData::Interfaces().Get("main view")->GetList("zooms");
-	if(!zoomIndex || zooms.size() <= 1)
+	return ZoomView(1.0/ZOOM_INTERVAL);
+}
+
+
+
+bool Preferences::ZoomView(double amount)
+{
+	viewZoom *= amount;
+	if(viewZoom < MinViewZoom())
+	{
+		viewZoom = MinViewZoom();
+		Preferences::Save();
 		return false;
-
-	// Make sure that we're actually zooming out. This can happen if the zoom index
-	// is out of range.
-	if(zoomIndex >= zooms.size())
-		zoomIndex = zooms.size() - 1;
-
-	--zoomIndex;
+	}
+	if(viewZoom > MaxViewZoom())
+	{
+		viewZoom = MaxViewZoom();
+		Preferences::Save();
+		return false;
+	}
+	Preferences::Save();
 	return true;
 }
 

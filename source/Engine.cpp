@@ -17,6 +17,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "AlertLabel.h"
 #include "audio/Audio.h"
+#include "ButtonLayout.h"
 #include "CategoryList.h"
 #include "CategoryType.h"
 #include "Collision.h"
@@ -28,10 +29,12 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "shader/FillShader.h"
 #include "Fleet.h"
 #include "Flotsam.h"
+#include "TouchScreen.h"
 #include "text/Font.h"
 #include "text/FontSet.h"
 #include "text/Format.h"
 #include "GameData.h"
+#include "GamePad.h"
 #include "Gamerules.h"
 #include "Government.h"
 #include "Hazard.h"
@@ -76,6 +79,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "text/WrappedText.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <ranges>
 #include <string>
@@ -83,6 +87,9 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 using namespace std;
 
 namespace {
+	// How far the onscreen joystick must move, as a fraction of its radius, to steer.
+	constexpr double JOYSTICK_DEAD_ZONE = .15;
+
 	int RadarType(const Ship &ship, int step)
 	{
 		if(ship.GetPersonality().IsTarget() && !ship.IsDestroyed())
@@ -858,9 +865,28 @@ void Engine::Step(bool isActive)
 			for(const auto &payload : targetAsteroid->GetPayload())
 				player.Harvest(payload.outfit);
 	}
+	// While landing, or if nothing else is targeted, show the targeted planet.
+	const StellarObject *targetPlanet = nullptr;
+	if(flagship && !playerObject && !isJumping && flagship->GetTargetStellar()
+			&& flagship->GetTargetStellar()->HasValidPlanet()
+			&& ((flagship->Commands().Has(Command::LAND) && !showTargetWhileLanding) || (!target && !targetAsteroid)))
+	{
+		targetPlanet = flagship->GetTargetStellar();
+		target.reset();
+		targetAsteroid.reset();
+	}
 	if(!target)
 		targetSwizzle = nullptr;
-	if(!target && !targetAsteroid)
+	if(targetPlanet)
+	{
+		info.SetSprite("planet sprite", targetPlanet->GetSprite(), targetPlanet->Facing().Unit(),
+			targetPlanet->GetFrame(step), nullptr);
+		info.SetString("target name", targetPlanet->DisplayName());
+		if(targetPlanet->GetPlanet()->GetGovernment())
+			info.SetString("target type", targetPlanet->GetPlanet()->GetGovernment()->DisplayName());
+		targetVector = targetPlanet->Position() - camera.Center();
+	}
+	else if(!target && !targetAsteroid)
 		info.SetString("target name", "no target");
 	else if(!target)
 	{
@@ -1078,11 +1104,24 @@ void Engine::Step(bool isActive)
 			const vector<weak_ptr<Ship>> &stack = escorts.Click(clickPoint);
 			if(!stack.empty())
 			{
+				const bool isDoubleTap = isTouch && IsEscortDoubleTap(stack.front().lock());
 				player.SelectShips(stack, hasShift);
+				if(isDoubleTap && ai.ClearFormationSpots(true))
+				{
+					player.SelectEscort(nullptr, false);
+					flagship->SetTargetShip(nullptr);
+				}
+				showTargetWhileLanding = true;
 				doClick = false;
 			}
 		}
 	}
+
+	// While escorts are selected, show which places in the formation are taken.
+	formationMarkers.clear();
+	if(!player.SelectedEscorts().empty())
+		for(const Point &spot : ai.FormationSpots())
+			formationMarkers.push_back((spot - camera.Center()) * zoom);
 
 	// Draw crosshairs on all the selected ships.
 	for(const weak_ptr<Ship> &escort : player.SelectedEscorts())
@@ -1382,13 +1421,54 @@ void Engine::Draw() const
 	// Draw the systems mini-map.
 	minimap.Draw(uiStep);
 
-	// Draw ammo status.
-	double ammoIconWidth = hud->GetValue("ammo icon width");
-	double ammoIconHeight = hud->GetValue("ammo icon height");
-	ammoDisplay.Draw(hud->GetBox("ammo"), Point(ammoIconWidth, ammoIconHeight));
+	// map buttons cover up these icons, and provide their own version anyways.
+	if (!Preferences::Has("Show buttons on map"))
+	{
+		// Draw ammo status.
+		double ammoIconWidth = hud->GetValue("ammo icon width");
+		double ammoIconHeight = hud->GetValue("ammo icon height");
+		ammoDisplay.Draw(hud->GetBox("ammo"), Point(ammoIconWidth, ammoIconHeight));
+	}
+	else
+	{
+		// If we are using map buttons check if the map buttons ui wants to
+		// display the ammo display anyways.
+		const Interface *mapButtonUi = GameData::Interfaces().Get(ButtonLayout::InterfaceName());
+		Rectangle ammo_box = mapButtonUi->GetBox("ammo");
+		// The list of weapons stays with the button that fires them.
+		if(ammo_box.Dimensions())
+		{
+			const Point limit = .5 * (Screen::Dimensions() - ammo_box.Dimensions());
+			const Point center = ammo_box.Center() + mapButtonUi->ButtonOffset("Missile");
+			ammo_box = Rectangle(Point(clamp(center.X(), -limit.X(), limit.X()),
+				clamp(center.Y(), -limit.Y(), limit.Y())), ammo_box.Dimensions());
+		}
+		if (ammo_box.Dimensions())
+		{
+			double ammoIconWidth = hud->GetValue("ammo icon width");
+			double ammoIconHeight = hud->GetValue("ammo icon height");
+			ammoDisplay.Draw(ammo_box, Point(ammoIconWidth, ammoIconHeight));
+		}
+	}
 
 	// Draw escort status.
-	escorts.Draw(hud->GetBox("escorts"));
+	Rectangle escortBox = hud->GetBox("escorts");
+	if(Preferences::Has("Show buttons on map") && ButtonLayout::InterfaceName() == "main buttons")
+		escortBox = GameData::Interfaces().Get("main buttons")->GetBox("escorts");
+	escorts.Draw(escortBox);
+
+	for(const Point &marker : formationMarkers)
+		RingShader::Draw(marker, 22., 1.5, 1., *GameData::Colors().Get("ship target pointer player"));
+
+	// The onscreen joystick is only visible while it is being used.
+	if(touchMoveActive && joystickFinger != -1)
+	{
+		double radius = GameData::Interfaces().Get("main buttons")->GetBox("onscreen joystick").Width() / 2.;
+		Point thumb = touchMoveVector.LengthSquared() > 1. ? touchMoveVector.Unit() : touchMoveVector;
+		const Color &color = *GameData::Colors().Get("dim");
+		RingShader::Draw(joystickOrigin, radius, 2., 1., color);
+		RingShader::Draw(joystickOrigin + thumb * radius, 48., 0., *GameData::Colors().Get("dimmer"));
+	}
 }
 
 
@@ -1451,6 +1531,84 @@ void Engine::SelectGroup(int group, bool hasShift, bool hasControl)
 	groupSelect = group;
 	this->hasShift = hasShift;
 	this->hasControl = hasControl;
+}
+
+
+
+bool Engine::FingerDown(const Point &p, int fid)
+{
+	if(isFingerDown == -1)
+	{
+		isTouch = true;
+		isFingerDown = fid;
+		LeftClick(p, false, false, 1);
+	}
+
+	// Returning true here means don't convert this to a normal mouse click
+	return true;
+}
+
+
+
+
+bool Engine::FingerUp(const Point &p, int fid)
+{
+	if(fid == isFingerDown)
+	{
+		isTouch = true;
+		isFingerDown = -1;
+
+		// Determine if the point was within the radar display.
+		const Interface *hud = GameData::Interfaces().Get("hud");
+		Point radarCenter = hud->GetPoint("radar");
+		double radarRadius = hud->GetValue("radar radius");
+		double radarScale = hud->GetValue("radar scale");
+		if(Preferences::Has("Clickable radar display") && (p - radarCenter).Length() <= radarRadius)
+			isRadarClick = true;
+		else
+			isRadarClick = false;
+
+		clickPoint = isRadarClick ? p - radarCenter : p;
+		if(isRadarClick)
+			clickBox = Rectangle::WithCorners(
+				(p - radarCenter) / radarScale + camera.Center(),
+				(p - radarCenter) / radarScale  + camera.Center());
+		else
+			clickBox = Rectangle::WithCorners(p / zoom + camera.Center(), p / zoom + camera.Center());
+	}
+
+	return true;
+}
+
+
+
+
+bool Engine::FingerMove(const Point &p, int fid)
+{
+	if(fid == isFingerDown)
+	{
+		isTouch = true;
+
+		// Determine if the left-click was within the radar display.
+		const Interface *hud = GameData::Interfaces().Get("hud");
+		Point radarCenter = hud->GetPoint("radar");
+		double radarRadius = hud->GetValue("radar radius");
+		double radarScale = hud->GetValue("radar scale");
+		if(Preferences::Has("Clickable radar display") && (p - radarCenter).Length() <= radarRadius)
+			isRadarClick = true;
+		else
+			isRadarClick = false;
+
+		clickPoint = isRadarClick ? p - radarCenter : p;
+		if(isRadarClick)
+			clickBox = Rectangle::WithCorners(
+				(p - radarCenter) / radarScale + camera.Center(),
+				(p - radarCenter) / radarScale  + camera.Center());
+		else
+			clickBox = Rectangle::WithCorners(p / zoom + camera.Center(), p / zoom + camera.Center());
+	}
+
+	return true;
 }
 
 
@@ -1715,6 +1873,8 @@ void Engine::CalculateStep()
 
 	// Handle the mouse input of the mouse navigation
 	HandleMouseInput(activeCommands);
+	// Handle gamepad input
+	HandleGamepadInput(activeCommands);
 
 	const Ship *flagship = player.Flagship();
 	const System *playerSystem = player.GetSystem();
@@ -1949,6 +2109,7 @@ void Engine::CalculateUnpaused(const Ship *flagship, const System *playerSystem)
 	GenerateWeather();
 	SendHails();
 	HandleMouseClicks();
+	HandleTouchEvents();
 
 	// Now, take the new objects that were generated this step and splice them
 	// on to the ends of the respective lists of objects. These new objects will
@@ -2337,6 +2498,12 @@ void Engine::HandleKeyboardInputs()
 			&& !activeCommands.Has(Command::LAND | Command::JUMP | Command::BOARD | Command::STOP))
 		activeCommands |= Command::AUTOSTEER;
 
+	// While landing, the target display shows the planet until a ship is targeted.
+	if(activeCommands.Has(Command::LAND))
+		showTargetWhileLanding = false;
+	if(activeCommands.Has(Command::NEXT_HOSTILE | Command::NEXT_FRIENDLY | Command::TARGET | Command::NEAREST))
+		showTargetWhileLanding = true;
+
 	if(keyDown.Has(Command::PAUSE))
 	{
 		timePaused = !timePaused;
@@ -2367,12 +2534,43 @@ void Engine::HandleMouseClicks()
 		player.SetEscortDestination();
 	}
 
+	// If a tap on empty space was not followed by a second one, it was a request to
+	// deselect the escorts.
+	constexpr auto DOUBLE_TAP_TIME = chrono::milliseconds(400);
+	if(hasFormationTap && chrono::steady_clock::now() - formationTapTime > DOUBLE_TAP_TIME)
+	{
+		hasFormationTap = false;
+		if(formationTapIsEmpty)
+		{
+			player.SelectEscort(nullptr, false);
+			if(flagship->GetTargetShip() && flagship->GetTargetShip()->IsYours())
+				flagship->SetTargetShip(nullptr);
+		}
+	}
+
 	// If there is no click event sent while the engine was active, bail out.
 	if(!doClick)
 		return;
+	const Point screenPoint = clickPoint;
 	// Scale the click point to the world coordinates.
 	clickPoint /= isRadarClick ? GameData::Interfaces().Get("hud")->GetValue("radar scale") : zoom;
 	clickPoint += camera.Center();
+
+	// A double tap gives the selected escorts a place in formation, no matter what
+	// happens to be passing behind that place.
+	const bool isFormationTap = isTouch && mouseButton == MouseButton::LEFT && !isRadarClick
+		&& !player.SelectedEscorts().empty();
+	if(isFormationTap && hasFormationTap && screenPoint.Distance(formationTapPoint) < 60.)
+	{
+		hasFormationTap = false;
+		ai.AssignFormationSpots(clickPoint);
+		// They have their place now, so they no longer need to be selected.
+		player.SelectEscort(nullptr, false);
+		if(flagship->GetTargetShip() && flagship->GetTargetShip()->IsYours())
+			flagship->SetTargetShip(nullptr);
+		return;
+	}
+	hasFormationTap = false;
 
 	// Check for clicks on stellar objects. Only left clicks apply, and the
 	// flagship must not be in the process of landing or taking off.
@@ -2407,9 +2605,11 @@ void Engine::HandleMouseClicks()
 				}
 			}
 
-	// Check for clicks on ships in this system.
-	double clickRange = 50.;
+	// Try and find the closest ship to the click point within clickRange. Favor
+	// selecting enemies over allies
+	double clickRange = isRadarClick ? 2000 : 50.;
 	shared_ptr<Ship> clickTarget;
+	bool found_enemy = false;
 	for(shared_ptr<Ship> &ship : ships)
 	{
 		if(ship->GetSystem() != playerSystem || !ship->IsTargetable())
@@ -2420,18 +2620,36 @@ void Engine::HandleMouseClicks()
 		double range = mask.Range(clickPoint - ship->Position(), ship->Facing());
 		if(range <= clickRange)
 		{
+			// If the click is within the ship's outline, then don't keep searching.
+			if(!range)
+			{
+				clickRange = range;
+				clickTarget = ship;
+				break;
+			}
+			// Otherwise, favor enemies over any other ship.
+			if(ship->GetGovernment()->IsEnemy())
+				found_enemy = true;
+			else if(found_enemy)
+				continue;
+
 			clickRange = range;
 			clickTarget = ship;
-			// If we've found an enemy within the click zone, favor
-			// targeting it rather than any other ship. Otherwise, keep
-			// checking for hits because another ship might be an enemy.
-			if(!range && ship->GetGovernment()->IsEnemy())
-				break;
 		}
 	}
 
 	MouseButton secondaryMouseButton = isMouseTurningEnabled ? MouseButton::MIDDLE : MouseButton::RIGHT;
 	bool clickedAsteroid = false;
+	// Double tapping one of your escorts removes it from formation.
+	if(isTouch && mouseButton == MouseButton::LEFT && clickTarget && clickTarget->IsYours()
+			&& IsEscortDoubleTap(clickTarget) && clickTarget->GetFormationSpot())
+	{
+		player.SelectEscort(clickTarget.get(), false);
+		ai.ClearFormationSpots(true);
+		player.SelectEscort(nullptr, false);
+		flagship->SetTargetShip(nullptr);
+		return;
+	}
 	if(clickTarget)
 	{
 		if(mouseButton == secondaryMouseButton)
@@ -2444,15 +2662,26 @@ void Engine::HandleMouseClicks()
 			// Left click: has your flagship select or board the target.
 			if(clickTarget == flagship->GetTargetShip())
 			{
-				if(clickTarget->IsDisabled())
+				if(AI::CanBoard(*flagship, *clickTarget))
 				{
 					UI::PlaySound(UI::UISound::TARGET);
 					activeCommands |= Command::BOARD;
+				}
+				else
+				{
+					// if this is the only selected ship, then deselect it
+					if(player.SelectedEscorts().size() == 1 &&
+			   	   player.SelectedEscorts().front().lock() == clickTarget)
+					{
+						player.SelectEscort(nullptr, false);
+						flagship->SetTargetShip(nullptr);
+					}
 				}
 			}
 			else
 			{
 				UI::PlaySound(UI::UISound::TARGET);
+				showTargetWhileLanding = true;
 				flagship->SetTargetShip(clickTarget.get() == flagship ? nullptr : clickTarget);
 				if(clickTarget->IsYours())
 					player.SelectEscort(clickTarget.get(), hasShift);
@@ -2486,16 +2715,218 @@ void Engine::HandleMouseClicks()
 		ai.IssueMoveTarget(clickPoint, playerSystem);
 	}
 
+	// Wait to see if this is a double tap before acting on it.
+	if(isFormationTap && !(clickTarget && clickTarget->IsYours()))
+	{
+		hasFormationTap = true;
+		formationTapIsEmpty = !clickTarget && !clickedAsteroid && !clickedPlanet;
+		formationTapPoint = screenPoint;
+		formationTapTime = chrono::steady_clock::now();
+		return;
+	}
+
 	// Treat an "empty" click as a request to clear targets and selections.
 	if(!clickTarget && mouseButton == MouseButton::LEFT && !clickedAsteroid && !clickedPlanet)
 	{
-		// Setting the target ship also resets the target asteroid.
-		flagship->SetTargetShip(nullptr);
-		if(numClicks > 1)
-			flagship->SetTargetStellar(nullptr);
-		player.ClearSelectedEscorts();
-		ai.ClearFlagshipTargetOrders();
+		// With the joystick, a stray tap while steering should not lose the target.
+		// The target can be cleared by double tapping the target display.
+		if(isTouch && Preferences::Has("Onscreen Joystick"))
+			player.ClearSelectedEscorts();
+		// If this is a touch event, treat an "empty" click as a request to move
+		// the flagship in that direction.
+		else if(isFingerDown != -1)
+		{
+			// if the touch is on the flagship, treat it as a request to clear the
+			// target
+			if(flagship->GetMask().Range(clickPoint, flagship->Facing()) < clickRange)
+			{
+				flagship->SetTargetShip(nullptr);
+				flagship->SetTargetStellar(nullptr);
+				player.SelectShips({}, false);
+			}
+			else
+			{
+				touchMoveActive = true;
+			}
+		}
+		else
+		{
+			// Setting the target ship also resets the target asteroid.
+			flagship->SetTargetShip(nullptr);
+			if(numClicks > 1)
+				flagship->SetTargetStellar(nullptr);
+			player.ClearSelectedEscorts();
+			ai.ClearFlagshipTargetOrders();
+		}
 	}
+}
+
+
+
+void Engine::HandleTouchEvents()
+{
+	if(Preferences::Has("Onscreen Joystick"))
+	{
+		double radius = GameData::Interfaces().Get("main buttons")->GetBox("onscreen joystick").Width() / 2.;
+
+		touchMoveActive = false;
+		touchMoveVector = Point();
+		for(const TouchScreen::Finger &finger : TouchScreen::Fingers())
+		{
+			// The joystick belongs to the finger that first touched down in its
+			// area, no matter how far that finger moves. Other fingers are free to
+			// press buttons or select targets without disturbing the steering.
+			if(joystickFinger == -1 || finger.id != joystickFinger)
+				continue;
+
+			touchMoveVector = (finger.position - joystickOrigin) / radius;
+			touchMoveActive = true;
+			// Ignore tiny offsets, so resting a thumb on the stick won't turn the ship.
+			if(touchMoveVector.Length() > JOYSTICK_DEAD_ZONE)
+				HandleJoystickMovement(touchMoveVector * 32767);
+
+			break;
+		}
+		if(!touchMoveActive)
+		{
+			// The finger may have been lifted while another panel was open.
+			joystickFinger = -1;
+		}
+	}
+	else if(isTouch)
+	{
+		if(isFingerDown == -1)
+			touchMoveActive = false;
+		else if(touchMoveActive)
+		{
+			// Turn toward the finger. The ship sits at the screen center, so the
+			// finger's screen-center-relative position IS the direction to face.
+			// (Do NOT use clickPoint: at this point it has been converted to world
+			// coordinates by HandleMouseClicks(), so clickPoint.Unit() points from
+			// the world origin and only matches the finger when the ship is near it.)
+			auto fingers = TouchScreen::Points();
+			if(!fingers.empty())
+				HandleJoystickMovement(fingers.front().Unit() * 32767);
+		}
+	}
+}
+
+
+
+bool Engine::JoystickDown(const Point &p, int fid)
+{
+	if(!Preferences::Has("Onscreen Joystick"))
+		return false;
+
+	// Only one finger can use the joystick at a time.
+	if(joystickFinger != -1)
+	{
+		for(const TouchScreen::Finger &finger : TouchScreen::Fingers())
+			if(finger.id == joystickFinger && finger.id != fid)
+				return false;
+		joystickFinger = -1;
+	}
+
+	// The area stays in the lower left, even if the screen is small.
+	const Rectangle box = GameData::Interfaces().Get("main buttons")->GetBox("onscreen joystick area");
+	if(p.X() < box.Left() || p.X() > min(box.Right(), Screen::Left() + .4 * Screen::Width())
+			|| p.Y() < max(box.Top(), .02 * Screen::Height()) || p.Y() > box.Bottom())
+		return false;
+	// The list of escorts is in the same corner.
+	if(!escorts.Click(p).empty())
+		return false;
+
+	joystickFinger = fid;
+	joystickOrigin = p;
+	joystickTravel = 0.;
+	joystickStart = chrono::steady_clock::now();
+	return true;
+}
+
+
+
+bool Engine::JoystickMove(const Point &p, int fid)
+{
+	if(joystickFinger == -1 || fid != joystickFinger)
+		return false;
+	joystickTravel = max(joystickTravel, p.Distance(joystickOrigin));
+	return true;
+}
+
+
+
+bool Engine::JoystickUp(int fid, bool &isTap)
+{
+	if(joystickFinger == -1 || fid != joystickFinger)
+		return false;
+	joystickFinger = -1;
+	isTap = joystickTravel < 12. && chrono::steady_clock::now() - joystickStart < chrono::milliseconds(250);
+	return true;
+}
+
+
+
+// Record a tap on an escort, and check if it is the second one in a row.
+bool Engine::IsEscortDoubleTap(const shared_ptr<Ship> &escort)
+{
+	const auto now = chrono::steady_clock::now();
+	const bool isDoubleTap = escort && escort == escortTap.lock()
+		&& now - escortTapTime < chrono::milliseconds(400);
+	if(isDoubleTap)
+		escortTap.reset();
+	else
+		escortTap = escort;
+	escortTapTime = now;
+	return isDoubleTap;
+}
+
+
+
+void Engine::TapFlagship()
+{
+	const auto now = chrono::steady_clock::now();
+	flagshipTaps = now - flagshipTapTime < chrono::milliseconds(500) ? flagshipTaps + 1 : 1;
+	flagshipTapTime = now;
+	if(flagshipTaps == 3)
+	{
+		flagshipTaps = 0;
+		ai.ClearFormationSpots(false);
+	}
+}
+
+
+
+void Engine::CancelTap()
+{
+	hasFormationTap = false;
+	doClickNextStep = false;
+}
+
+
+
+int Engine::JoystickFinger() const
+{
+	return joystickFinger;
+}
+
+
+
+Point Engine::FlagshipScreenPosition() const
+{
+	const Ship *flagship = player.Flagship();
+	return flagship ? (flagship->Position() - camera.Center()) * zoom : Point();
+}
+
+
+
+double Engine::FlagshipTouchRadius() const
+{
+	const Ship *flagship = player.Flagship();
+	if(!flagship || flagship->IsDestroyed() || !flagship->GetSystem())
+		return 0.;
+	// Small ships still need a finger-sized target, and big ones shouldn't
+	// cover so much of the screen that nothing else can be touched.
+	return min(110., max(45., flagship->Radius() * zoom));
 }
 
 
@@ -2525,6 +2956,49 @@ void Engine::HandleMouseInput(Command &activeCommands)
 	// Activate firing command.
 	if(isMouseTurningEnabled && rightMouseButtonHeld)
 		activeCommands.Set(Command::PRIMARY);
+}
+
+
+
+void Engine::HandleGamepadInput(Command& activeCommands)
+{
+	Point p = GamePad::LeftStick();
+	HandleJoystickMovement(p);
+}
+
+
+
+// Convert a joystick movement vector into actual flagship commands
+void Engine::HandleJoystickMovement(const Point& p)
+{
+	Ship* flagship = player.Flagship();
+	if(flagship && p)
+	{
+		const Angle& angle = flagship->Facing();
+		const Angle da = angle - Angle(p);
+		double degrees = da.Degrees();
+		double driftAngle = (angle - Angle(flagship->Velocity())).Degrees();
+
+		bool triggered = p.LengthSquared() > GamePad::AxisIsButtonPressThreshold() * GamePad::AxisIsButtonPressThreshold();
+
+		if((degrees < -155.0 || degrees > 155.0) && fabs(driftAngle) < 25.0 && triggered)
+		{
+			// We are pointing backwards from our direction of motion. Send a
+			// reverse command. If we don't have reverse engines, then it will
+			// start flipping our ship around, which is what we would want
+			// anyways.
+			activeCommands.Set(Command::BACK);
+		}
+		else if(degrees < -2.0)
+			activeCommands.Set(Command::RIGHT);
+		else if(degrees > 2.0)
+			activeCommands.Set(Command::LEFT);
+
+		// If we are pointing in roughly the correct direction, go ahead and
+		// fire the engines if they are past the trigger threshold.
+		if(triggered && -25.0 < degrees && degrees < 25.0)
+			activeCommands.Set(Command::FORWARD);
+	}
 }
 
 

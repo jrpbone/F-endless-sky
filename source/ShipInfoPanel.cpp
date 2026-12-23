@@ -155,7 +155,7 @@ bool ShipInfoPanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &command,
 {
 	bool control = (mod & (KMOD_CTRL | KMOD_GUI));
 	bool shift = (mod & KMOD_SHIFT);
-	if(key == 'd' || key == SDLK_ESCAPE || (key == 'w' && control))
+	if(key == 'd' || key == SDLK_ESCAPE || key == SDLK_AC_BACK  || (key == 'w' && control))
 		GetUI().Pop(this);
 	else if(command.Has(Command::HELP))
 		DoHelp("ship info", true);

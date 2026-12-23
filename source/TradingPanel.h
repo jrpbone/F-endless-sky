@@ -16,6 +16,8 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #pragma once
 
 #include "Panel.h"
+#include "Dropdown.h"
+
 
 #include <cstdint>
 
@@ -43,6 +45,7 @@ protected:
 	virtual bool KeyDown(SDL_Keycode key, Uint16 mod, const Command &command, bool isNewPress) override;
 	virtual bool Click(int x, int y, MouseButton button, int clicks) override;
 	virtual bool Hover(int x, int y) override;
+	virtual bool ControllerTriggerPressed(SDL_GameControllerAxis axis, bool positive) override;
 
 
 private:
@@ -64,6 +67,10 @@ private:
 	// Keep track of how much we sold and how much profit was made.
 	int tonsSold = 0;
 	int64_t profit = 0;
+
+	std::shared_ptr<Dropdown> buyMultiplier;
+	std::shared_ptr<Dropdown> sellMultiplier;
+	bool quantityIsModifier = false;
 
 	int hoverRow = -1;
 };

@@ -95,4 +95,6 @@ private:
 	int descriptionXOffset = 0;
 
 	std::vector<ClickZone<int>> clickZones;
+
+	bool descriptionPreviouslyShown = false;
 };

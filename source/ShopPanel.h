@@ -29,6 +29,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "ShipInfoDisplay.h"
 #include "Swizzle.h"
 #include "Tooltip.h"
+#include "Dropdown.h"
 
 #include <cstdint>
 #include <map>
@@ -119,6 +120,9 @@ protected:
 	virtual bool Drag(double dx, double dy) override;
 	virtual bool Release(int x, int y, MouseButton button) override;
 	virtual bool Scroll(double dx, double dy) override;
+	virtual bool ControllerTriggerPressed(SDL_GameControllerAxis axis, bool positive) override;
+	virtual bool ControllerButtonDown(SDL_GameControllerButton button) override;
+
 
 	void DoFind(const std::string &text);
 	virtual int FindItem(const std::string &text) const = 0;
@@ -182,6 +186,9 @@ protected:
 	Point dragPoint;
 	// The group of all selected, player-owned ships.
 	std::set<Ship *> playerShips;
+	// When the last click occurred, so we can measure long clicks
+	unsigned int lastShipClickTime = -1;
+	Ship* shipToRemoveIfLongClick = nullptr; // ship to remove if it turns out to be a long click
 
 	// The currently selected Ship, for the ShipyardPanel.
 	const Ship *selectedShip = nullptr;
@@ -223,6 +230,9 @@ protected:
 
 	std::shared_ptr<Dropdown> selectedQuantity;
 	bool quantityIsModifier = false;
+
+	std::shared_ptr<Dropdown> selected_quantity;
+	bool quantity_is_modifier = false;
 
 
 private:

@@ -16,7 +16,9 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "Interface.h"
 
 #include "Angle.h"
+#include "Command.h"
 #include "DataNode.h"
+#include "RadialSelectionPanel.h"
 #include "text/DisplayText.h"
 #include "shader/FillShader.h"
 #include "text/Font.h"
@@ -35,6 +37,8 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "image/SpriteSet.h"
 #include "shader/SpriteShader.h"
 #include "UI.h"
+#include "UiRectShader.h"
+
 
 #include <algorithm>
 #include <cmath>
@@ -72,12 +76,15 @@ void Interface::Load(const DataNode &node)
 	if(node.Size() < 2)
 		return;
 
+	name = node.Token(1);
+
 	// First, figure out the anchor point of this interface.
 	Point anchor = ParseAlignment(node, 2);
 
 	// Now, parse the elements in it.
 	string visibleIf;
 	string activeIf;
+	string button;
 	for(const DataNode &child : node)
 	{
 		const string &key = child.Token(0);
@@ -97,6 +104,9 @@ void Interface::Load(const DataNode &node)
 			for(const auto &grand : child)
 				list.emplace_back(grand.Value(0));
 		}
+		else if(key == "customizable")
+			// The following elements are part of a button that the player can move.
+			button = hasValue ? child.Token(1) : "";
 		else if(key == "visible" || key == "active")
 		{
 			// This node alters the visibility or activation of future nodes.
@@ -112,10 +122,26 @@ void Interface::Load(const DataNode &node)
 			if(key == "sprite" || key == "image" || key == "outline")
 				elements.push_back(make_unique<ImageElement>(child, anchor));
 			else if(key == "label" || key == "string" || key == "button" || key == "dynamic button")
-				elements.push_back(make_unique<BasicTextElement>(child, anchor));
+			{
+				TextElement* te = new BasicTextElement(child, anchor);
+				elements.emplace_back(te);
+				// If we already have a value of the same name, let it take
+				// precedence.
+				auto it = points.find(te->Text());
+				if(it == points.end())
+					points[te->Text()].SetBounds(*te);
+			}
 			else if(key == "wrapped label" || key == "wrapped string"
 					|| key == "wrapped button" || key == "wrapped dynamic button")
-				elements.push_back(make_unique<WrappedTextElement>(child, anchor));
+			{
+				TextElement* te = new WrappedTextElement(child, anchor);
+				elements.emplace_back(te);
+				// If we already have a value of the same name, let it take
+				// precedence.
+				auto it = points.find(te->Text());
+				if(it == points.end())
+					points[te->Text()].SetBounds(*te);
+			}
 			else if(key == "bar" || key == "ring")
 				elements.push_back(make_unique<BarElement>(child, anchor));
 			else if(key == "pointer")
@@ -126,6 +152,10 @@ void Interface::Load(const DataNode &node)
 					child.PrintTrace(R"("line" is deprecated, use "fill" instead:)");
 				elements.push_back(make_unique<FillElement>(child, anchor));
 			}
+			else if(key == "uirect")
+				elements.emplace_back(new UiRectElement(child, anchor));
+			else if(key == "radial")
+				elements.emplace_back(new RadialSelectionElement(child, anchor));
 			else
 			{
 				child.PrintTrace("Skipping unrecognized element:");
@@ -134,6 +164,7 @@ void Interface::Load(const DataNode &node)
 
 			// If we get here, a new element was just added.
 			elements.back()->SetConditions(visibleIf, activeIf);
+			elements.back()->SetButton(button);
 		}
 	}
 }
@@ -144,7 +175,8 @@ void Interface::Load(const DataNode &node)
 void Interface::Draw(const Information &info, Panel *panel) const
 {
 	for(const unique_ptr<Element> &element : elements)
-		element->Draw(info, panel);
+		element->Draw(info, panel, element->GetButton().empty() ? nullptr
+			: ButtonLayout::Find(name, element->GetButton()));
 }
 
 
@@ -176,6 +208,38 @@ Rectangle Interface::GetBox(const string &name) const
 		return Rectangle();
 
 	return it->second.Bounds();
+}
+
+
+
+// Get every button that can be customized.
+vector<Interface::Button> Interface::Buttons() const
+{
+	vector<Button> buttons;
+	for(const unique_ptr<Element> &element : elements)
+	{
+		// The first element of each button is its background, which is as large as
+		// the button itself.
+		const string &name = element->GetButton();
+		if(name.empty() || any_of(buttons.begin(), buttons.end(),
+				[&name](const Button &button) { return button.name == name; }))
+			continue;
+		const Rectangle bounds = element->Bounds();
+		buttons.push_back({name, bounds.Center(), .5 * bounds.Width()});
+	}
+	return buttons;
+}
+
+
+
+Point Interface::ButtonOffset(const string &name) const
+{
+	const ButtonLayout::Placement *placement = ButtonLayout::Find(this->name, name);
+	if(placement)
+		for(const Button &button : Buttons())
+			if(button.name == name)
+				return placement->position * Screen::Dimensions() - button.center;
+	return Point();
 }
 
 
@@ -254,6 +318,11 @@ void Interface::Element::Load(const DataNode &node, const Point &globalAnchor)
 			alignment = ParseAlignment(child);
 		else if(key == "dimensions" && child.Size() >= 3)
 			dimensions = Point(child.Value(1), child.Value(2));
+		else if(key == "radius" && hasValue)
+		{
+			dimensions = Point(child.Value(1) * 2, child.Value(1) * 2);
+			radius = child.Value(1);
+		}
 		else if(key == "width" && hasValue)
 			dimensions.X() = child.Value(1);
 		else if(key == "height" && hasValue)
@@ -326,13 +395,19 @@ void Interface::Element::Load(const DataNode &node, const Point &globalAnchor)
 
 // Draw this element, relative to the given anchor point. If this is a
 // button, it will add a clickable zone to the given panel.
-void Interface::Element::Draw(const Information &info, Panel *panel) const
+void Interface::Element::Draw(const Information &info, Panel *panel,
+	const ButtonLayout::Placement *placement) const
 {
 	if(!info.HasCondition(visibleIf))
 		return;
 
 	// Get the bounding box of this element, relative to the anchor point.
 	Rectangle box = (info.HasCustomRegion() ? Bounds(info) : Bounds());
+	// All the parts of a customizable button have the same center.
+	const double scale = placement ? placement->scale : 1.;
+	opacity = placement ? placement->opacity : 1.;
+	if(placement)
+		box = Rectangle(placement->position * Screen::Dimensions(), box.Dimensions() * scale);
 	// Check if this element is active.
 	int state = info.HasCondition(activeIf);
 	// Check if the mouse is hovering over this element.
@@ -340,10 +415,10 @@ void Interface::Element::Draw(const Information &info, Panel *panel) const
 	// Place buttons even if they are inactive, in case the UI wants to show a
 	// message explaining why the button is inactive.
 	if(panel)
-		Place(box, panel);
+		Place(box, panel, info);
 
 	// Figure out how the element should be aligned within its bounding box.
-	Point nativeDimensions = NativeDimensions(info, state);
+	Point nativeDimensions = NativeDimensions(info, state) * scale;
 	Point slack = .5 * (box.Dimensions() - nativeDimensions) - padding;
 	Rectangle rect(box.Center() + alignment * slack, nativeDimensions);
 
@@ -403,7 +478,7 @@ void Interface::Element::Draw(const Rectangle &rect, const Information &info, in
 
 // Add any click handlers needed for this element. This will only be
 // called if the element is visible and active.
-void Interface::Element::Place(const Rectangle &bounds, Panel *panel) const
+void Interface::Element::Place(const Rectangle &bounds, Panel *panel, const Information &info) const
 {
 }
 
@@ -502,7 +577,7 @@ void Interface::ImageElement::Draw(const Rectangle &rect, const Information &inf
 	else
 	{
 		const Swizzle *swizzle = info.GetSwizzle(name);
-		SpriteShader::Draw(sprite, rect.Center(), rect.Width() / sprite->Width(), swizzle, frame, unit);
+		SpriteShader::Draw(sprite, rect.Center(), rect.Width() / sprite->Width(), swizzle, frame, unit, opacity);
 	}
 }
 
@@ -532,8 +607,8 @@ Interface::TextElement::TextElement(const DataNode &node, const Point &globalAnc
 			buttonKey = value.front();
 		else
 		{
-			buttonCommand = Command(value);
-			if(!buttonCommand)
+			command = Command(value);
+			if(!command)
 				node.PrintTrace("\"" + value + "\" is not a recognized command. Button values should either be a "
 					"single character or the name of a valid command:");
 		}
@@ -573,24 +648,20 @@ bool Interface::TextElement::ParseLine(const DataNode &node)
 		else
 			return false;
 	}
+	else if (node.Token(0) == "command" && node.Size() >= 2)
+	{
+		Command parsedCommand = Command::Get(node.Token(1));
+		if (parsedCommand == Command::NONE)
+		{
+			node.PrintTrace("\"" + node.Token(1) + "\" is not a valid command");
+			return false;
+		}
+		command.Set(parsedCommand);
+	}
 	else
 		return false;
 
 	return true;
-}
-
-
-
-// Add any click handlers needed for this element. This will only be
-// called if the element is visible and active.
-void Interface::TextElement::Place(const Rectangle &bounds, Panel *panel) const
-{
-	if(!panel)
-		return;
-	if(buttonKey)
-		panel->AddZone(bounds, buttonKey);
-	else if(buttonCommand)
-		panel->AddZone(bounds, buttonCommand);
 }
 
 
@@ -600,7 +671,7 @@ void Interface::TextElement::FinishLoadingColors()
 {
 	// By default, labels are "medium", strings
 	// are "bright", and button brightness depends on its activation state.
-	if(!color[Element::ACTIVE] && !buttonKey)
+	if(!color[Element::ACTIVE] && !buttonKey && command == Command::NONE)
 		color[Element::ACTIVE] = GameData::Colors().Get(isDynamic ? "bright" : "medium");
 
 	if(!color[Element::ACTIVE])
@@ -665,6 +736,30 @@ void Interface::BasicTextElement::Draw(const Rectangle &rect, const Information 
 
 	const auto layout = Layout(static_cast<int>(rect.Width()), truncate);
 	FontSet::Get(fontSize).Draw({GetString(info), layout}, rect.TopLeft(), *color[state]);
+}
+
+
+
+// Add any click handlers needed for this element. This will only be
+// called if the element is visible and active.
+void Interface::TextElement::Place(const Rectangle &bounds, Panel *panel, const Information &info) const
+{
+	if(!panel)
+		return;
+	if(radius)
+	{
+		if(buttonKey)
+			panel->AddZone(bounds.Center(), .5 * bounds.Width(), buttonKey);
+		else if(!(command == Command::NONE))
+			panel->AddZone(bounds.Center(), .5 * bounds.Width(), command);
+	}
+	else
+	{
+		if(buttonKey)
+			panel->AddZone(bounds, buttonKey);
+		else if(!(command == Command::NONE))
+			panel->AddZone(bounds, command);
+	}
 }
 
 
@@ -936,4 +1031,178 @@ void Interface::FillElement::Draw(const Rectangle &rect, const Information &info
 	if(!from.Get() && !to.Get())
 		return;
 	FillShader::Fill(rect, *color);
+}
+
+
+
+// Members of the UiRect class:
+
+// Constructor.
+Interface::UiRectElement::UiRectElement(const DataNode &node, const Point &globalAnchor)
+{
+	// This function will call ParseLine() for any line it does not recognize.
+	Load(node, globalAnchor);
+
+	// Fill in a default color if none is specified.
+	if(!color)
+		color = GameData::Colors().Get("conversation background");
+}
+
+
+
+// Parse the given data line: one that is not recognized by Element
+// itself. This returns false if it does not recognize the line, either.
+bool Interface::UiRectElement::ParseLine(const DataNode &node)
+{
+	if(node.Token(0) == "color" && node.Size() >= 2)
+		color = GameData::Colors().Get(node.Token(1));
+	else
+		return false;
+
+	return true;
+}
+
+
+
+// Draw this element in the given rectangle.
+void Interface::UiRectElement::Draw(const Rectangle &rect, const Information &info, int state) const
+{
+	// Avoid crashes for malformed interface elements that are not fully loaded.
+	if(!from.Get() && !to.Get())
+		return;
+	UiRectShader::Fill(rect.Center(), rect.Dimensions(), *color);
+}
+
+
+
+Interface::RadialSelectionElement::RadialSelectionElement(const DataNode &node, const Point &globalAnchor)
+{
+	// This function will call ParseLine() for any line it does not recognize.
+	Load(node, globalAnchor);
+}
+
+
+
+Interface::RadialSelectionElement::~RadialSelectionElement()
+{
+	// Stub, so that the shared_ptr destructor is here.
+}
+
+
+
+// Parse the given data line: one that is not recognized by Element
+// itself. This returns false if it does not recognize the line, either.
+bool Interface::RadialSelectionElement::ParseLine(const DataNode &node)
+{
+	if(node.Token(0) == "selection_angles" && node.Size() >= 3)
+	{
+		start_angle = node.Value(1);
+		stop_angle = node.Value(2);
+	}
+	else if(node.Token(0) == "selection_radius" && node.Size() >= 2)
+	{
+		selection_radius = node.Value(1);
+	}
+	else if(node.Token(0) == "visible")
+	{
+		if(node.Size() >= 3 && node.Token(1) == "if")
+			visible_if = node.Token(2);
+		else
+			visible_if.clear();
+	}
+	else
+	{
+		Option o{};
+		o.cmd = Command::Get(node.Token(0));
+		if (o.cmd == Command::NONE)
+			return false;
+
+		o.description = o.cmd.Description();
+		o.icon = o.cmd.Icon();
+		o.visible_if = visible_if;
+
+		// Optional second argument, override the icon.
+		if (node.Size() >= 2)
+		{
+			o.icon = node.Token(1);
+			// Optional third argument. Description.
+			if (node.Size() >= 3)
+				o.description = node.Token(2);
+		}
+		options.push_back(o);
+	}
+
+	return true;
+}
+
+
+
+void Interface::RadialSelectionElement::Place(const Rectangle &bounds, Panel *panel, const Information &info) const
+{
+	if(!panel)
+		return;
+
+	auto OnTrigger = [this, panel, bounds, info](const Panel::Event& e) {
+		RadialSelectionPanel* radial_selection = new RadialSelectionPanel;
+		radial_selection->SetPosition(bounds.Center());
+		// If the button is near the edge of the screen, turn the options around it
+		// until all of them (or as many as possible) can be reached.
+		const int count = count_if(options.begin(), options.end(), [&info](const Option &option)
+			{ return option.visible_if.empty() || info.HasCondition(option.visible_if); });
+		const Point limit = .5 * Screen::Dimensions() - Point(40., 40.);
+		double turn = 0.;
+		int best = -1;
+		for(int i = 0; i <= 72 && best < count; ++i)
+		{
+			// Try turning by a little more each time, in both directions.
+			const double angle = (i % 2 ? 1 : -1) * ((i + 1) / 2) * PI / 36.;
+			int reachable = 0;
+			for(int j = 0; j < count; ++j)
+			{
+				const double a = angle + start_angle + (stop_angle - start_angle) * j / max(1, count - 1);
+				const Point p = bounds.Center() + selection_radius * Point(sin(a), -cos(a));
+				reachable += (abs(p.X()) <= limit.X() && abs(p.Y()) <= limit.Y());
+			}
+			if(reachable > best)
+			{
+				best = reachable;
+				turn = angle;
+			}
+		}
+		radial_selection->SetStartAngle(start_angle + turn);
+		radial_selection->SetStopAngle(stop_angle + turn);
+		radial_selection->SetRadius(selection_radius);
+		for (auto &o: options)
+		{
+			if (o.visible_if.empty() || info.HasCondition(o.visible_if))
+			{
+				Command cmd = o.cmd;
+				radial_selection->AddOption(o.icon, o.description, [cmd]() {
+					Command::InjectOnce(cmd, true);
+				});
+			}
+		}
+
+		switch (e.type)
+		{
+		case Panel::Event::MOUSE:
+			radial_selection->ReleaseWithMouseUp(e.pos, static_cast<MouseButton>(e.id));
+			break;
+		case Panel::Event::TOUCH:
+			radial_selection->ReleaseWithFingerUp(e.pos, e.id);
+			radial_selection->SetTapToOpen(true);
+			break;
+		case Panel::Event::BUTTON:
+			radial_selection->ReleaseWithButtonUp(static_cast<SDL_GameControllerButton>(e.id));
+			break;
+		case Panel::Event::AXIS:
+			radial_selection->ReleaseWithAxisZero(static_cast<SDL_GameControllerAxis>(e.id));
+			break;
+		}
+		panel->GetUI().Push(radial_selection);
+	};
+	if(radius)
+		panel->AddZone(bounds.Center(), .5 * bounds.Width(), OnTrigger);
+	else
+		panel->AddZone(bounds, OnTrigger);
 }

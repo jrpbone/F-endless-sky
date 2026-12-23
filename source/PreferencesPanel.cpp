@@ -20,6 +20,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "Color.h"
 #include "DialogPanel.h"
 #include "Files.h"
+#include "GamepadPanel.h"
 #include "text/Font.h"
 #include "text/FontSet.h"
 #include "GameData.h"
@@ -40,6 +41,12 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "text/Truncate.h"
 #include "UI.h"
 #include "text/WrappedText.h"
+
+#include <SDL2/SDL.h>
+
+#ifdef __ANDROID__
+#include "AndroidFile.h"
+#endif
 
 #include "opengl.h"
 
@@ -67,6 +74,11 @@ namespace {
 		{"alert volume", SoundCategory::ALERT}
 	};
 
+	// Control types:
+	const string SHOW_KEYS = "Show Keys";
+	const string SHOW_GESTURES = "Show Gestures";
+	const string SHOW_GAMEPAD = "Show Gamepad";
+
 	bool CanSave(const string &profileName) {
 		// Return false if the profileName isn't a valid file name.
 		// Default profile names contain a : which is an invalid character, so we automatically
@@ -85,7 +97,8 @@ namespace {
 PreferencesPanel::PreferencesPanel(PlayerInfo &player)
 	: player(player),
 	tooltip(270, Alignment::LEFT, Tooltip::Direction::DOWN_LEFT, Tooltip::Corner::TOP_LEFT,
-		GameData::Colors().Get("tooltip background"), GameData::Colors().Get("medium"))
+		GameData::Colors().Get("tooltip background"), GameData::Colors().Get("medium")),
+	controlTypeDropdown{new Dropdown}
 {
 	// Select the first valid plugin.
 	for(const auto &[name, plugin] : PluginManager::Get())
@@ -96,6 +109,21 @@ PreferencesPanel::PreferencesPanel(PlayerInfo &player)
 		}
 
 	SetIsFullScreen(true);
+
+	controlTypeDropdown->SetPadding(0);
+	controlTypeDropdown->ShowDropIcon(true);
+	controlTypeDropdown->SetFontSize(14);
+	controlTypeDropdown->SetOptions({
+		SHOW_KEYS,
+		SHOW_GESTURES,
+		SHOW_GAMEPAD
+	});
+	controlTypeDropdown->SetBgColor(*GameData::Colors().Get("conversation background"));
+	AddChild(controlTypeDropdown);
+
+#ifdef __ANDROID__
+	controlTypeDropdown->SetText(SHOW_GESTURES);
+#endif
 
 	// Set the initial plugin list and description scroll ranges.
 	const Interface *pluginUi = GameData::Interfaces().Get("plugins");
@@ -121,6 +149,10 @@ void PreferencesPanel::Draw()
 	GameData::Background().Draw(Point());
 
 	Information info;
+
+#ifdef __ANDROID__
+	info.SetCondition("plugin import");
+#endif
 
 	for(const auto &[bar, category] : volumeBars)
 	{
@@ -156,6 +188,11 @@ void PreferencesPanel::Draw()
 		info.SetCondition("show previous settings");
 	if(currentSettingsPage + 1 < SETTINGS_PAGE_COUNT)
 		info.SetCondition("show next settings");
+#ifdef ENDLESS_SKY_VERSION
+	info.SetString("game version", ENDLESS_SKY_VERSION);
+#else
+	info.SetString("game version", "engineering build");
+#endif
 	GameData::Interfaces().Get("menu background")->Draw(info, this);
 	string pageName = (page == 'c' ? "controls" : page == 's' ? "settings" : page == 'p' ? "plugins" : "audio");
 	GameData::Interfaces().Get(pageName)->Draw(info, this);
@@ -205,6 +242,7 @@ bool PreferencesPanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &comma
 	if(static_cast<unsigned>(editing) < zones.size())
 	{
 		Command::SetKey(zones[editing].Value(), key);
+		controlTypeDropdown->SetText(SHOW_KEYS);
 		EndEditing();
 		return true;
 	}
@@ -215,7 +253,8 @@ bool PreferencesPanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &comma
 		HandleUp();
 	else if(key == SDLK_RETURN)
 		HandleConfirm();
-	else if(key == 'b' || command.Has(Command::MENU) || (key == 'w' && (mod & (KMOD_CTRL | KMOD_GUI))))
+	else if(key == 'b' || command.Has(Command::MENU) || key == SDLK_AC_BACK
+			|| (key == 'w' && (mod & (KMOD_CTRL | KMOD_GUI))))
 	{
 		if(page != 'c' || CheckExit('b'))
 			Exit();
@@ -230,9 +269,45 @@ bool PreferencesPanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &comma
 
 		// Make sure the render buffers are initialized and are aware of the current UI scale.
 		Resize();
+		controlTypeDropdown->SetVisible(page == 'c');
 	}
+#ifdef __ANDROID__
+	else if (page == 'p' && key == 'i')
+	{
+		// Import plugin
+		AndroidFile af;
+		SDL_Log("Unzipping Plugin");
+		bool success = af.GetAndUnzipPlugin("Select plugin zipfile", Files::Config() / "plugins");
+		SDL_Log("Plugin unzipped: %s", success ? "true": "false");
+		if (success)
+		{
+			GetUI().Push(DialogPanel::CallFunctionIfOk(&GetUI(), &UI::Quit, "Plugin installed. Endless Sky needs to be restarted."));
+		}
+		SDL_Log("Dialog pushed");
+		// else error has already been reported
+	}
+	else if (page == 'p' && key == 'r')
+	{
+		// remove plugin
+		auto plugin = PluginManager::Get().Find(selectedPlugin);
+		if(plugin)
+		{
+			const std::string plugin_path = plugin->path;
+			SDL_Log("Removing plugin %s", plugin->path.c_str());
+			if (Files::RmDir(plugin_path))
+			{
+				GetUI().Push(DialogPanel::CallFunctionIfOk(&GetUI(), &UI::Quit, "Plugin removed. Endless Sky needs to be restarted."));
+			}
+			else
+			{
+				GetUI().Push(DialogPanel::Info("Failed to remove plugin."));
+			}
+		}
+	}
+#else
 	else if(key == 'o' && page == 'p')
 		Files::OpenUserPluginFolder();
+#endif
 	else if((key == 'n' || key == SDLK_PAGEUP)
 		&& ((page == 'c' && currentControlsPage < CONTROLS_PAGE_COUNT - 1)
 		|| (page == 's' && currentSettingsPage < SETTINGS_PAGE_COUNT - 1)))
@@ -263,6 +338,8 @@ bool PreferencesPanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &comma
 	}
 	else if(key == 'e' && page == 'c')
 		SelectProfile();
+	else if(key == 'g' && page == 'c')
+		GetUI().Push(new GamepadPanel());
 	else
 		return false;
 
@@ -275,6 +352,31 @@ bool PreferencesPanel::Click(int x, int y, MouseButton button, int clicks)
 {
 	if(button != MouseButton::LEFT)
 		return false;
+	return FingerDown(x, y, 0) && FingerUp(x, y, 0);
+}
+
+
+
+bool PreferencesPanel::FingerDown(int x, int y, int fid)
+{
+	if(editing >= 0 && editing < static_cast<ssize_t>(zones.size()))
+	{
+		if(controlTypeDropdown->Text() == SHOW_GESTURES)
+			Command::SetGesture(zones[editing].Value(), Gesture::NONE);
+		else if(controlTypeDropdown->Text() == SHOW_GAMEPAD)
+		{
+			Command::SetControllerButton(zones[editing].Value(), SDL_CONTROLLER_BUTTON_INVALID);
+			Command::SetControllerTrigger(zones[editing].Value(), SDL_CONTROLLER_AXIS_INVALID, true);
+		}
+	}
+	editingGesture = editing;
+	return true;
+}
+
+
+
+bool PreferencesPanel::FingerUp(int x, int y, int fid)
+{
 	EndEditing();
 
 	Point point(x, y);
@@ -468,6 +570,59 @@ void PreferencesPanel::Resize()
 
 
 
+bool PreferencesPanel::Gesture(Gesture::GestureEnum gesture)
+{
+	if(editingGesture >= 0 && editingGesture < static_cast<ssize_t>(zones.size()))
+	{
+		Command::SetGesture(zones[editingGesture].Value(), gesture);
+		controlTypeDropdown->SetText(SHOW_GESTURES);
+		EndEditing();
+	}
+	return true;
+}
+
+
+
+bool PreferencesPanel::ControllerTriggerPressed(SDL_GameControllerAxis axis, bool positive)
+{
+	if(editing >= 0 && editing < static_cast<int>(zones.size()))
+	{
+		// Reserve some axes here for flight/zoom
+		if(axis != SDL_CONTROLLER_AXIS_LEFTX &&
+			axis != SDL_CONTROLLER_AXIS_LEFTY)
+		{
+			Command::SetControllerTrigger(zones[editing].Value(), axis, positive);
+			controlTypeDropdown->SetText(SHOW_GAMEPAD);
+			EndEditing();
+			return true;
+		}
+	}
+	return Panel::ControllerTriggerPressed(axis, positive);
+}
+
+
+
+bool PreferencesPanel::ControllerButtonDown(SDL_GameControllerButton button)
+{
+	if(editing >= 0 && editing < static_cast<int>(zones.size()))
+	{
+		// TODO: provide a way to edit submenu buttons? Maybe just allow the user
+		//       to select multiple commands for a single button. For now, just
+		//       don't let the user set the shoulder buttons
+		if(button != SDL_CONTROLLER_BUTTON_LEFTSHOULDER)
+		{
+			Command::SetControllerButton(zones[editing].Value(), button);
+			controlTypeDropdown->SetText(SHOW_GAMEPAD);
+			EndEditing();
+		}
+		return true;
+	}
+	else
+		return Panel::ControllerButtonDown(button);
+}
+
+
+
 void PreferencesPanel::EndEditing()
 {
 	editing = -1;
@@ -558,6 +713,7 @@ void PreferencesPanel::DrawControls()
 		Command::CLOAK,
 		Command::MOUSE_TURNING_HOLD,
 		Command::AIM_TURRET_HOLD,
+		Command::STOP,
 		Command::NONE,
 		Command::NONE,
 		Command::MENU,
@@ -620,7 +776,9 @@ void PreferencesPanel::DrawControls()
 			bool isConflicted = command.HasConflict() && !isFastForwardSyncToCapsLock;
 			bool isEmpty = !command.HasBinding() && !isFastForwardSyncToCapsLock;
 			bool isEditing = (index == editing);
-			if(isConflicted || isEditing || isEmpty)
+			// Warnings about keys only matter when the keys are shown.
+			const bool showKeys = controlTypeDropdown->Text() == SHOW_KEYS;
+			if(isEditing || (showKeys && (isConflicted || isEmpty)))
 			{
 				table.SetHighlight(56, 120);
 				table.DrawHighlight(isEditing ? dim : isEmpty ? noCommand : warning);
@@ -648,9 +806,39 @@ void PreferencesPanel::DrawControls()
 			const Color &keyColor = isFastForwardSyncToCapsLock ? dim : medium;
 			const Color &descColor = isFastForwardSyncToCapsLock ? dim : medium;
 			table.Draw(command.Description(), descColor);
-			table.Draw(command.KeyName(), isEditing ? bright : keyColor);
+			const string &controlType = controlTypeDropdown->Text();
+			const string controlName = controlType == SHOW_GESTURES ? command.GestureName()
+				: controlType == SHOW_GAMEPAD ? command.ButtonName() : command.KeyName();
+			table.Draw(controlName, isEditing ? bright : keyColor);
 		}
 	}
+
+	// Draw gesture table for reference
+	auto* ui = GameData::Interfaces().Get("controls");
+	Rectangle gestureRect = ui->GetBox("supported gestures");
+	const string gestureLabel = "Supported Gestures";
+	const int lineWidth = FontSet::Get(14).Width(gestureLabel);
+	Table gestureTable;
+	gestureTable.AddColumn(gestureRect.Width(),   {static_cast<int>(gestureRect.Width()/2), Alignment::RIGHT});
+	gestureTable.AddColumn(gestureRect.Width() / 2 - 10, {static_cast<int>(gestureRect.Width()/2), Alignment::RIGHT});
+	gestureTable.SetUnderline(gestureRect.Width() - lineWidth, gestureRect.Width());
+	gestureTable.DrawAt(gestureRect.TopLeft());
+
+	gestureTable.DrawUnderline(medium);
+	gestureTable.Draw(gestureLabel, bright);
+	gestureTable.Draw("");
+	gestureTable.DrawGap(5);
+	for(int i = 1; ; ++i)
+	{
+		auto& description = Gesture::Description(static_cast<Gesture::GestureEnum>(i));
+		if(description.empty())
+			break;
+		gestureTable.Draw(description, medium);
+	}
+
+	// Dropdown for displayed control type
+	Rectangle controlTypeRect = ui->GetBox("control type");
+	controlTypeDropdown->SetPosition(controlTypeRect);
 }
 
 
@@ -780,8 +968,13 @@ void PreferencesPanel::DrawSettings()
 		"\t",
 		"Windows Options",
 		Preferences::TITLE_BAR_THEME,
-		Preferences::WINDOW_ROUNDING
+		Preferences::WINDOW_ROUNDING,
 #endif
+		"\t",
+		"Touchscreen",
+		Preferences::AUTOMATIC_CHASE,
+		Preferences::ONSCREEN_BUTTONS,
+		Preferences::ONSCREEN_JOYSTICK
 	};
 
 	bool isCategory = true;
@@ -1057,6 +1250,8 @@ void PreferencesPanel::DrawTooltips()
 
 void PreferencesPanel::Exit() const
 {
+	Command::SaveTouchSettings(Files::Config() / "touch controls.txt");
+
 	GetUI().SetCaptureAllKeyboardInput(false);
 
 	if(recacheDeadlines)

@@ -52,8 +52,14 @@ public:
 	// image buffer; subsequent calls will be ignored.
 	void Allocate(int width, int height);
 
+	// Assign the internal buffer all at once
+	void Assign(const void* data, size_t size, int width, int height, uint32_t compressed_format);
+	void SetDisplaySize(int dw, int dh);
+
 	int Width() const;
 	int Height() const;
+	int DisplayWidth() const;
+	int DisplayHeight() const;
 	int Frames() const;
 	// Average the number of non-fully transparent pixels across all frames.
 	double CalculateArea() const;
@@ -64,8 +70,11 @@ public:
 	const uint32_t *Begin(int y, int frame = 0) const;
 	uint32_t *Begin(int y, int frame = 0);
 
+	// get the alpha component without making assumptions about the buffer format
+	uint8_t GetAlpha(int frame, int x, int y) const;
+
 	// Attempt to divide the width and height of this buffer by 2.
-	// Return false if either dimension is too small (< 2).
+	// Return false if either dimension is too small (< 2) or the buffer is compressed.
 	bool ShrinkToHalfSize();
 
 	// Read frames from a file. Return the number of frames read,
@@ -76,9 +85,17 @@ public:
 	int Read(const ImageFileData &data, int frame = 0, bool onlyDimensions = false);
 
 
+	uint32_t CompressedFormat() const { return compressed_format; }
+	uint32_t CompressedSize() const { return compressed_size; }
+
 private:
 	int width;
 	int height;
+	int display_width;
+	int display_height;
 	int frames;
 	uint32_t *pixels;
+
+	uint32_t compressed_format = 0;
+	uint32_t compressed_size = 0;
 };

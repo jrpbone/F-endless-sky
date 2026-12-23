@@ -128,7 +128,9 @@ bool GameWindow::Init(bool headless)
 #if defined(__linux__)
 		setenv("SDL_VIDEODRIVER", "dummy", true);
 #endif
+#ifndef __ANDROID__
 		SDL_SetHint(SDL_HINT_VIDEODRIVER, "dummy");
+#endif
 	}
 
 	// This needs to be called before any other SDL commands.
@@ -194,6 +196,9 @@ bool GameWindow::Init(bool headless)
 		flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
 	else if(Preferences::Has(Preferences::SCREEN_MAXIMIZED))
 		flags |= SDL_WINDOW_MAXIMIZED;
+
+	// TODO: how difficult would be to support portrait mode?
+	SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
 
 	// The main window spawns visibly at this point.
 #ifdef ES_USE_SDL3
@@ -315,6 +320,17 @@ bool GameWindow::Init(bool headless)
 	glDisable(GL_DEPTH_TEST);
 	glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
 
+#ifndef NDEBUG
+#ifndef ES_GLES
+	glEnable(GL_DEBUG_OUTPUT);
+	glDebugMessageCallback([](GLenum source, GLenum type, GLuint id, GLenum severity,
+			GLsizei length, const GLchar* message, const void* userParam)
+		{
+			Logger::LogError(std::string(message, message + length));
+		},
+		nullptr);
+#endif
+#endif
 	// Check for support of various graphical features.
 	supportsAdaptiveVSync = OpenGL::HasAdaptiveVSyncSupport();
 

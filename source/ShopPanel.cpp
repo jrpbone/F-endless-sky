@@ -15,6 +15,9 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "ShopPanel.h"
 
+#include "GamePad.h"
+#include "GamepadCursor.h"
+#include "Rectangle.h"
 #include "text/Alignment.h"
 #include "CategoryList.h"
 #include "CategoryType.h"
@@ -75,7 +78,7 @@ namespace {
 	};
 }
 
-
+static const unsigned int LONG_CLICK_DURATION = 500; // milliseconds
 
 ShopPanel::ShopPanel(PlayerInfo &player, bool isOutfitter)
 	: player(player), day(player.GetDate().DaysSinceEpoch()),
@@ -118,6 +121,13 @@ ShopPanel::ShopPanel(PlayerInfo &player, bool isOutfitter)
 	});
 
 	AddChild(selectedQuantity);
+
+	// Default pane is main, which does its own higlighting, so disable the
+	// cursor. Set the default button though for when the side pane is set
+	// TODO: need a better way to find this.
+	const Point buyCenter = Screen::BottomRight() - Point(210, 25);
+	GamepadCursor::SetPosition(buyCenter);
+	GamepadCursor::SetEnabled(false);
 }
 
 
@@ -428,7 +438,7 @@ bool ShopPanel::ShouldHighlight(const Ship *ship)
 // Only override the ones you need; the default action is to return false.
 bool ShopPanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &command, bool isNewPress)
 {
-	if(key == 'l' || key == 'd' || key == SDLK_ESCAPE
+	if(key == 'l' || key == 'd' || key == SDLK_ESCAPE || key == SDLK_AC_BACK
 			|| (key == 'w' && (mod & (KMOD_CTRL | KMOD_GUI))))
 	{
 		if(!isOutfitter)
@@ -594,8 +604,155 @@ bool ShopPanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &command, boo
 
 
 
+bool ShopPanel::ControllerTriggerPressed(SDL_GameControllerAxis axis, bool positive)
+{
+	// treat left joystick like arrow keys, right joystick like navigation keys.
+	// Fallback to the default zone-navigation behavior on the side pane.
+	if(activePane == ShopPane::Main)
+	{
+		if(axis == SDL_CONTROLLER_AXIS_LEFTX)
+			return KeyDown(positive ? SDLK_RIGHT : SDLK_LEFT, 0, Command(), true);
+		else if(axis == SDL_CONTROLLER_AXIS_LEFTY)
+			return KeyDown(positive ? SDLK_DOWN : SDLK_UP, 0, Command(), true);
+	}
+	else if(activePane == ShopPane::Info)
+	{
+		if(axis == SDL_CONTROLLER_AXIS_LEFTX ||
+		   axis == SDL_CONTROLLER_AXIS_LEFTY)
+			return true; // prevent event from doing normal button selection logic
+	}
+	else if(activePane == ShopPane::Sidebar)
+	{
+		if(axis == SDL_CONTROLLER_AXIS_LEFTX ||
+		   axis == SDL_CONTROLLER_AXIS_LEFTY)
+		{
+			// do not rely on default zone-based cursor handling, as this class
+			// uses its own zones (also confusingly named "Zone")
+			std::vector<Point> options = GetUI().ZonePositions();
+			for(auto& z: shipZones)
+			{
+				// only add zones in the right side panel that are visible on the
+				// screen
+				Rectangle sidePane(Point(Screen::Right() - SIDEBAR_WIDTH/2.0, 0), Point(SIDEBAR_WIDTH, Screen::Height()));
+				if(sidePane.Contains(z.Center()))
+					options.push_back(z.Center());
+			}
+			Point oldPos = GamepadCursor::Position();
+			GamepadCursor::MoveDir(GamePad::LeftStick(), options);
+
+			if(isDraggingShip)
+			{
+				const Point& dp = GamepadCursor::Position() - oldPos;
+				Drag(dp.X(), dp.Y());
+			}
+
+			return true;
+		}
+	}
+
+	if(axis == SDL_CONTROLLER_AXIS_RIGHTX)
+	{
+		if(positive && activePane == ShopPane::Main)
+		{
+			activePane = ShopPane::Info;
+			GamepadCursor::SetEnabled(false);
+		}
+		else if(activePane == ShopPane::Info)
+		{
+			if(positive)
+			{
+				activePane = ShopPane::Sidebar;
+				GamepadCursor::SetEnabled(true);
+			}
+			else
+			{
+				activePane = ShopPane::Main;
+				GamepadCursor::SetEnabled(false);
+			}
+		}
+		else if(!positive && activePane == ShopPane::Sidebar)
+		{
+			activePane = ShopPane::Info;
+			GamepadCursor::SetEnabled(false);
+		}
+		return true;
+	}
+	return false;
+}
+
+
+
+bool ShopPanel::ControllerButtonDown(SDL_GameControllerButton button)
+{
+	if(button == SDL_CONTROLLER_BUTTON_GUIDE)
+		return KeyDown(SDLK_ESCAPE, 0, Command(), true);
+	if(activePane == ShopPane::Main)
+	{
+		if(button == SDL_CONTROLLER_BUTTON_A)
+		{
+			activePane = ShopPane::Sidebar;
+			// switch to the sidebar, and highlight the buy button
+			// TODO: need a better way to find this.
+			const Point buyCenter = Screen::BottomRight() - Point(210, 25);
+			GamepadCursor::SetPosition(buyCenter);
+			return true;
+		}
+	}
+	else if(activePane == ShopPane::Sidebar)
+	{
+		if(isDraggingShip)
+		{
+			// Any button ends the dragging operation
+			const Point& p = GamepadCursor::Position();
+			return Release(p.X(), p.Y(), MouseButton::LEFT);
+		}
+
+		if(button == SDL_CONTROLLER_BUTTON_A)
+		{
+			// Act like a short click
+			const Point& p = GamepadCursor::Position();
+			bool ret = Click(p.X(), p.Y(), MouseButton::LEFT, 1);
+			Release(p.X(), p.Y(), MouseButton::LEFT);
+			return ret;
+		}
+		else if(button == SDL_CONTROLLER_BUTTON_B)
+		{
+			// Act like a long click
+			const Point& p = GamepadCursor::Position();
+			bool ret = Click(p.X(), p.Y(), MouseButton::LEFT, 1);
+			lastShipClickTime = SDL_GetTicks() - LONG_CLICK_DURATION - 1;
+			Release(p.X(), p.Y(), MouseButton::LEFT);
+			return ret;
+		}
+		else if(button == SDL_CONTROLLER_BUTTON_X)
+		{
+			// Act like a double click
+			const Point& p = GamepadCursor::Position();
+			return Click(p.X(), p.Y(), MouseButton::LEFT, 2);
+		}
+		else if(button == SDL_CONTROLLER_BUTTON_Y)
+		{
+			// If we have a ship selected, act like the start of a drag and drop
+			const Point& p = GamepadCursor::Position();
+			for(const auto &zone : shipZones)
+			{
+				// floating point comparison ok here.
+				if(zone.Center().X() == p.X() && zone.Center().Y() == p.Y())
+				{
+					Click(p.X(), p.Y(), MouseButton::LEFT, 1);
+					return Drag(10, -10);
+				}
+			}
+		}
+	}
+	return false;
+}
+
+
+
 bool ShopPanel::Click(int x, int y, MouseButton button, int clicks)
 {
+	dragShip = nullptr;
 	auto ScrollbarClick = [x, y, button, clicks](ScrollBar &scrollbar, ScrollVar<double> &scroll)
 	{
 		return ScrollbarMaybeUpdate([x, y, button, clicks](ScrollBar &bar)
@@ -669,6 +826,7 @@ bool ShopPanel::Click(int x, int y, MouseButton button, int clicks)
 	for(const ClickZone<const Ship *> &zone : shipZones)
 		if(zone.Contains(clickPoint))
 		{
+			lastShipClickTime = SDL_GetTicks();
 			const Ship *clickedShip = zone.Value();
 			for(const shared_ptr<Ship> &ship : player.Ships())
 				if(ship.get() == clickedShip)
@@ -764,9 +922,50 @@ bool ShopPanel::Release(int x, int y, MouseButton button)
 {
 	if(button != MouseButton::LEFT)
 		return false;
-
-	dragShip = nullptr;
-	isDraggingShip = false;
+	if (isDraggingShip)
+	{
+		dragShip = nullptr;
+		isDraggingShip = false;
+	}
+	else if (lastShipClickTime != static_cast<unsigned int>(-1))
+	{
+		// what ship did we unclick on?
+		for(auto &zone : shipZones)
+		{
+			if(zone.Contains(Point(x, y)) && zone.Value() == playerShip)
+			{
+				if (SDL_GetTicks() - lastShipClickTime < LONG_CLICK_DURATION)
+				{
+					// normal click. Remove everything but the current ship
+					if (playerShip)
+					{
+						playerShips.clear();
+						playerShips.insert(playerShip);
+					}
+				}
+				else
+				{
+					// long click. if the ship was already there, remove it
+					if (shipToRemoveIfLongClick)
+					{
+						playerShips.erase(shipToRemoveIfLongClick);
+						if (shipToRemoveIfLongClick == playerShip)
+						{
+							if (!playerShips.empty())
+								playerShip = *playerShips.begin();
+							else
+							{
+								playerShip = nullptr;
+							}
+						}
+					}
+				}
+				break;
+			}
+		}
+	}
+	lastShipClickTime = -1;
+	shipToRemoveIfLongClick = nullptr;
 	return true;
 }
 
@@ -859,6 +1058,8 @@ void ShopPanel::DrawShipsSidebar()
 	const Color &dark = *GameData::Colors().Get("dark");
 	const Color &medium = *GameData::Colors().Get("medium");
 	const Color &bright = *GameData::Colors().Get("bright");
+	const Color &bg = *GameData::Colors().Get("panel background");
+	const Color &bgSelected = *GameData::Colors().Get("panel background selected");
 
 	sidebarScroll.Step();
 
@@ -866,7 +1067,7 @@ void ShopPanel::DrawShipsSidebar()
 	FillShader::Fill(
 		Point(Screen::Right() - SIDEBAR_WIDTH / 2, 0.),
 		Point(SIDEBAR_WIDTH, Screen::Height()),
-		*GameData::Colors().Get("panel background"));
+		activePane == ShopPane::Sidebar ? bgSelected : bg);
 	FillShader::Fill(
 		Point(Screen::Right() - SIDEBAR_WIDTH, 0.),
 		Point(1, Screen::Height()),
@@ -917,11 +1118,14 @@ void ShopPanel::DrawShipsSidebar()
 		if(isSelected && ShouldHighlight(ship.get()))
 			SpriteShader::Draw(background, point);
 
-		const Swizzle *swizzle = ship->CustomSwizzle() ? ship->CustomSwizzle()
-			: GameData::PlayerGovernment()->GetSwizzle();
-		DrawShipIcon(*ship, point, isSelected ? selected : unselected, swizzle);
+		if(!isDraggingShip || dragShip != ship.get())
+		{
+			const Swizzle *swizzle = ship->CustomSwizzle() ? ship->CustomSwizzle()
+				: GameData::PlayerGovernment()->GetSwizzle();
+			DrawShipIcon(*ship, point, isSelected ? selected : unselected, swizzle);
+		}
 
-		shipZones.emplace_back(point, Point(ICON_TILE, ICON_TILE), ship.get());
+		shipZones.emplace_back(point, Point(ICON_TILE/2.0, ICON_TILE/2.0), ship.get());
 
 		if(hoverPoint.Y() < Screen::Bottom() - ButtonPanelHeight() && shipZones.back().Contains(hoverPoint))
 		{
@@ -984,6 +1188,7 @@ void ShopPanel::DrawDetailsSidebar()
 	// Fill in the background.
 	const Color &line = *GameData::Colors().Get("dim");
 	const Color &back = *GameData::Colors().Get("shop info panel background");
+	const Color &backSelected = *GameData::Colors().Get("shop info panel background selected");
 
 	infobarScroll.Step();
 
@@ -994,7 +1199,7 @@ void ShopPanel::DrawDetailsSidebar()
 	FillShader::Fill(
 		Point(Screen::Right() - SIDEBAR_WIDTH - INFOBAR_WIDTH / 2, 0.),
 		Point(INFOBAR_WIDTH - 1., Screen::Height()),
-		back);
+		activePane == ShopPane::Info ? backSelected : back);
 
 	Point point(
 		Screen::Right() - SIDE_WIDTH + INFOBAR_WIDTH / 2,
@@ -1021,6 +1226,8 @@ void ShopPanel::DrawMain()
 	const Font &bigFont = FontSet::Get(18);
 	const Color &dim = *GameData::Colors().Get("medium");
 	const Color &bright = *GameData::Colors().Get("bright");
+	const Color bg = *GameData::Colors().Get("shop main panel background");
+	const Color bgSelected = *GameData::Colors().Get("shop main panel background selected");
 
 	const Sprite *collapsedArrow = SpriteSet::Get("ui/collapsed");
 	const Sprite *expandedArrow = SpriteSet::Get("ui/expanded");
@@ -1036,6 +1243,9 @@ void ShopPanel::DrawMain()
 		return;
 	const int columns = mainWidth / TILE_SIZE;
 	const int columnWidth = mainWidth / columns;
+
+	Rectangle bgArea(Point(Screen::Left() + mainWidth/2.0, 0), Point(mainWidth, Screen::Height()));
+	FillShader::Fill(bgArea.Center(), bgArea.Dimensions(), activePane == ShopPane::Main ? bgSelected : bg);
 
 	const Point begin(
 		(Screen::Width() - columnWidth) / -2,
@@ -1244,13 +1454,17 @@ void ShopPanel::SideSelect(Ship *ship, int clicks)
 			if(other.get() == ship || other.get() == playerShip)
 				on = !on;
 			else if(on)
+			{
 				playerShips.insert(other.get());
+			}
 		}
 	}
 	else if(!control)
 	{
-		playerShips.clear();
+		// playerShips.clear(); // deferred until we know if it was a long click
 		if(clicks > 1)
+		{
+			lastShipClickTime = -1;
 			for(const shared_ptr<Ship> &it : player.Ships())
 			{
 				if(!CanShowInSidebar(*it, player.GetPlanet()))
@@ -1258,11 +1472,13 @@ void ShopPanel::SideSelect(Ship *ship, int clicks)
 				if(it.get() != ship && it->Imitates(*ship))
 					playerShips.insert(it.get());
 			}
+		}
 	}
 	else
 	{
 		if(clicks > 1)
 		{
+			lastShipClickTime = -1;
 			vector<Ship *> similarShips;
 			// If the ship isn't selected now, it was selected at the beginning of the whole "double click" action,
 			// because the first click was handled normally.
@@ -1293,6 +1509,7 @@ void ShopPanel::SideSelect(Ship *ship, int clicks)
 		}
 		else if(playerShips.contains(ship))
 		{
+			lastShipClickTime = -1;
 			playerShips.erase(ship);
 			if(playerShip == ship)
 				playerShip = playerShips.empty() ? nullptr : *playerShips.begin();
@@ -1302,8 +1519,16 @@ void ShopPanel::SideSelect(Ship *ship, int clicks)
 	}
 
 	playerShip = ship;
-	playerShips.insert(playerShip);
-	CheckSelection();
+	if (playerShips.count(playerShip))
+	{
+		// Already here. remove it if this turns out to be a long click
+		shipToRemoveIfLongClick = ship;
+	}
+	else
+	{
+		playerShips.insert(playerShip);
+		CheckSelection();
+	}
 }
 
 
@@ -1468,6 +1693,11 @@ void ShopPanel::DrawButton(const string &name, const Rectangle &buttonShape, boo
 
 	// Add this button to the buttonZones:
 	buttonZones.emplace_back(buttonShape, keyCode);
+
+	// Also add it to the global zone list, where it can be seen by the gamepad.
+	AddZone(buttonShape, [this, keyCode]() {
+		KeyDown(keyCode, 0, Command(), true);
+	});
 }
 
 

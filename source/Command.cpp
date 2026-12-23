@@ -18,11 +18,13 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "DataFile.h"
 #include "DataNode.h"
 #include "DataWriter.h"
+#include "GamePad.h"
 #include "text/Format.h"
 
 #include "SDL.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cassert>
 #include <cmath>
 #include <map>
@@ -46,6 +48,11 @@ namespace {
 	map<Command::ProfileType, string> profileName;
 	map<Command::ProfileType, map<int, Command>> commandForScancode;
 	map<Command::ProfileType, map<Command, int>> scancodeForCommand;
+	// The controls that aren't on a keyboard are not part of any profile.
+	map<Command, string> iconName;
+	map<Gesture::GestureEnum, Command> commandForGesture;
+	map<uint8_t, Command> commandForControllerButton;
+	map<pair<uint8_t, bool>, Command> commandForControllerTrigger;
 	// Keep track of any scancodes that are mapped to multiple commands, in order
 	// to display a warning to the player.
 	map<Command::ProfileType, map<int, int>> scancodeCount;
@@ -130,6 +137,50 @@ const Command Command::STOP(ONE << 40, "Stop your ship");
 const Command Command::SHIFT(ONE << 41, "");
 
 
+// Mobile specific commands and icons.
+const Command Command::FLEET_FORMATION(ONE << 63, "Fleet: Toggle Formation");
+const Command Command::NEXT_HOSTILE(ONE << 42, "Select next hostile ship");
+const Command Command::NEXT_FRIENDLY(ONE << 43, "Select next friendly ship");
+const Command Command::TAP_TARGET(ONE << 44, "Tap target display");
+const Command Command::HAIL_PLANET(ONE << 62, "Talk to selected planet");
+void Command::InitIcons()
+{
+	iconName[Command::MENU] = "ui/icon_exit";
+	iconName[Command::PRIMARY] = "ui/icon_fire";
+	iconName[Command::SECONDARY] = "ui/icon_secondary";
+	iconName[Command::LAND] = "ui/icon_land";
+	iconName[Command::BOARD] = "ui/icon_board";
+	iconName[Command::HAIL] = "ui/icon_talk";
+	iconName[Command::HAIL_PLANET] = "ui/icon_talk_planet";
+	iconName[Command::SCAN] = "ui/icon_scan";
+	iconName[Command::JUMP] = "ui/icon_jump";
+	iconName[Command::FLEET_JUMP] = "ui/icon_fleet_jump";
+	iconName[Command::DEPLOY] = "ui/icon_deploy";
+	iconName[Command::CLOAK] = "ui/icon_cloak";
+	iconName[Command::MAP] = "ui/icon_map";
+	iconName[Command::INFO] = "ui/icon_info";
+	iconName[Command::FASTFORWARD] = "ui/icon_fast_forward";
+	iconName[Command::FIGHT] = "ui/icon_fleet_fight";
+	iconName[Command::GATHER] = "ui/icon_fleet_gather";
+	iconName[Command::HOLD_POSITION] = "ui/icon_fleet_stop";
+	iconName[Command::HARVEST] = "ui/icon_fleet_harvest";
+	iconName[Command::AMMO] = "ui/icon_ammo_usage";
+	iconName[Command::STOP] = "ui/icon_fleet_stop";
+	iconName[Command::NEAREST] = "ui/icon_target";
+	iconName[Command::NEXT_HOSTILE] = "ui/icon_target";
+	iconName[Command::NEXT_FRIENDLY] = "ui/icon_target_friendly";
+	iconName[Command::MESSAGE_LOG] = "ui/icon_log";
+	iconName[Command::AFTERBURNER] = "ui/icon_afterburner";
+	iconName[Command::PAUSE] = "ui/icon_pause";
+
+	iconName[Command::FLEET_FORMATION] = "ui/icon_fleet_formation";
+}
+
+
+std::atomic<uint64_t> Command::simulated_command{};
+std::atomic<uint64_t> Command::simulated_command_once{};
+bool Command::simulated_command_skip = false;
+
 
 void Command::Init()
 {
@@ -157,7 +208,9 @@ void Command::LoadSettings(const filesystem::path &path, const string &name, boo
 	for(const DataNode &node : file)
 	{
 		auto it = commandForDescription.find(node.Token(0));
-		if(it != commandForDescription.end() && node.Size() >= 2)
+		// Files from before 0.11.5 also have gestures and controller buttons, which
+		// are loaded separately. They have more than two tokens.
+		if(it != commandForDescription.end() && node.Size() == 2)
 		{
 			Command command = it->second;
 			// If useScancodes is false, then this is loading a keys.txt file from before
@@ -353,15 +406,89 @@ Command::Command(const string &name)
 
 
 
+// Create a command representing whatever is mapped to the given key code.
+Command::Command(const SDL_Event &event)
+{
+	if(event.type == EventID())
+	{
+		state = reinterpret_cast<const CommandEvent&>(event).state;
+	}
+}
+
+
+
+// Create a command representing whatever is mapped to the given gesture
+Command::Command(Gesture::GestureEnum gesture)
+{
+	auto it = commandForGesture.find(gesture);
+	if(it != commandForGesture.end())
+		*this = it->second;
+}
+
+
+
+// Create a command representing the given axis trigger
+Command Command::FromTrigger(uint8_t axis, bool positive)
+{
+	auto it = commandForControllerTrigger.find(std::make_pair(axis, positive));
+	if(it != commandForControllerTrigger.end())
+		return it->second;
+	return Command();
+}
+
+
+// Create a command representing the given controller button
+Command Command::FromButton(uint8_t button)
+{
+	auto it = commandForControllerButton.find(button);
+	if(it != commandForControllerButton.end())
+		return it->second;
+	return Command();
+}
+
+
+
 // Read the current keyboard state.
 void Command::ReadKeyboard()
 {
 	Clear();
+
+	// inject simulated commands
+	state = simulated_command.load(std::memory_order_relaxed);
+	// inject simulated once commands
+	if(simulated_command_skip)
+	{
+		// we want to skip the first Read, and inject on the next one
+		simulated_command_skip = false;
+	}
+	else
+		state |= simulated_command_once.exchange(0);
+
 #ifdef ES_USE_SDL3
 	const bool *keyDown = SDL_GetKeyboardState(nullptr);
 #else
 	const Uint8 *keyDown = SDL_GetKeyboardState(nullptr);
 #endif
+
+	// Read commands from the game controller
+	const GamePad::Buttons& gamepadButtons = GamePad::Held();
+	for(auto &kv : commandForControllerButton)
+	{
+		if(static_cast<size_t>(kv.first) < sizeof(gamepadButtons) / sizeof(*gamepadButtons))
+		{
+			if(gamepadButtons[kv.first])
+				*this |= kv.second;
+		}
+	}
+	// Read Trigger values (this may include joystick axes as well)
+	for(auto &kv : commandForControllerTrigger)
+	{
+		if(kv.first.first < SDL_CONTROLLER_AXIS_MAX)
+		{
+			if(GamePad::Trigger(kv.first.first, kv.first.second))
+				*this |= kv.second;
+		}
+	}
 
 	// Each command can only have one scancode, but one scancode can map to
 	// multiple commands. Also, more than one key can be held down at once.
@@ -372,6 +499,167 @@ void Command::ReadKeyboard()
 	// Check whether the `Shift` modifier key was pressed for this step.
 	if(SDL_GetModState() & KMOD_SHIFT)
 		*this |= SHIFT;
+}
+
+
+
+// Load the gestures and game controller buttons.
+void Command::LoadTouchSettings(const filesystem::path &path)
+{
+	assert(!commandForDescription.empty() && "Must call Command::Init first.");
+	DataFile file(path);
+
+	// Only replace the defaults for the kinds of controls that this file has.
+	bool hasGestures = false;
+	bool hasButtons = false;
+	bool hasTriggers = false;
+
+	for(const DataNode &node : file)
+	{
+		auto it = commandForDescription.find(node.Token(0));
+		if(it == commandForDescription.end() || node.Size() < 3)
+			continue;
+
+		const Command command = it->second;
+		const string &type = node.Token(1);
+		if(type == "gesture")
+		{
+			if(!hasGestures)
+				commandForGesture.clear();
+			hasGestures = true;
+			SetGesture(command, static_cast<Gesture::GestureEnum>(node.Value(2)));
+		}
+		else if(type == "controller_button")
+		{
+			if(!hasButtons)
+				commandForControllerButton.clear();
+			hasButtons = true;
+			const int button = node.Value(2);
+			if(button >= 0 && button < SDL_CONTROLLER_BUTTON_MAX)
+				commandForControllerButton[button] = command;
+		}
+		else if(type == "controller_trigger" && node.Size() >= 4)
+		{
+			if(!hasTriggers)
+				commandForControllerTrigger.clear();
+			hasTriggers = true;
+			const int axis = node.Value(2);
+			if(axis >= 0 && axis < SDL_CONTROLLER_AXIS_MAX)
+				commandForControllerTrigger[make_pair(axis, node.BoolValue(3))] = command;
+		}
+	}
+}
+
+
+
+// Save the gestures and game controller buttons.
+void Command::SaveTouchSettings(const filesystem::path &path)
+{
+	DataWriter out(path);
+
+	for(const auto &[gesture, command] : commandForGesture)
+		if(!command.Description().empty())
+			out.Write(command.Description(), "gesture", static_cast<int>(gesture));
+	for(const auto &[button, command] : commandForControllerButton)
+		if(!command.Description().empty())
+			out.Write(command.Description(), "controller_button", static_cast<int>(button));
+	for(const auto &[trigger, command] : commandForControllerTrigger)
+		if(!command.Description().empty())
+			out.Write(command.Description(), "controller_trigger", static_cast<int>(trigger.first),
+				trigger.second ? "1" : "0");
+}
+
+
+
+// Set the gesture that is mapped to the given command
+void Command::SetGesture(Command command, Gesture::GestureEnum gesture)
+{
+	for(auto it = commandForGesture.begin(); it != commandForGesture.end();)
+	{
+		if(it->second == command)
+		{
+			it = commandForGesture.erase(it);
+		}
+		else
+		{
+			++it;
+		}
+	}
+
+	if(gesture != Gesture::NONE)
+	{
+		commandForGesture[gesture] = command;
+	}
+}
+
+
+
+// Set the gesture that is mapped to the given command
+void Command::SetControllerButton(Command command, uint8_t button)
+{
+	// Erase any buttons or triggers for this command
+	for(auto it = commandForControllerButton.begin(); it != commandForControllerButton.end();)
+	{
+		if(it->second == command)
+		{
+			it = commandForControllerButton.erase(it);
+		}
+		else
+		{
+			++it;
+		}
+	}
+	for(auto it = commandForControllerTrigger.begin(); it != commandForControllerTrigger.end();)
+	{
+		if(it->second == command)
+		{
+			it = commandForControllerTrigger.erase(it);
+		}
+		else
+		{
+			++it;
+		}
+	}
+
+	if(button < GamePad::BUTTON_MAX && button != GamePad::BUTTON_INVALID)
+	{
+		commandForControllerButton[button] = command;
+	}
+}
+
+
+
+// Set the gesture that is mapped to the given command
+void Command::SetControllerTrigger(Command command, uint8_t axis, bool positive)
+{
+	// Erase any buttons or triggers for this command
+	for(auto it = commandForControllerButton.begin(); it != commandForControllerButton.end();)
+	{
+		if(it->second == command)
+		{
+			it = commandForControllerButton.erase(it);
+		}
+		else
+		{
+			++it;
+		}
+	}
+	for(auto it = commandForControllerTrigger.begin(); it != commandForControllerTrigger.end();)
+	{
+		if(it->second == command)
+		{
+			it = commandForControllerTrigger.erase(it);
+		}
+		else
+		{
+			++it;
+		}
+	}
+
+	if(axis < GamePad::AXIS_MAX && axis != GamePad::AXIS_INVALID)
+	{
+		commandForControllerTrigger[std::make_pair(axis, positive)] = command;
+	}
 }
 
 
@@ -394,7 +682,61 @@ const string &Command::KeyName() const
 	static const string EMPTY = "(none)";
 	auto it = keyName[inUse].find(*this);
 
-	return (!HasBinding() ? EMPTY : it->second);
+	if(it == keyName[inUse].end() || it->second.empty())
+		return EMPTY;
+	return it->second;
+}
+
+
+const std::string &Command::GestureName() const
+{
+	static const string empty = "(Not Set)";
+	
+	for(auto& kv: commandForGesture)
+	{
+		if(kv.second == *this)
+		{
+			return Gesture::Description(kv.first);
+		}
+	}
+	return empty;
+}
+
+
+
+const std::string Command::ButtonName() const
+{
+	// Only one button or trigger should be set
+	for(auto& kv: commandForControllerButton)
+	{
+		if(kv.second == *this)
+		{
+			const char* description = GamePad::ButtonDescription(kv.first);
+			return description ? description : "(unknown)";
+
+		}
+	}
+
+	for(auto& kv: commandForControllerTrigger)
+	{
+		if(kv.second == *this)
+		{
+			const char* description = GamePad::ButtonDescription(kv.first.first);
+			if(description)
+				return std::string(description ? description : "(unknown)") + (kv.first.second ? " +" : " -");
+		}
+	}
+	return "(Not Set)";
+}
+
+
+
+// Retrieve the icon associated with this command (if any)
+const std::string& Command::Icon() const
+{
+	static string EMPTY;
+	auto it = iconName.find(*this);
+	return it == iconName.end() ? EMPTY : it->second;
 }
 
 
@@ -403,6 +745,14 @@ const string &Command::KeyName() const
 bool Command::HasBinding() const
 {
 	auto it = keyName[inUse].find(*this);
+
+	for(auto& kv: commandForGesture)
+	{
+		if(kv.second == *this)
+		{
+			return true;
+		}
+	}
 
 	if(it == keyName[inUse].end())
 		return false;
@@ -605,4 +955,95 @@ Command::Command(uint64_t state, const string &text)
 {
 	if(!text.empty())
 		descriptions[*this] = text;
+}
+
+
+
+// Retrieve a command based on its description.
+Command Command::Get(const std::string& command_description)
+{
+	for (auto& command: descriptions)
+	{
+		if (command_description == command.second)
+		{
+			return command.first;
+		}
+	}
+	return Command::NONE;
+}
+
+
+
+// Simulate a keyboard press for commands
+void Command::InjectSet(const Command& command)
+{
+	simulated_command.fetch_or(command.state, std::memory_order_relaxed);
+	SDL_Event event{};
+	auto& cevent = reinterpret_cast<CommandEvent&>(event);
+	cevent.type = EventID();
+	cevent.state = command.state;
+	cevent.pressed = SDL_PRESSED;
+	SDL_PushEvent(&event);
+}
+
+
+
+// Simulate a keyboard press for commands
+void Command::InjectOnce(const Command& command, bool next)
+{
+	simulated_command_once.fetch_or(command.state, std::memory_order_relaxed);
+	simulated_command_skip = next;
+	SDL_Event event{};
+	auto& cevent = reinterpret_cast<CommandEvent&>(event);
+	cevent.type = EventID();
+	// command.state is 64 bits, but WindowID is 32 bits.
+	cevent.state = command.state;
+	cevent.pressed = SDL_PRESSED;
+	SDL_PushEvent(&event);
+	cevent.pressed = SDL_RELEASED;
+	SDL_PushEvent(&event);
+}
+
+
+
+// Simulate key held, without pushing the associated event
+void Command::InjectOnceNoEvent(const Command& command)
+{
+	simulated_command_once.fetch_or(command.state, std::memory_order_relaxed);
+}
+
+
+
+// Clear any set commands
+void Command::InjectClear()
+{
+	SDL_Event event{};
+	auto& cevent = reinterpret_cast<CommandEvent&>(event);
+	cevent.type = EventID();
+	cevent.state = simulated_command.exchange(0);
+	cevent.pressed = SDL_RELEASED;
+	SDL_PushEvent(&event);
+}
+
+
+
+
+// Simulate a keyboard release for commands
+void Command::InjectUnset(const Command& command)
+{
+	simulated_command.fetch_and(~command.state, std::memory_order_relaxed);
+	SDL_Event event{};
+	event.type = EventID();
+	event.key.windowID = command.state;
+	event.key.state = SDL_RELEASED;
+	SDL_PushEvent(&event);
+}
+
+
+
+// Register a set of events with SDL's event loop
+uint32_t Command::EventID()
+{
+	static uint32_t command_event = SDL_RegisterEvents(1);
+	return command_event;
 }

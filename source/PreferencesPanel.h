@@ -15,6 +15,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 
 #pragma once
 
+#include "Dropdown.h"
 #include "Panel.h"
 
 #include "ClickZone.h"
@@ -22,6 +23,8 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "ListDialogPanel.h"
 #include "ScrollVar.h"
 #include "Tooltip.h"
+
+#include <SDL2/SDL.h>
 
 #include <map>
 #include <memory>
@@ -53,6 +56,11 @@ protected:
 	virtual bool Hover(int x, int y) override;
 	virtual bool Scroll(double dx, double dy) override;
 	virtual bool Drag(double dx, double dy) override;
+	virtual bool Gesture(Gesture::GestureEnum gesture) override;
+	virtual bool FingerDown(int x, int y, int fid) override;
+	virtual bool FingerUp(int x, int y, int fid) override;
+	virtual bool ControllerTriggerPressed(SDL_GameControllerAxis axis, bool positive) override;
+	virtual bool ControllerButtonDown(SDL_GameControllerButton button) override;
 
 	virtual void Resize() override;
 
@@ -101,6 +109,8 @@ private:
 	bool recacheDeadlines = false;
 
 	int editing = -1;
+	// Which command was being edited when the current touch began.
+	int editingGesture = -1;
 	int selected = 0;
 	int hover = -1;
 	int oldSelected = 0;
@@ -133,4 +143,6 @@ private:
 	std::unique_ptr<RenderBuffer> pluginDescriptionBuffer;
 	ScrollVar<double> pluginListScroll;
 	ScrollVar<double> pluginDescriptionScroll;
+
+	std::shared_ptr<Dropdown> controlTypeDropdown;
 };

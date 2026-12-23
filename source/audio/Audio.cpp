@@ -109,6 +109,9 @@ namespace {
 	// If we paused the audio multiple times, only resume it after the same number of Resume() calls.
 	// We start with -2, so when MenuPanel and PlanetPanel opens up the first time, it doesn't pause the loading sounds.
 	int pauseCount = -2;
+
+	void (*alcDevicePauseSOFT)(ALCdevice*) = nullptr;
+	void (*alcDeviceResumeSOFT)(ALCdevice*) = nullptr;
 }
 
 
@@ -123,6 +126,10 @@ void Audio::Init(const vector<filesystem::path> &sources)
 	context = alcCreateContext(device, nullptr);
 	if(!context || !alcMakeContextCurrent(context))
 		return;
+
+	alcDevicePauseSOFT = reinterpret_cast<decltype(alcDevicePauseSOFT)>(alcGetProcAddress(device, "alcDevicePauseSOFT"));
+	alcDeviceResumeSOFT = reinterpret_cast<decltype(alcDeviceResumeSOFT)>(alcGetProcAddress(device, "alcDeviceResumeSOFT"));
+
 
 	// If we don't make it to this point, no audio will be played.
 	isInitialized = true;
@@ -154,7 +161,7 @@ void Audio::LoadSounds(const vector<filesystem::path> &sources)
 		vector<filesystem::path> files = Files::RecursiveList(root);
 		for(const auto &path : files)
 		{
-			if(path.extension() == ".wav")
+			if(path.extension() == ".wav" || path.extension() == ".mp3")
 			{
 				// The "name" of the sound is its full path within the "sounds/"
 				// folder, without the ".wav" or "~.wav" suffix.
@@ -453,6 +460,24 @@ void Audio::Quit()
 	}
 	if(device)
 		alcCloseDevice(device);
+}
+
+
+
+// Temporarily pause all audio
+void Audio::PauseProcessing()
+{
+	if (alcDevicePauseSOFT)
+		alcDevicePauseSOFT(device);
+}
+
+
+
+// Resume Audio
+void Audio::ResumeProcessing()
+{
+	if (alcDeviceResumeSOFT)
+		alcDeviceResumeSOFT(device);
 }
 
 

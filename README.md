@@ -1,50 +1,105 @@
-# Endless Sky
+# F-endless-mobile
 
-Explore other star systems. Earn money by trading, carrying passengers, or completing missions. Use your earnings to buy a better ship or to upgrade the weapons and engines on your current one. Blow up pirates. Take sides in a civil war. Or leave human space behind and hope to find some friendly aliens whose culture is more civilized than your own...
+Endless Sky for Android tablets and phones, with standard game controls: a joystick on the left, action buttons on the right, and an action wheel you open by holding your ship.
 
-------
+This is a personal fork by [John Ralph P. Bone (@jrpbone)](https://github.com/jrpbone). It is unofficial, and is not affiliated with or endorsed by the projects it builds on.
 
-Endless Sky is a sandbox-style space exploration game similar to Elite, Escape Velocity, or Star Control. You start out as the captain of a tiny spaceship and can choose what to do from there. The game includes a major plot line and many minor missions, but you can choose whether you want to play through the plot or strike out on your own as a merchant or bounty hunter or explorer.
+**The Android port is the work of [thewierdnut](https://github.com/thewierdnut), in [endless-mobile](https://github.com/thewierdnut/endless-mobile).** This fork only changes the touch controls on top of it. The game itself is [Endless Sky](https://github.com/endless-sky/endless-sky), created by Michael Zahniser and its contributors.
 
-See the [player's manual](https://github.com/endless-sky/endless-sky/wiki/PlayersManual) for more information, or the [home page](https://endless-sky.github.io/) for screenshots and the occasional blog post.
+![Steering with the joystick while firing](docs/screenshots/touch-controls.jpg)
 
-## Installing the game
+## About the game
 
-Official releases of Endless Sky are available as direct downloads from [GitHub](https://github.com/endless-sky/endless-sky/releases/latest), on [Steam](https://store.steampowered.com/app/404410/Endless_Sky/), on [GOG](https://gog.com/game/endless_sky), and on [Flathub](https://flathub.org/apps/details/io.github.endless_sky.endless_sky). Other package managers may also include the game, though the specific version provided may not be up-to-date.
+Endless Sky is a 2D space trading and combat game. Start with a small ship, then trade, carry passengers, take missions, hunt pirates or follow the main story. The [official website](https://endless-sky.github.io/) has the player's manual.
 
-## System Requirements
+## What this fork changes
 
-Endless Sky has very minimal system requirements, meaning most systems should be able to run the game. The most restrictive requirement is likely that your device must support at least OpenGL 3.
+- **Joystick that follows your hand.** It stays hidden until you touch the lower left part of the screen, then appears under your thumb.
+- **Steer and act at the same time.** Other fingers can press buttons without interrupting the joystick.
+- **Organized buttons.** Star map, jump and land sit below the ship status, with large attack and missile buttons under your right thumb.
+- **Next enemy and next friendly.** Each starts with the nearest ship, then cycles through the rest.
+- **Ship wheel.** Hold your ship to talk, board, stop and more. Every action keeps its own place.
+- **Easier wheels.** A short drag is enough to choose, and the fleet and menu wheels can also be tapped open.
+- **Planet display.** The target circle shows the planet you are landing on, until you target a ship.
+- **Your own formation.** Give each escort a place around your ship. Assigned escorts hold it, even in combat, and the whole formation moves at a speed the slowest ship can keep.
 
-|Hardware | Minimum | Recommended |
-|---|----:|----:|
-|RAM | 750 MB | 2 GB |
-|Graphics | OpenGL 2.0* | OpenGL 3.0 |
-|Screen Resolution | 1024x768 | 1920x1080 |
-|Storage Free | 400 MB | 1.5 GB |
+## Controls
 
-\* For OpenGL 2 devices, [custom shaders](https://github.com/endless-sky/endless-sky/wiki/CreatingPlugins#shaders) are needed.
+| Action | How |
+| --- | --- |
+| Steer and accelerate | Touch the lower left area and drag |
+| Afterburner | Hold its button, below the target circle |
+| Attack, missiles, star map, jump, land | Buttons on the right |
+| Target the next enemy or friendly ship | Their buttons on the right |
+| Target a ship or planet | Tap it |
+| Clear the target | Double tap the target circle |
+| Ship wheel | Hold your own ship, or drag away from it |
+| Fleet orders | Hold or tap the fleet button (shown when you have escorts) |
+| Menu wheel | Tap the double arrow in the corner |
+| Cancel a wheel | Lift your finger where you started, or tap an empty spot |
+| Zoom | Pinch |
 
-|Operating System | Minimum Version |
-|---|---|
-|Linux | Any modern distribution (equivalent of Ubuntu 20.04) |
-|MacOS | 10.15 |
-|Windows | XP (5.1) |
+### Custom buttons
 
-It may be possible to run Endless Sky on other operating systems, though it is not officially supported.
+On the main menu, tap **Edit Buttons**.
 
-## Building from source
+- Drag a button to move it. Buttons can't overlap each other.
+- Tap a button, then use the sliders to change its size and opacity.
+- **Save** keeps your layout, **Cancel** undoes your changes, and **Reset all** brings back the default layout (tap **Save** to keep it).
 
-Development is done using [CMake](https://cmake.org) to compile the project. Most popular IDEs are supported through their respective CMake integration.
+If you move a wheel button near an edge, its options turn to stay on the screen.
 
-For full installation instructions, consult the [Build Instructions](docs/readme-developer.md) readme.
+### Formation
 
-## Contributing
+| Action | How |
+| --- | --- |
+| Select an escort | Tap it, or tap its icon in the lower left corner |
+| Give it a place | Double tap where it should be |
+| Deselect it | Tap empty space once |
+| Remove it from the formation | Double tap it, or its icon |
+| End the formation | Tap your own ship three times |
 
-As a free and open source game, Endless Sky is the product of many people's work. Contributions of artwork, storylines, and other writing are most in-demand, though there is a loosely defined [roadmap](https://github.com/endless-sky/endless-sky/wiki/DevelopmentRoadmap). Those who wish to [contribute](docs/CONTRIBUTING.md) are encouraged to review the [wiki](https://github.com/endless-sky/endless-sky/wiki), and to post in the [community-run Discord](https://discord.gg/ZeuASSx) beforehand. Those who prefer to use Steam can use its [discussion rooms](https://steamcommunity.com/app/404410/discussions/) as well, or GitHub's [discussion zone](https://github.com/endless-sky/endless-sky/discussions).
+Your ship is the center, and the formation turns with it. Escorts without a place behave as usual. The formation breaks up for jumps and landings, then forms again. The afterburner lets you leave the formation's speed limit, so you can escape.
 
-Endless Sky's main discussion and development area was once [Google Groups](https://groups.google.com/g/endless-sky), but due to factors outside our control, it is now inaccessible to new users, and should not be used anymore.
+![Action wheel with a ship targeted](docs/screenshots/action-wheel.jpg)
 
-## Licensing
+The ship wheel has talk to ship, board, target asteroid, fast-forward, stop, message log, player info and talk to planet. Actions you can't use right now are dimmed.
 
-Endless Sky is a free, open source game. The [source code](https://github.com/endless-sky/endless-sky/) is available under the GPL v3 license, and all the artwork is either public domain or released under a variety of Creative Commons (and similarly permissive) licenses. (To determine the copyright status of any of the artwork, consult the [copyright file](https://github.com/endless-sky/endless-sky/blob/master/copyright).)
+If the joystick is missing, turn on **Onscreen Joystick** in Preferences.
+
+## Install
+
+You need Android 5.0 or newer on an ARM device.
+
+1. Sign in to GitHub and open the [Actions tab](https://github.com/jrpbone/F-endless-mobile/actions).
+2. Open the latest **CI** run that has an **Artifacts** section at the bottom.
+3. Download `endless-mobile-debug-latest.apk` and unzip it to get `app-debug.apk`.
+4. Open `app-debug.apk` on your device and allow the install.
+
+> **Back up your saves first.** This fork uses the same app ID as the original port but a different signing key. You must uninstall the F-Droid version before installing this one, and uninstalling can delete your saves. Later builds may need the same steps.
+
+For the original port, use [F-Droid](https://f-droid.org/packages/com.github.thewierdnut.endless_mobile/).
+
+## Status
+
+This fork includes the original game's changes up to December 22, 2026 (version 0.11.5-alpha). That is a development version, so back up your saves before updating.
+
+The new controls were tested with simulated touches in a desktop build. Testing on real Android devices is still in progress, so expect some rough edges. Report control problems in [this fork](https://github.com/jrpbone/F-endless-mobile), not to the original projects.
+
+## Build
+
+- **On GitHub:** go to Actions, choose **CI**, then **Run workflow** on the `android` branch.
+- **Android, on your computer:** see the [Android build instructions](android/build_instructions.md).
+- **Desktop:** see the [developer readme](docs/readme-developer.md).
+
+Development happens on the `android` branch.
+
+## Credits
+
+- **Android port:** [thewierdnut](https://github.com/thewierdnut), author of [endless-mobile](https://github.com/thewierdnut/endless-mobile)
+- **Original game:** Michael Zahniser and the [Endless Sky](https://github.com/endless-sky/endless-sky) contributors, listed in [credits.txt](credits.txt)
+- **Touch controls in this fork:** [John Ralph P. Bone](https://github.com/jrpbone)
+
+## License
+
+The code is licensed under the [GNU GPL, version 3](license.txt) or later. Artwork, sounds and other assets have their own licenses, listed in the [copyright](copyright) file.

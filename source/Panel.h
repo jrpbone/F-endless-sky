@@ -17,6 +17,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "MouseButton.h"
 #include "Rectangle.h"
+#include "Command.h"
 
 #include "SDL.h"
 
@@ -55,8 +56,10 @@ public:
 
 
 public:
+	Panel() noexcept;
+
 	// Make the destructor virtual just in case any derived class needs it.
-	virtual ~Panel() = default;
+	virtual ~Panel();
 
 	// Move the state of this panel forward one game step.
 	virtual void Step();
@@ -80,9 +83,15 @@ public:
 	void AddZone(const Rectangle &rect, const std::function<void(const Event &)> &fun);
 	void AddZone(const Rectangle &rect, SDL_Keycode key);
 	void AddZone(const Rectangle &rect, const Command &command);
+	void AddZone(const Point& pos, float radius, const std::function<void()> &fun);
+	void AddZone(const Point& pos, float radius, const std::function<void(const Event &)> &fun);
+	void AddZone(const Point& pos, float radius, SDL_Keycode key);
+	void AddZone(const Point& pos, float radius, Command command);
 	// Check if a click at the given coordinates triggers a clickable zone. If
-	// so, apply that zone's action and return true.
-	bool ZoneClick(const Point &point);
+	// so, forward the event and return true.
+	bool ZoneMouseDown(const Point &point, int id);
+	bool ZoneFingerDown(const Point &point, int id);
+	bool HasZone(const Point &point);
 
 	// Is fast-forward allowed to be on when this panel is on top of the GUI stack?
 	virtual bool AllowsFastForward() const noexcept;
@@ -103,6 +112,8 @@ public:
 	// Move focus to the previous panel that wants it.
 	bool FocusPrev();
 
+	// Move this back to protected once radial interface has been fixed.
+	UI &GetUI() const noexcept;
 
 protected:
 	// A lot of different UI elements allow a modifier to change the number of
@@ -119,6 +130,16 @@ protected:
 	virtual bool Release(int x, int y, MouseButton button);
 	virtual bool Scroll(double dx, double dy);
 	virtual bool TextInput(const std::string &text);
+	virtual bool FingerDown(int x, int y, int fid);
+	virtual bool FingerMove(int x, int y, int fid);
+	virtual bool FingerUp(int x, int y, int fid);
+	virtual bool Gesture(Gesture::GestureEnum gesture);
+	virtual bool ControllersChanged();
+	virtual bool ControllerButtonDown(SDL_GameControllerButton button);
+	virtual bool ControllerButtonUp(SDL_GameControllerButton button);
+	virtual bool ControllerAxis(SDL_GameControllerAxis axis, int position);
+	virtual bool ControllerTriggerPressed(SDL_GameControllerAxis axis, bool positive);
+	virtual bool ControllerTriggerReleased(SDL_GameControllerAxis axis, bool positive);
 
 	virtual void Resize();
 
@@ -135,7 +156,8 @@ protected:
 	// Dim the background of this panel.
 	void DrawBackdrop() const;
 
-	UI &GetUI() const noexcept;
+	// Set this back once radial selection interface element has been fixed.
+	// UI &GetUI() const noexcept;
 	virtual void SetUI(UI *ui);
 
 	// This is not for overriding, but for calling KeyDown with only one or two
@@ -168,12 +190,25 @@ private:
 	public:
 		Zone(const Rectangle &rect, const std::function<void()> &fun);
 		Zone(const Rectangle &rect, const std::function<void(const Event &)> &fun);
+		Zone(const Point &pos, float radius, const std::function<void()> &fun_down);
+		Zone(const Point &pos, float radius, const std::function<void(const Event &)> &fun);
+		Zone(const Rectangle &rect, Command command);
+		Zone(const Point &pos, float radius, Command command);
 
 		void Click() const;
+		void MouseDown(const Point &pos, int id) const;
+		void FingerDown(const Point &pos, int id) const;
+		void ButtonDown(int id) const;
+		void AxisDown(int id) const;
+
+		bool Contains(const Point &p) const;
+		const Command &ZoneCommand() const { return command; }
 
 	private:
 		std::function<void()> fun;
 		std::function<void(const Event &)> funDownEvent;
+		Command command;
+		float radius = 0;
 	};
 
 
@@ -189,6 +224,16 @@ private:
 	bool DoRelease(int x, int y, MouseButton button);
 	bool DoScroll(double dx, double dy);
 	bool DoTextInput(const std::string &text);
+	bool DoFingerDown(int x, int y, int fid, int clicks);
+	bool DoFingerMove(int x, int y, double dx, double dy, int fid);
+	bool DoFingerUp(int x, int y, int fid);
+	bool DoGesture(Gesture::GestureEnum gesture);
+	bool DoControllersChanged();
+	bool DoControllerButtonDown(SDL_GameControllerButton button);
+	bool DoControllerButtonUp(SDL_GameControllerButton button);
+	bool DoControllerAxis(SDL_GameControllerAxis axis, int position);
+	bool DoControllerTriggerPressed(SDL_GameControllerAxis axis, bool positive);
+	bool DoControllerTriggerReleased(SDL_GameControllerAxis axis, bool positive);
 
 	void DoDraw();
 
@@ -219,6 +264,9 @@ private:
 	std::vector<const Panel *> childrenToRemove;
 	Panel *parent = nullptr;
 	bool focus = false;
+
+	int zoneFingerId = -1;
+	int panelFingerId = -1;
 
 	friend class UI;
 };

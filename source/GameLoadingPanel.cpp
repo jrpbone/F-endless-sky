@@ -18,6 +18,8 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "audio/Audio.h"
 #include "Conversation.h"
 #include "ConversationPanel.h"
+#include "CrashState.h"
+#include "DialogPanel.h"
 #include "GameData.h"
 #include "image/MaskManager.h"
 #include "MenuAnimationPanel.h"
@@ -81,8 +83,16 @@ void GameLoadingPanel::Step()
 			talk->SetCallback([&ui](int response) { ui.Quit(); });
 			GetUI().Push(talk);
 		}
+		if (CrashState::HasCrashed())
+		{
+			GetUI().Push(DialogPanel::Info("Endless Sky crashed during a previously attempted load. "
+											 "\"Reduced Graphics\" mode has been turned on, and all "
+											 "plugins have been disabled. Please remove or disable any plugins "
+											 "you do not need before restarting."));
+		}
 
 		finishedLoading = true;
+		CrashState::Set(CrashState::LOADED);
 	}
 }
 

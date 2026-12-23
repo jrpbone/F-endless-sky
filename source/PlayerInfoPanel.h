@@ -57,6 +57,8 @@ protected:
 	virtual bool Release(int x, int y, MouseButton button) override;
 	virtual bool Scroll(double dx, double dy) override;
 
+	int GetShipIndexFromPoint(int x, int y);
+
 
 private:
 	// Draw the two subsections of this panel.
@@ -99,9 +101,6 @@ private:
 	// Column headers that sort ships when clicked.
 	std::vector<ClickZone<InfoPanelState::ShipComparator *>> menuZones;
 
-	// Keep track of which ship the mouse is hovering over.
-	int hoverIndex = -1;
-
 	Tooltip tooltip;
 
 	// When reordering ships, the names of ships being moved are displayed alongside the cursor.
@@ -112,4 +111,9 @@ private:
 	std::shared_ptr<TableArea> licenseArea;
 
 	bool checkedHelp = false;
+	
+	Point dragPoint;
+
+	Point scrollPos;
+	int scrollStart = 0;
 };

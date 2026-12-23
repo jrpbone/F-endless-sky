@@ -80,10 +80,20 @@ namespace {
 					+ " to fit within hardware limits. The new dimensions: W = " + to_string(buffer.Width())
 					+ ", H = " + to_string(buffer.Height()) + '.', Logger::Level::INFO);
 #endif
-			// Upload the image data.
-			glTexImage3D(type, 0, GL_RGBA8, // target, mipmap level, internal format,
-				buffer.Width(), buffer.Height(), buffer.Frames(), // width, height, depth,
-				0, GL_RGBA, GL_UNSIGNED_BYTE, buffer.Pixels()); // border, input format, data type, data.
+			if (!buffer.CompressedFormat())
+			{
+				// Upload the image data.
+				glTexImage3D(type, 0, GL_RGBA8, // target, mipmap level, internal format,
+					buffer.Width(), buffer.Height(), buffer.Frames(), // width, height, depth,
+					0, GL_RGBA, GL_UNSIGNED_BYTE, buffer.Pixels()); // border, input format, data type, data.
+			}
+			else
+			{
+				// Upload the image data.
+				glCompressedTexImage3D(type, 0, buffer.CompressedFormat(), // target, mipmap level, internal format,
+					buffer.Width(), buffer.Height(), buffer.Frames(), // width, height, depth,
+					0, buffer.CompressedSize(), buffer.Pixels()); // border, input format, data type, data.
+			}
 #ifndef ES_GLES
 		}
 		else
@@ -141,8 +151,8 @@ void Sprite::AddFrames(ImageBuffer &buffer1x, ImageBuffer &buffer2x, bool noRedu
 	// and its number of frames. ImageSet should ensure that either 1x
 	// and 2x buffers contain the same number of frames, or the 2x buffer
 	// is empty.
-	width = buffer1x.Width();
-	height = buffer1x.Height();
+	width = buffer1x.DisplayWidth();
+	height = buffer1x.DisplayHeight();
 	frames = buffer1x.Frames();
 	// Do nothing else if the buffer is empty.
 	// (The buffer can be empty yet still have a width and height if uploading is disabled.)

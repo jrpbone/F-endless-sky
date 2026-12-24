@@ -29,7 +29,7 @@ help "disabled"
 	`If the ship that disabled you is still hanging around, you might need to hail them first and bribe them to leave you alone.`
 
 help "hiring"
-	`Hiring extra crew is only helpful if you plan on capturing enemy ships. Each crew member other than yourself is paid 100 credits per day. Larger ships require more than one crew member, but you will automatically hire the minimum number of crew when you buy those ships.`
+	`Hiring extra crew is only helpful if you plan on capturing enemy ships. Each crew member other than yourself is paid 1,000 credits per month, which is collected on the first day of each month. You can change this in the Gamerules. Larger ships require more than one crew member, but you will automatically hire the minimum number of crew when you buy those ships.`
 	`Crew members take up space that can otherwise be used for passengers.`
 
 help "jobs"
@@ -184,7 +184,7 @@ help "uninstalling and storage"
 	`This means that you do not necessarily need to worry about uninstalling outfits into planetary storage when you are changing outfits around.`
 
 help "outfitter with multiple ships"
-	`You can manage outfits on multiple ships at the same time. Ctrl+click a ship icon to add it to your selection. You can also use Shift+click to select a range of ships.`
+	`You can manage outfits on multiple ships at the same time. Hold or Ctrl+click a ship icon to start selecting multiple ships, then tap others to add or remove them. You can also use Shift+click to select a range of ships.`
 	`When you have more than one ship selected, you can install or remove outfits from all of those ships at once. Additionally, all selected ships with the currently selected outfit installed are marked with a pointer next to their sidebar icon.`
 	`Escorts can be saved into control groups by pressing a number key while holding Control. All selected escorts will then be bound to that number key, and can be selected again at any time by pressing it.`
 	`Ship group management can be done while flying around or while in the shipyard, outfitter, or player info panel.`

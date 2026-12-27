@@ -532,6 +532,8 @@ target_sources(EndlessSkyLib PRIVATE
 )
 
 if(WIN32)
+	# Without this MinGW does not know the number pi.
+	target_compile_definitions(EndlessSkyLib PUBLIC _USE_MATH_DEFINES)
 	target_sources(EndlessSkyLib PRIVATE
 		windows/TimerResolutionGuard.cpp
 		windows/TimerResolutionGuard.h
@@ -550,5 +552,4 @@ if(WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 8)
 		windows/WinBattle.cpp
 		windows/WinBattle.h
 	)
-	target_include_directories(EndlessSkyLib SYSTEM PRIVATE "${WEBVIEW2_DIR}/build/native/include")
 endif()

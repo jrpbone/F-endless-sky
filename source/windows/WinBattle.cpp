@@ -38,6 +38,38 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 
 using namespace std;
 
+namespace WebView2Parts {
+	// Newer parts of WebView2 that are not in the kit. The order of the functions matters.
+	// This must not be an anonymous namespace. Nothing in the game implements these classes, so the
+	// compiler would think that nobody does, and remove every call.
+	class WebView3 : public ICoreWebView2 {
+	public:
+		virtual HRESULT STDMETHODCALLTYPE AddResponseReceived(void *handler, void *token) = 0;
+		virtual HRESULT STDMETHODCALLTYPE RemoveResponseReceived(EventRegistrationToken token) = 0;
+		virtual HRESULT STDMETHODCALLTYPE NavigateWithRequest(void *request) = 0;
+		virtual HRESULT STDMETHODCALLTYPE AddContentLoaded(void *handler, void *token) = 0;
+		virtual HRESULT STDMETHODCALLTYPE RemoveContentLoaded(EventRegistrationToken token) = 0;
+		virtual HRESULT STDMETHODCALLTYPE GetCookieManager(void **manager) = 0;
+		virtual HRESULT STDMETHODCALLTYPE GetEnvironment(void **environment) = 0;
+		virtual HRESULT STDMETHODCALLTYPE TrySuspend(void *handler) = 0;
+		virtual HRESULT STDMETHODCALLTYPE Resume() = 0;
+		virtual HRESULT STDMETHODCALLTYPE IsSuspended(BOOL *isSuspended) = 0;
+		// Kind 0 denies other pages to read the files, and 1 allows it.
+		virtual HRESULT STDMETHODCALLTYPE MapFolder(LPCWSTR host, LPCWSTR folder, int kind) = 0;
+		virtual HRESULT STDMETHODCALLTYPE UnmapFolder(LPCWSTR host) = 0;
+	};
+	class Settings3 : public ICoreWebView2Settings {
+	public:
+		virtual HRESULT STDMETHODCALLTYPE GetUserAgent(LPWSTR *text) = 0;
+		virtual HRESULT STDMETHODCALLTYPE SetUserAgent(LPCWSTR text) = 0;
+		virtual HRESULT STDMETHODCALLTYPE GetBrowserKeys(BOOL *isOn) = 0;
+		virtual HRESULT STDMETHODCALLTYPE SetBrowserKeys(BOOL isOn) = 0;
+	};
+}
+
+using WebView2Parts::Settings3;
+using WebView2Parts::WebView3;
+
 namespace {
 	// These addresses do not exist. The files of the battle and the songs answer to them.
 	const wstring BATTLE_HOST = L"battle.example";
@@ -62,31 +94,6 @@ namespace {
 		= {0xa0d6df20, 0x3b92, 0x416d, {0xaa, 0x0c, 0x43, 0x7a, 0x9c, 0x72, 0x78, 0x57}};
 	constexpr IID IID_SETTINGS_3
 		= {0xfdb5ab74, 0xaf33, 0x4854, {0x84, 0xf0, 0x0a, 0x63, 0x1d, 0xeb, 0x5e, 0xba}};
-
-	// Newer parts of WebView2 that are not in the kit. The order of the functions matters.
-	class WebView3 : public ICoreWebView2 {
-	public:
-		virtual HRESULT STDMETHODCALLTYPE AddResponseReceived(void *handler, void *token) = 0;
-		virtual HRESULT STDMETHODCALLTYPE RemoveResponseReceived(EventRegistrationToken token) = 0;
-		virtual HRESULT STDMETHODCALLTYPE NavigateWithRequest(void *request) = 0;
-		virtual HRESULT STDMETHODCALLTYPE AddContentLoaded(void *handler, void *token) = 0;
-		virtual HRESULT STDMETHODCALLTYPE RemoveContentLoaded(EventRegistrationToken token) = 0;
-		virtual HRESULT STDMETHODCALLTYPE GetCookieManager(void **manager) = 0;
-		virtual HRESULT STDMETHODCALLTYPE GetEnvironment(void **environment) = 0;
-		virtual HRESULT STDMETHODCALLTYPE TrySuspend(void *handler) = 0;
-		virtual HRESULT STDMETHODCALLTYPE Resume() = 0;
-		virtual HRESULT STDMETHODCALLTYPE IsSuspended(BOOL *isSuspended) = 0;
-		// Kind 0 denies other pages to read the files, and 1 allows it.
-		virtual HRESULT STDMETHODCALLTYPE MapFolder(LPCWSTR host, LPCWSTR folder, int kind) = 0;
-		virtual HRESULT STDMETHODCALLTYPE UnmapFolder(LPCWSTR host) = 0;
-	};
-	class Settings3 : public ICoreWebView2Settings {
-	public:
-		virtual HRESULT STDMETHODCALLTYPE GetUserAgent(LPWSTR *text) = 0;
-		virtual HRESULT STDMETHODCALLTYPE SetUserAgent(LPCWSTR text) = 0;
-		virtual HRESULT STDMETHODCALLTYPE GetBrowserKeys(BOOL *isOn) = 0;
-		virtual HRESULT STDMETHODCALLTYPE SetBrowserKeys(BOOL isOn) = 0;
-	};
 
 	// Calls a function when WebView2 has something to say.
 	template<class Interface, const IID &ID, class First, class Second>

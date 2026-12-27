@@ -552,4 +552,6 @@ if(WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 8)
 		windows/WinBattle.cpp
 		windows/WinBattle.h
 	)
+	# The objects of WebView2 come from Windows, so the compiler must not guess what they are.
+	set_source_files_properties(windows/WinBattle.cpp PROPERTIES COMPILE_OPTIONS "-fno-devirtualize;-fno-lto")
 endif()

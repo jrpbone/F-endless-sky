@@ -70,6 +70,28 @@ jobs:
     - uses: lukka/run-vcpkg@v11
       with:
         vcpkgGitCommitId: '89dc8be6dbcf18482a5a1bf86a2f4615c939b0fb'
+    - name: Get libmad from a mirror
+      # Its own site sometimes answers with a different file. Only the exact same file is accepted.
+      shell: bash
+      run: |
+        HASH=5b0a826408395e8b6b8a33953401355d6c2f1b33ec5085530b4ac8a538c39ffa903ce2e6845e9dcad73936933078959960b2f3fbba11ae091fda5bc5ee310df5
+        mkdir -p vcpkg/downloads
+        for url in \
+          "https://codeberg.org/tenacityteam/libmad/releases/download/0.16.4/libmad-0.16.4.tar.gz" \
+          "https://src.fedoraproject.org/lookaside/pkgs/rpms/libmad/libmad-0.16.4.tar.gz/sha512/$HASH/libmad-0.16.4.tar.gz" \
+          "https://distcache.freebsd.org/ports-distfiles/libmad-0.16.4.tar.gz" \
+          "https://deb.debian.org/debian/pool/main/libm/libmad/libmad_0.16.4.orig.tar.gz" \
+          "https://distfiles.macports.org/libmad/libmad-0.16.4.tar.gz" \
+          "https://distfiles.gentoo.org/distfiles/libmad-0.16.4.tar.gz" \
+          "https://sources.voidlinux.org/libmad-0.16.4/libmad-0.16.4.tar.gz" \
+          "https://web.archive.org/web/2025id_/https://codeberg.org/tenacityteam/libmad/releases/download/0.16.4/libmad-0.16.4.tar.gz"; do
+          curl -sSLf -m 60 -o mad.tar.gz "$url" || continue
+          if echo "$HASH  mad.tar.gz" | sha512sum -c -; then
+            mv mad.tar.gz vcpkg/downloads/tenacityteam-libmad-0.16.4.tar.gz; echo "::notice::libmad came from $url"; exit 0
+          fi
+          echo "::notice::another file at $url: $(stat -c %s mad.tar.gz) bytes, $(head -c 60 mad.tar.gz | tr -cd '[:print:]')"
+        done
+        echo "::warning::no mirror has libmad"
     - name: Compile
       shell: bash
       run: |

@@ -294,7 +294,11 @@ namespace {
 		if(text.empty())
 			return;
 		if(text[0] == 'r')
+		{
 			isReady = true;
+			const auto time = chrono::duration_cast<chrono::seconds>(chrono::steady_clock::now() - started);
+			Logger::Log("The battle was ready after " + to_string(time.count()) + " seconds.", Logger::Level::INFO);
+		}
 		else if(text[0] == 's')
 			save = text.substr(1);
 		else if(text[0] == 'f')
@@ -303,6 +307,7 @@ namespace {
 			result = text.substr(1);
 			if(result.empty())
 				result = "result error\n";
+			Logger::Log("The battle is over: " + result.substr(0, result.find('\n')), Logger::Level::INFO);
 		}
 	}
 

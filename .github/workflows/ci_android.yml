@@ -112,6 +112,12 @@ jobs:
         name: ${{ env.OUTPUT }}
         path: ${{ env.OUTPUT }}.exe
         compression-level: 0
+    - name: Try it
+      # Install the game, start it, and board a ship.
+      if: ${{ inputs.what == 'pc' }}
+      shell: bash
+      timeout-minutes: 15
+      run: bash pctest/run.sh
 
   build_android:
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.what != 'pc' }}

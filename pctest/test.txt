@@ -1,0 +1,2656 @@
+pilot Tess Ter
+"original name" Tess Ter
+date 16 11 3013
+"system entry method" takeoff
+system Rutilicus
+planet "New Boston"
+clearance
+playtime 9.0038837
+"idle time" 0
+"flagship index" 0
+"map coloring" -6
+"map zoom" 0
+"reputation with"
+	Aberrant -1000
+	Alpha -1000
+	Author 1
+	Avgi 1
+	"Avgi (Consonance)" 1
+	"Avgi (Dissonance Angry)" 0
+	"Avgi (Dissonance)" 1
+	"Avgi (Twilight Guard)" 1
+	"Avgi (Wandering Fleet)" 0
+	"Bad Trip" -1000
+	Bounty -1000
+	"Bounty (Disguised)" 1
+	"Bounty Hunter" -1000
+	Builder 0
+	Bunrodea 1
+	"Bunrodea (Erabu)" 1
+	"Bunrodea (Guard)" -1
+	"Bunrodea (Megasa)" 1
+	Coalition 1
+	Conlatio 0
+	Deep -1000
+	"Deep Security" 1
+	Derelict 0
+	"Derelict (Boardable)" -1
+	Drak 1
+	"Drak (Hostile)" -1000
+	"Drak (Incipias)" 1
+	"Ember Waste" 1
+	"Escort (Betraying)" 10
+	"Free Worlds" 1
+	Gegno 0
+	"Gegno Scin" 0
+	"Gegno Scin (Combative)" -1
+	"Gegno Scin (Neutral)" 0
+	"Gegno Vi" 0
+	"Gegno Vi (Combative)" -1
+	"Gegno Vi (Duelist A)" 0
+	"Gegno Vi (Duelist B)" 0
+	"Gegno Vi (Neutral)" 0
+	Hai 0
+	"Hai (Unfettered Challenger)" -1000
+	"Hai (Unfettered Civilians)" 10
+	"Hai (Unfettered Wanderer Tribute)" 0
+	"Hai (Unfettered)" -1000
+	"Hai (Wormhole Access)" 0
+	"Hai Merchant" 0
+	"Hai Merchant (Human)" 0
+	"Hai Merchant (Sympathizers)" 0
+	Heliarch 1
+	"Heliarch Test Dummy" -1000
+	Hicemus 0
+	"High Houses (Unknown)" -999
+	"House Aqrabe" 0
+	"House Chydiyi" 0
+	"House Kaatrij" 0
+	"House Myurej" 0
+	"House Seineq" 0
+	"House Sioeora" 0
+	"Incipias Civilian" 0
+	Independent 10
+	"Independent (Killable)" 10
+	"Indigenous Lifeform" 1
+	"Indigenous Lifeform (Acheron)" 1
+	"Indigenous Lifeform (Astral)" 1
+	"Indigenous Lifeform (Subsidurial)" 1
+	"Indigenous Lifeform (Tree Two)" 1
+	"Indigenous Lifeform (Tree)" 1
+	Ka'het -1
+	"Ka'het (Infighting)" -1
+	Ka'sei 1
+	"Ka'sei (12.2)" 10
+	"Ka'sei (Patir 18)" 1
+	"Kor Efret" 1
+	"Kor Mereti" -1000
+	"Kor Mereti (Hostile)" -1000
+	"Kor Sestor" -1000
+	Korath -10
+	"Korath (Civilian)" 1
+	"Korath Nanobots" -1000
+	Lunarium 1
+	"Lunarium (Hidden)" 1
+	"Magic Asteroid" 10
+	"Magic Asteroid (Disabled)" -0.01
+	"Magic Asteroid (Patir 12.2)" 10
+	Marauder 1
+	Merchant 10
+	"Merchant (Hostile)" -10
+	Militia 0
+	"Navy (Oathkeeper)" 100
+	"Navy Intelligence" 0
+	Neutral 1
+	"New Houses" 0
+	"Old Houses" 0
+	Parrot 1
+	"People's Houses" 0
+	"People's Houses (Hostile)" -10
+	Pirate -10
+	"Pirate (Rival)" -10
+	Predecessor 0
+	Pug 1
+	"Pug (Wanderer)" 1
+	Quarg 1
+	"Quarg (Gegno)" 1
+	"Quarg (Hai)" 1
+	"Quarg (Incipias)" 1
+	"Quarg (Kor Efret)" 1
+	Remnant 1
+	"Remnant (Postverta)" 1
+	"Remnant (Research)" 1
+	Republic 2
+	"Republic (Friendly)" 2
+	Rulei 0
+	"Scar's Legion" 10
+	"Scar's Legion (Killable)" -1000
+	Sheragi 1
+	"Silent Ones" 1
+	"Solitude Enforcer" -999
+	Successor 0
+	Syndicate 2
+	"Syndicate (Extremist)" -1000
+	"Syndicate (Hostile)" -1000
+	"Team Blue" -1000
+	"Team Red" -1000
+	"Test Dummy" -1000
+	Uninhabited 0
+	Wanderer 1
+	"Wormhole Alpha" 0
+"tribute received"
+"persistent clearance"
+"max escort count" 6
+"max escort crew" 1000
+"admin cap" 25
+
+# What you own:
+ship "Shield Beetle"
+	name "Silhouette Champion"
+	sprite "ship/hai shield beetle"
+		"frame rate" 2.0000001
+	thumbnail "thumbnail/hai shield beetle"
+		"frame rate" 2.0000001
+	"administrative cost" 7
+	uuid e239dd08-53fc-4891-9bd0-be56d281b766
+	attributes
+		category "Heavy Warship"
+		cost 17900000
+		mass 1881
+		bunks 95
+		"cargo space" 142
+		drag 16.3
+		"engine capacity" 150
+		"fuel capacity" 500
+		"gun ports" 8
+		"heat dissipation" 0.33
+		hull 9800
+		"outfit space" 798
+		"required crew" 47
+		shields 32000
+		"turret mounts" 4
+		"weapon capacity" 333
+	outfits
+		`"Bondir" Atomic Thruster`
+		`"Bufaer" Atomic Steering`
+		"Boulder Reactor"
+		"Bullfrog Anti-Missile" 4
+		"Geode Reactor"
+		"Hai Cuttlefish Jammer" 3
+		"Hai Diamond Regenerator"
+		"Hai Tracker" 280
+		"Hai Tracker Pod" 4
+		"Hai Valley Batteries"
+		"Hai Williwaw Cooling" 3
+		Hyperdrive
+		"Ion Cannon" 4
+		"Pulse Rifle" 55
+		"Quantum Keystone"
+		"Tracker Storage Pod" 2
+	crew 47
+	fuel 500
+	shields 32000
+	hull 9800
+	position 0 0
+	engine -44 133
+		zoom 1
+		angle 0
+		gimbal 0
+		under
+	engine 44 133
+		zoom 1
+		angle 0
+		gimbal 0
+		under
+	gun -22 -102 "Ion Cannon"
+		under
+	gun 22 -102 "Ion Cannon"
+		under
+	gun -34 -68 "Hai Tracker Pod"
+		under
+	gun 34 -68 "Hai Tracker Pod"
+		under
+	gun -49 -38 "Ion Cannon"
+		under
+	gun 49 -38 "Ion Cannon"
+		under
+	gun -61 -14 "Hai Tracker Pod"
+		under
+	gun 61 -14 "Hai Tracker Pod"
+		under
+	turret -39 48 "Bullfrog Anti-Missile"
+		over
+	turret 39 48 "Bullfrog Anti-Missile"
+		over
+	turret -57 75 "Bullfrog Anti-Missile"
+		over
+	turret 57 75 "Bullfrog Anti-Missile"
+		over
+	leak leak 40 50
+		exploding
+	leak flame 50 80
+		exploding
+	leak "big leak" 60 50
+		exploding
+	explode "huge explosion" 20
+	explode "large explosion" 50
+	explode "medium explosion" 50
+	explode "small explosion" 50
+	explode "tiny explosion" 50
+	"final explode" "final explosion large" 1
+	system Rutilicus
+	planet "New Boston"
+storage
+licenses
+	Pilot's
+account
+	credits 50000000
+	score 800
+	history
+"fleet depreciation"
+"stock depreciation"
+
+# What you've done:
+mission "Spaceport Reminder Setter"
+	name "Spaceport Reminder Setter"
+	uuid 978c0ae0-9c85-4df0-b7dd-33594f23ec99
+	invisible
+	non-blocking
+	landing
+	failed
+	destination "New Boston"
+	on offer
+		fail
+		"spaceport reminder year" = year
+		"spaceport reminder month" = month
+mission "Archon Personality Compatibility Patch"
+	name "Archon Personality Compatibility Patch"
+	uuid fdf6e916-db25-4ccf-a26b-931afacf59f5
+	invisible
+	non-blocking
+	landing
+	failed
+	destination "New Boston"
+	on offer
+		fail "Drak guarding Korath space"
+		fail "Drak guarding Sayaiban"
+		fail "Drak guarding Void Sprites"
+		fail
+mission "Boarding test: targets"
+	name "Boarding test: targets"
+	uuid 58fd37f9-cfaf-466b-8e3f-53bdb9fe1e04
+	invisible
+	landing
+	repeat 0
+	to offer
+		"start: boarding test"
+	destination "New Boston"
+	npc
+		uuid 676210ac-4920-4698-8d78-99fa80eba68b
+		government Pirate
+		personality
+			derelict
+			target
+		ship Shuttle
+			name "Test 1 Shuttle"
+			sprite ship/shuttle
+				"frame rate" 15
+				delay 14
+				"random start frame"
+			thumbnail thumbnail/shuttle
+				"frame rate" 2.0000001
+			"administrative cost" 1
+			uuid 00450012-3ea8-456f-9469-72fab1bdeb3a
+			attributes
+				category Transport
+				cost 180000
+				mass 80
+				bunks 6
+				"cargo space" 20
+				drag 1.8
+				"engine capacity" 60
+				"fuel capacity" 400
+				"gun ports" 1
+				"heat dissipation" 0.77
+				hull 600
+				"outfit space" 120
+				"required crew" 1
+				shields 500
+				"weapon capacity" 10
+			outfits
+				"D14-RN Shield Generator"
+				Hyperdrive
+				"LP036a Battery Pack"
+				"X2200 Ion Steering"
+				"X2700 Ion Thruster"
+				"nGVF-AA Fuel Cell"
+			crew 1
+			fuel 400
+			shields 0
+			hull 122
+			position 623.15995 -247.82163
+			engine -6 30
+				zoom 1
+				angle 0
+				gimbal 0
+				under
+			engine 6 30
+				zoom 1
+				angle 0
+				gimbal 0
+				under
+			gun 0 -31
+				under
+			leak leak 60 50
+				exploding
+			explode "small explosion" 5
+			explode "tiny explosion" 10
+			system Rutilicus
+		ship Raven
+			name "Test 2 Raven"
+			sprite ship/raven
+				"frame rate" 2.0000001
+			thumbnail thumbnail/raven
+				"frame rate" 2.0000001
+			"administrative cost" 2
+			uuid ecafe8a6-c598-43f0-a813-073c186063e6
+			attributes
+				category "Light Warship"
+				cost 2200000
+				mass 250
+				bunks 13
+				"cargo space" 30
+				drag 4.8
+				"engine capacity" 100
+				"fuel capacity" 500
+				"gun ports" 4
+				"heat dissipation" 0.62
+				hull 1400
+				"outfit space" 280
+				"required crew" 6
+				shields 4700
+				"weapon capacity" 100
+			outfits
+				"D41-HY Shield Generator"
+				"Heavy Laser" 2
+				Hyperdrive
+				"KP-6 Photovoltaic Panel" 2
+				"LP072a Battery Pack"
+				"Laser Rifle" 2
+				"RT-I Radiothermal"
+				"Sidewinder Missile" 45
+				"Sidewinder Missile Launcher"
+				Torpedo 30
+				"Torpedo Launcher"
+				"X3200 Ion Steering"
+				"X3700 Ion Thruster"
+			crew 6
+			fuel 500
+			shields 0
+			hull 234.5
+			position -581.85711 329.62595
+			engine -9.5 63
+				zoom 1
+				angle 0
+				gimbal 0
+				under
+			engine 9.5 63
+				zoom 1
+				angle 0
+				gimbal 0
+				under
+			gun -13.5 -35.5 "Heavy Laser"
+				under
+			gun 13.5 -35.5 "Heavy Laser"
+				under
+			gun -21 -28 "Torpedo Launcher"
+				under
+			gun 21 -28 "Sidewinder Missile Launcher"
+				under
+			leak leak 60 50
+				exploding
+			leak flame 50 80
+				exploding
+			explode "large explosion" 16
+			explode "medium explosion" 24
+			explode "small explosion" 40
+			explode "tiny explosion" 28
+			"final explode" "final explosion small" 1
+			system Rutilicus
+		ship Falcon
+			name "Test 3 Falcon"
+			sprite ship/falcon
+				"frame rate" 2.0000001
+			thumbnail thumbnail/falcon
+				"frame rate" 2.0000001
+			"administrative cost" 5
+			uuid 239b945e-4395-43c5-8dba-8ffccefbd948
+			attributes
+				category "Heavy Warship"
+				cost 10900000
+				mass 1260
+				bunks 91
+				"cargo space" 130
+				drag 11.4
+				"engine capacity" 150
+				"fuel capacity" 600
+				"gun ports" 4
+				"heat dissipation" 0.42
+				hull 3700
+				"outfit space" 560
+				"required crew" 52
+				shields 12800
+				"turret mounts" 4
+				"weapon capacity" 250
+			outfits
+				"Breeder Reactor"
+				"D41-HY Shield Generator"
+				"Heavy Anti-Missile Turret"
+				Hyperdrive
+				"Impala Plasma Steering"
+				"Impala Plasma Thruster"
+				"KP-6 Photovoltaic Array"
+				"KP-6 Photovoltaic Panel" 2
+				"LP144a Battery Pack"
+				"Large Radar Jammer"
+				"Laser Rifle" 15
+				"Liquid Nitrogen Cooler"
+				"Plasma Cannon" 2
+				"Quad Blaster Turret" 3
+				Torpedo 60
+				"Torpedo Launcher" 2
+			crew 55
+			fuel 600
+			shields 0
+			hull 444.5
+			position 774.25177 1085.6098
+			engine -16.5 143
+				zoom 1
+				angle 0
+				gimbal 0
+				under
+			engine 16.5 143
+				zoom 1
+				angle 0
+				gimbal 0
+				under
+			gun -16 -86.5 "Plasma Cannon"
+				under
+			gun 16 -86.5 "Plasma Cannon"
+				under
+			gun -19 -76.5 "Torpedo Launcher"
+				under
+			gun 19 -76.5 "Torpedo Launcher"
+				under
+			turret -16 -29 "Heavy Anti-Missile Turret"
+				over
+			turret 16 -29 "Quad Blaster Turret"
+				over
+			turret -50 39.5 "Quad Blaster Turret"
+				over
+			turret 50 39.5 "Quad Blaster Turret"
+				over
+			leak leak 30 50
+				exploding
+			leak flame 50 80
+				exploding
+			leak "big leak" 60 30
+				exploding
+			explode "large explosion" 40
+			explode "medium explosion" 60
+			explode "small explosion" 55
+			explode "tiny explosion" 40
+			"final explode" "final explosion medium" 1
+			system Rutilicus
+		ship Dreadnought
+			name "Test 4 Dreadnought"
+			sprite ship/dreadnought
+				"frame rate" 2.0000001
+			thumbnail thumbnail/dreadnought
+				"frame rate" 2.0000001
+			"administrative cost" 6
+			uuid b9461891-c386-4dd6-ac5c-9fa0332b7042
+			attributes
+				category "Heavy Warship"
+				cost 11900000
+				mass 1840
+				bunks 147
+				"cargo space" 100
+				drag 18.7
+				"engine capacity" 190
+				"fuel capacity" 600
+				"gun ports" 4
+				"heat dissipation" 0.36
+				hull 7300
+				"outfit space" 790
+				"required crew" 84
+				shields 18100
+				"turret mounts" 5
+				"weapon capacity" 360
+			outfits
+				"Breeder Reactor"
+				"D41-HY Shield Generator"
+				"Heavy Anti-Missile Turret" 2
+				Hyperdrive
+				"LP072a Battery Pack"
+				"Laser Rifle" 25
+				"Liquid Helium Cooler"
+				"Orca Plasma Steering"
+				"Orca Plasma Thruster"
+				"Plasma Turret" 3
+				"S3 Thermionic"
+				"Small Radar Jammer"
+				"Tactical Scanner"
+				Torpedo 120
+				"Torpedo Launcher" 4
+			crew 87
+			fuel 600
+			shields 0
+			hull 678.5
+			position -422.96347 919.66146
+			engine -25.5 173.5
+				zoom 1
+				angle 0
+				gimbal 0
+				under
+			engine 25.5 173.5
+				zoom 1
+				angle 0
+				gimbal 0
+				under
+			gun -9.5 -186 "Torpedo Launcher"
+				under
+			gun 9.5 -186 "Torpedo Launcher"
+				under
+			gun -18.5 -173.5 "Torpedo Launcher"
+				under
+			gun 18.5 -173.5 "Torpedo Launcher"
+				under
+			turret 0 -99.5 "Plasma Turret"
+				over
+			turret -39 -63.5 "Heavy Anti-Missile Turret"
+				over
+			turret 39 -63.5 "Heavy Anti-Missile Turret"
+				over
+			turret -39 107.5 "Plasma Turret"
+				over
+			turret 39 107.5 "Plasma Turret"
+				over
+			leak leak 40 50
+				exploding
+			leak flame 20 80
+				exploding
+			leak "big leak" 80 30
+				exploding
+			explode "huge explosion" 20
+			explode "large explosion" 50
+			explode "medium explosion" 50
+			explode "small explosion" 50
+			explode "tiny explosion" 50
+			"final explode" "final explosion large" 1
+			system Rutilicus
+		ship "Emerald Sword"
+			name "Test 5 Emerald Sword"
+			sprite ship/emeraldsword
+				"frame rate" 2.0000001
+			thumbnail thumbnail/emeraldsword
+				"frame rate" 2.0000001
+			swizzle 3
+			"administrative cost" 10
+			uuid fb54fcba-e6b7-40f3-9046-93653a135f26
+			attributes
+				category Superheavy
+				cost 100000000
+				mass 4360
+				bunks 302
+				"cargo space" 169
+				drag 41
+				"engine capacity" 230
+				"fuel capacity" 900
+				"gun ports" 1
+				"heat dissipation" 0.22
+				hull 45000
+				"outfit space" 1190
+				"required crew" 86
+				shields 9500
+				"spinal mount" 1
+				"turret mounts" 8
+				"weapon capacity" 512
+			outfits
+				"Dragonflame Cannon"
+				"Electronic Warfare System" 2
+				"Fusion Drive"
+				"Large EM Battery"
+				"Large Hybrid Cooling"
+				"Particle Waveform Turret" 6
+				"Sheragi Anti-Missile" 2
+			crew 102
+			fuel 1100
+			shields 0
+			hull 2632.5
+			position -257.40008 -382.04837
+			engine 83 275
+				zoom 1.3
+				angle 0
+				gimbal 0
+				over
+			engine 132 282
+				zoom 0.8
+				angle 0
+				gimbal 0
+				over
+			engine -83 275
+				zoom 1.3
+				angle 0
+				gimbal 0
+				over
+			engine -132 282
+				zoom 0.8
+				angle 0
+				gimbal 0
+				over
+			"reverse engine" -131 136
+				zoom 0.6
+				angle -24.99939
+				gimbal 0
+				over
+			"reverse engine" 131 136
+				zoom 0.6
+				angle -335.00061
+				gimbal 0
+				over
+			"steering engine" -131 136
+				zoom 0.5
+				angle 155.00061
+				gimbal 0
+				over
+				left
+			"steering engine" 131 136
+				zoom 0.5
+				angle -155.00061
+				gimbal 0
+				over
+				right
+			"steering engine" -34.5 -221.5
+				zoom 0.2
+				angle 60.001831
+				gimbal 0
+				over
+				right
+			"steering engine" -39 -193.5
+				zoom 0.2
+				angle 60.001831
+				gimbal 0
+				over
+				right
+			"steering engine" -43.5 -165.5
+				zoom 0.2
+				angle 60.001831
+				gimbal 0
+				over
+				right
+			"steering engine" 34.5 -221.5
+				zoom 0.2
+				angle -60.001831
+				gimbal 0
+				over
+				left
+			"steering engine" 39 -193.5
+				zoom 0.2
+				angle -60.001831
+				gimbal 0
+				over
+				left
+			"steering engine" 43.5 -165.5
+				zoom 0.2
+				angle -60.001831
+				gimbal 0
+				over
+				left
+			gun 0 -276 "Dragonflame Cannon"
+				under
+			turret -18 -41.5 "Particle Waveform Turret"
+				over
+			turret 18 -41.5 "Particle Waveform Turret"
+				over
+			turret -70 70.5 "Particle Waveform Turret"
+				over
+			turret 70 70.5 "Particle Waveform Turret"
+				over
+			turret 0 114 "Sheragi Anti-Missile"
+				over
+			turret -128.5 174 "Particle Waveform Turret"
+				over
+			turret 128.5 174 "Particle Waveform Turret"
+				over
+			turret 0 183 "Sheragi Anti-Missile"
+				over
+			bay Fighter 0 220.5
+				angle -180
+				"launch effect" "sheragi launch"
+			bay Fighter 0 220.5
+				angle -180
+				"launch effect" "sheragi launch"
+			bay Fighter 0 220.5
+				angle -180
+				"launch effect" "sheragi launch"
+			bay Fighter 0 220.5
+				angle -180
+				"launch effect" "sheragi launch"
+			bay Fighter 0 220.5
+				angle -180
+				"launch effect" "sheragi launch"
+			bay Fighter 0 220.5
+				angle -180
+				"launch effect" "sheragi launch"
+			explode "huge explosion" 42
+			explode "large explosion" 39
+			explode "medium explosion" 47
+			explode "nuke explosion" 2
+			explode "small explosion" 26
+			explode "tiny explosion" 60
+			"final explode" "nuke explosion" 2
+			"final explode" "nuke residue fast" 50
+			system Rutilicus
+		ship Heron
+			name "Test 6 Heron"
+			sprite ship/heron
+				"frame rate" 2.0000001
+			thumbnail ship/heron
+				"frame rate" 2.0000001
+			"administrative cost" 30
+			uuid fc548ab0-0e28-4049-9a6d-01cf12d7a067
+			attributes
+				category Superheavy
+				cost 256375000
+				mass 15725
+				"atmosphere scan" 100
+				bunks 3000
+				"cargo space" 1110
+				cloak 0.05
+				"cloaked communication" 1
+				"cloaked shield permeability" 1
+				"cloaking energy" 3
+				"cloaking fuel" 0.05
+				drag 62.5
+				"engine capacity" 800
+				"force protection" 1
+				"fuel capacity" 2500
+				gaslining 1
+				"gun ports" 3
+				"heat dissipation" 0.32
+				"heat protection" 1.5
+				hull 250500
+				"hull energy" 0.75
+				"hull repair rate" 15
+				"ion resistance" 0.3
+				"outfit scan efficiency" 120
+				"outfit scan power" 175
+				"outfit space" 2200
+				ramscoop 10.75
+				"remnant node" 11
+				"required crew" 1000
+				"scramble resistance" 0.3
+				"shield energy" 1.8
+				"shield generation" 15
+				shields 250500
+				"slowing resistance" 3
+				"spinal mount" 1
+				"tactical scan power" 350
+				"turret mounts" 9
+				"weapon capacity" 560
+			outfits
+				"Aeon Cell" 4
+				"Bellows-Class Afterburner" 3
+				"Crystal Capacitor" 10
+				"Ember Tear"
+				"Emergency Ramscoop" 10
+				Hyperdrive
+				"Inhibitor Turret" 6
+				"Jump Drive"
+				"Large Heat Shunt" 5
+				"Point Defense Turret" 3
+				"Quantum Key Stone"
+				"Salvage Scanner" 5
+				"Scram Drive"
+				"Smelter-Class Steering" 5
+				"Smelter-Class Thruster" 4
+				"Thermoelectric Cooler" 5
+			crew 1006
+			fuel 2500
+			shields 0
+			hull 12921.5
+			position 1010.1124 404.66794
+			engine -111 307.5
+				zoom 1
+				angle 0
+				gimbal 0
+				under
+			engine 112 307.5
+				zoom 1
+				angle 0
+				gimbal 0
+				under
+			engine -86 289
+				zoom 1.5
+				angle 0
+				gimbal 0
+				under
+			engine 86 289
+				zoom 1.5
+				angle 0
+				gimbal 0
+				under
+			engine -52 274
+				zoom 1.5
+				angle 0
+				gimbal 0
+				under
+			engine 52 274
+				zoom 1.5
+				angle 0
+				gimbal 0
+				under
+			engine 0 328
+				zoom 1.5
+				angle 0
+				gimbal 0
+				under
+			gun 0 -325 "Ember Tear"
+				under
+			gun -23.5 -302.5
+				under
+			gun 23.5 -302.5
+				under
+			turret 0 -240.5 "Point Defense Turret"
+				over
+			turret -34.5 -134.5 "Inhibitor Turret"
+				over
+			turret 34.5 -134.5 "Inhibitor Turret"
+				over
+			turret -53 -17.5 "Inhibitor Turret"
+				over
+			turret 53 -17.5 "Inhibitor Turret"
+				over
+			turret 0 0 "Point Defense Turret"
+				over
+			turret -123.5 125.5 "Inhibitor Turret"
+				over
+			turret 123.5 125.5 "Inhibitor Turret"
+				over
+			turret 0 250 "Point Defense Turret"
+				over
+			bay Drone -124 -122.5
+				"launch effect" "remnant internal"
+			bay Drone 124 -122.5
+				"launch effect" "remnant internal"
+			bay Drone -176 -50.5
+				"launch effect" "remnant internal"
+			bay Drone 176 -50.5
+				"launch effect" "remnant internal"
+			bay Drone -148.5 4
+				"launch effect" "remnant internal"
+			bay Drone 148.5 4
+				"launch effect" "remnant internal"
+			bay Drone -56 -150
+				"launch effect" "remnant internal"
+			bay Drone 56 -150
+				"launch effect" "remnant internal"
+			bay Drone -37 -121.5
+				"launch effect" "remnant internal"
+			bay Drone 37 -121.5
+				"launch effect" "remnant internal"
+			bay Drone -33.5 -99
+				"launch effect" "remnant internal"
+			bay Drone 33.5 -99
+				"launch effect" "remnant internal"
+			bay Drone -27 -81
+				"launch effect" "remnant internal"
+			bay Drone 27 -81
+				"launch effect" "remnant internal"
+			bay Drone -24 -49.5
+				"launch effect" "remnant internal"
+			bay Drone 24 -49.5
+				"launch effect" "remnant internal"
+			bay Drone -40 -3
+				"launch effect" "remnant internal"
+			bay Drone 40 -3
+				"launch effect" "remnant internal"
+			bay Drone -28 22.5
+				"launch effect" "remnant internal"
+			bay Drone 28 22.5
+				"launch effect" "remnant internal"
+			bay Drone -77.5 71.5
+				"launch effect" "remnant internal"
+			bay Drone 77.5 71.5
+				"launch effect" "remnant internal"
+			bay Drone -89.5 114
+				"launch effect" "remnant internal"
+			bay Drone 89.5 114
+				"launch effect" "remnant internal"
+			bay Drone -138.5 152.5
+				"launch effect" "remnant internal"
+			bay Drone 138.5 152.5
+				"launch effect" "remnant internal"
+			bay Drone -171 165.5
+				"launch effect" "remnant internal"
+			bay Drone 171 165.5
+				"launch effect" "remnant internal"
+			bay Drone -190.5 197.5
+				"launch effect" "remnant internal"
+			bay Drone 190.5 197.5
+				"launch effect" "remnant internal"
+			bay Drone -105 229.5
+				"launch effect" "remnant internal"
+			bay Drone 105 229.5
+				"launch effect" "remnant internal"
+			bay Fighter -31 70.5
+				"launch effect" "remnant internal"
+			bay Fighter 31 70.5
+				"launch effect" "remnant internal"
+			bay Fighter -40 190
+				"launch effect" "remnant internal"
+			bay Fighter 40 190
+				"launch effect" "remnant internal"
+			explode "huge explosion" 5
+			explode "large explosion" 20
+			explode "medium explosion" 30
+			explode "small explosion" 40
+			"final explode" "final explosion large" 1
+			system Rutilicus
+"available job" "Bulk Delivery [1]"
+	name "Bulk delivery to Canyon"
+	uuid 439d2858-9f45-4dc2-a158-b24ff70c9bec
+	description "Deliver 80 tons of refrigerators to Canyon in the Zaurak system. Payment is 122,000 credits."
+	cargo refrigerators 80
+	job
+	repeat 0
+	to offer
+		( random < 60 )
+	destination Canyon
+	on complete
+		dialog
+			"You drop off your cargo of refrigerators and collect your payment of 122,000 credits."
+		payment 122000
+	on visit
+		dialog
+			"You have reached Canyon, but not all of the cargo is in the system! Better depart and wait for your escorts to arrive in this star system."
+"available job" "Cargo [0]"
+	name "Delivery to Geminus"
+	uuid 3903030e-0875-4033-bc0c-5e5a6cd992bb
+	description "Deliver 56 tons of filament to Geminus in the Castor system. Payment is 67,200 credits."
+	cargo filament 56
+	job
+	repeat 0
+	destination Geminus
+	on complete
+		dialog
+			"You drop off your cargo of filament and collect your payment of 67,200 credits."
+		payment 67200
+	on visit
+		dialog
+			"You have reached Geminus, but not all of the cargo is in the system! Better depart and wait for your escorts to arrive in this star system."
+"available job" "Cargo [1]"
+	name "Delivery to Farseer"
+	uuid 2fcf1eff-be61-4d1a-8fc4-6aca80fe2362
+	description "Deliver 23 tons of live lobsters to Farseer in the Kursa system. Payment is 31,050 credits."
+	cargo "live lobsters" 23
+	job
+	repeat 0
+	to offer
+		( random < 90 )
+	destination Farseer
+	on complete
+		dialog
+			"You drop off your cargo of live lobsters and collect your payment of 31,050 credits."
+		payment 31050
+	on visit
+		dialog
+			"You have reached Farseer, but not all of the cargo is in the system! Better depart and wait for your escorts to arrive in this star system."
+"available job" "Cargo [2]"
+	name "Delivery to Memory"
+	uuid 5f17e84c-9fcb-48db-93d3-0b505029e363
+	description "Deliver 14 tons of hats to Memory in the Zosma system. Payment is 16,800 credits."
+	cargo hats 14
+	job
+	repeat 0
+	to offer
+		( random < 80 )
+	destination Memory
+	on complete
+		dialog
+			"You drop off your cargo of hats and collect your payment of 16,800 credits."
+		payment 16800
+	on visit
+		dialog
+			"You have reached Memory, but not all of the cargo is in the system! Better depart and wait for your escorts to arrive in this star system."
+"available job" "Cargo [3]"
+	name "Delivery to Gemstone"
+	uuid fafd9ca8-9a6c-412a-a855-252343f0baa6
+	description "Deliver 17 tons of catheters to Gemstone in the Turais system. Payment is 14,750 credits."
+	cargo catheters 17
+	job
+	repeat 0
+	to offer
+		( random < 70 )
+	destination Gemstone
+	on complete
+		dialog
+			"You drop off your cargo of catheters and collect your payment of 14,750 credits."
+		payment 14750
+	on visit
+		dialog
+			"You have reached Gemstone, but not all of the cargo is in the system! Better depart and wait for your escorts to arrive in this star system."
+"available job" "Cargo [5]"
+	name "Delivery to New Tibet"
+	uuid e18ec5e6-2bec-4783-ab42-531489e63cba
+	description "Deliver 14 tons of gold sheets to New Tibet in the Alioth system. Payment is 6,300 credits."
+	cargo "gold sheets" 14
+	job
+	repeat 0
+	destination "New Tibet"
+	on complete
+		dialog
+			"You drop off your cargo of gold sheets and collect your payment of 6,300 credits."
+		payment 6300
+	on visit
+		dialog
+			"You have reached New Tibet, but not all of the cargo is in the system! Better depart and wait for your escorts to arrive in this star system."
+"available job" "Frontier delivery [0]"
+	name "Frontier delivery to Darkstone"
+	uuid dd42792f-ae51-4582-8a29-6613872a568c
+	description "Deliver 21 tons of water tanks to the frontier world of Darkstone in the Han system. Frontier systems have a high rate of piracy, so prepare to defend yourself. Payment is 34,240 credits."
+	cargo "water tanks" 21
+	job
+	repeat 0
+	to offer
+		( random < 30 )
+	destination Darkstone
+	npc
+		uuid ee636e84-57ec-49cf-b76d-275597457c0e
+		government Pirate
+		personality
+			harvests
+			nemesis
+			plunders
+		ship Scout
+			name Eurydice
+			sprite ship/scout
+				"frame rate" 2.0000001
+			thumbnail thumbnail/scout
+				"frame rate" 2.0000001
+			"administrative cost" 1
+			uuid 0bdfc796-d653-43a0-b411-18cf5ea8aff0
+			attributes
+				category Transport
+				cost 850000
+				mass 160
+				bunks 12
+				"cargo space" 55
+				drag 3.9
+				"engine capacity" 100
+				"fuel capacity" 800
+				"gun ports" 2
+				"heat dissipation" 0.61
+				hull 400
+				"outfit space" 220
+				"required crew" 1
+				shields 2000
+				"turret mounts" 1
+				"weapon capacity" 40
+			outfits
+				"Anti-Missile Turret"
+				"D14-RN Shield Generator"
+				"Energy Blaster" 2
+				Hyperdrive
+				"LP036a Battery Pack"
+				Ramscoop
+				"Small Radar Jammer"
+				"X3200 Ion Steering"
+				"X3700 Ion Thruster"
+				"nGVF-CC Fuel Cell"
+			cargo
+				outfits
+					"Meteor Missile" 45
+			crew 4
+			fuel 800
+			shields 2000
+			hull 400
+			position -40.152771 -633.84685
+			engine -7 40
+				zoom 1
+				angle 0
+				gimbal 0
+				under
+			engine 7 40
+				zoom 1
+				angle 0
+				gimbal 0
+				under
+			gun -18.5 -6 "Energy Blaster"
+				under
+			gun 18.5 -6 "Energy Blaster"
+				under
+			turret 0 -2.5 "Anti-Missile Turret"
+				over
+			leak leak 50 50
+				exploding
+			leak flame 60 80
+				exploding
+			explode "medium explosion" 15
+			explode "small explosion" 20
+			explode "tiny explosion" 10
+			"final explode" "final explosion small" 1
+			system Han
+	npc
+		uuid 7e438acc-3b4d-4245-8bac-f1cc8ecdddbd
+		government Pirate
+		personality
+			harvests
+			nemesis
+			plunders
+			staying
+		ship Scout
+			name Poisonflicker
+			sprite ship/scout
+				"frame rate" 2.0000001
+			thumbnail thumbnail/scout
+				"frame rate" 2.0000001
+			"administrative cost" 1
+			uuid cd56a01c-df1e-4eda-af9e-bac100f0f67f
+			attributes
+				category Transport
+				cost 850000
+				mass 160
+				bunks 12
+				"cargo space" 55
+				drag 3.9
+				"engine capacity" 100
+				"fuel capacity" 800
+				"gun ports" 2
+				"heat dissipation" 0.61
+				hull 400
+				"outfit space" 220
+				"required crew" 1
+				shields 2000
+				"turret mounts" 1
+				"weapon capacity" 40
+			outfits
+				"Anti-Missile Turret"
+				"D14-RN Shield Generator"
+				"Energy Blaster" 2
+				Hyperdrive
+				"LP036a Battery Pack"
+				Ramscoop
+				"Small Radar Jammer"
+				"X3200 Ion Steering"
+				"X3700 Ion Thruster"
+				"nGVF-CC Fuel Cell"
+			cargo
+				commodities
+					Medical 43
+			crew 4
+			fuel 800
+			shields 2000
+			hull 400
+			position -493.11503 -199.2028
+			engine -7 40
+				zoom 1
+				angle 0
+				gimbal 0
+				under
+			engine 7 40
+				zoom 1
+				angle 0
+				gimbal 0
+				under
+			gun -18.5 -6 "Energy Blaster"
+				under
+			gun 18.5 -6 "Energy Blaster"
+				under
+			turret 0 -2.5 "Anti-Missile Turret"
+				over
+			leak leak 50 50
+				exploding
+			leak flame 60 80
+				exploding
+			explode "medium explosion" 15
+			explode "small explosion" 20
+			explode "tiny explosion" 10
+			"final explode" "final explosion small" 1
+			system Han
+		ship Lance
+			name "Forgotten Honor"
+			sprite ship/lance
+				"frame rate" 2.0000001
+			thumbnail thumbnail/lance
+				"frame rate" 2.0000001
+			"administrative cost" 0
+			uuid 8d88d1f6-17ef-4fa3-a646-af7fb86fd454
+			attributes
+				category Fighter
+				cost 93000
+				mass 30
+				bunks 1
+				drag 0.7
+				"engine capacity" 30
+				"gun ports" 3
+				"heat dissipation" 0.8
+				hull 400
+				"outfit space" 100
+				"required crew" 1
+				shields 800
+				"weapon capacity" 20
+			outfits
+				"D14-RN Shield Generator"
+				"Energy Blaster"
+				"Sidewinder Missile" 12
+				"Sidewinder Missile Pod" 2
+				"Small Radar Jammer" 2
+				Supercapacitor 4
+				"X1200 Ion Steering"
+				"X1700 Ion Thruster"
+				"nGVF-AA Fuel Cell"
+			crew 1
+			fuel 0
+			shields 800
+			hull 400
+			position -214.90457 -341.13367
+			engine -14.5 30.5
+				zoom 1
+				angle 0
+				gimbal 0
+				under
+			engine 14.5 30.5
+				zoom 1
+				angle 0
+				gimbal 0
+				under
+			gun 0 -34 "Energy Blaster"
+				under
+			gun -13.5 -6.5 "Sidewinder Missile Pod"
+				under
+			gun 13.5 -6.5 "Sidewinder Missile Pod"
+				under
+			explode "small explosion" 5
+			explode "tiny explosion" 15
+			system Han
+		ship Lance
+			name "Maggard the Grim"
+			sprite ship/lance
+				"frame rate" 2.0000001
+			thumbnail thumbnail/lance
+				"frame rate" 2.0000001
+			"administrative cost" 0
+			uuid 77142eb8-c77c-40d0-ac21-eef7fd673fa6
+			attributes
+				category Fighter
+				cost 93000
+				mass 30
+				bunks 1
+				drag 0.7
+				"engine capacity" 30
+				"gun ports" 3
+				"heat dissipation" 0.8
+				hull 400
+				"outfit space" 100
+				"required crew" 1
+				shields 800
+				"weapon capacity" 20
+			outfits
+				"D14-RN Shield Generator"
+				"Energy Blaster"
+				"Sidewinder Missile" 12
+				"Sidewinder Missile Pod" 2
+				"Small Radar Jammer" 2
+				Supercapacitor 4
+				"X1200 Ion Steering"
+				"X1700 Ion Thruster"
+				"nGVF-AA Fuel Cell"
+			crew 1
+			fuel 0
+			shields 800
+			hull 400
+			position -391.23644 -71.868631
+			engine -14.5 30.5
+				zoom 1
+				angle 0
+				gimbal 0
+				under
+			engine 14.5 30.5
+				zoom 1
+				angle 0
+				gimbal 0
+				under
+			gun 0 -34 "Energy Blaster"
+				under
+			gun -13.5 -6.5 "Sidewinder Missile Pod"
+				under
+			gun 13.5 -6.5 "Sidewinder Missile Pod"
+				under
+			explode "small explosion" 5
+			explode "tiny explosion" 15
+			system Han
+		ship Lance
+			name "Zenda the Black"
+			sprite ship/lance
+				"frame rate" 2.0000001
+			thumbnail thumbnail/lance
+				"frame rate" 2.0000001
+			"administrative cost" 0
+			uuid 94807152-6bbc-4845-a4f9-09a07eb509fd
+			attributes
+				category Fighter
+				cost 93000
+				mass 30
+				bunks 1
+				drag 0.7
+				"engine capacity" 30
+				"gun ports" 3
+				"heat dissipation" 0.8
+				hull 400
+				"outfit space" 100
+				"required crew" 1
+				shields 800
+				"weapon capacity" 20
+			outfits
+				"D14-RN Shield Generator"
+				"Energy Blaster"
+				"Sidewinder Missile" 12
+				"Sidewinder Missile Pod" 2
+				"Small Radar Jammer" 2
+				Supercapacitor 4
+				"X1200 Ion Steering"
+				"X1700 Ion Thruster"
+				"nGVF-AA Fuel Cell"
+			crew 1
+			fuel 0
+			shields 800
+			hull 400
+			position -1223.0203 144.82948
+			engine -14.5 30.5
+				zoom 1
+				angle 0
+				gimbal 0
+				under
+			engine 14.5 30.5
+				zoom 1
+				angle 0
+				gimbal 0
+				under
+			gun 0 -34 "Energy Blaster"
+				under
+			gun -13.5 -6.5 "Sidewinder Missile Pod"
+				under
+			gun 13.5 -6.5 "Sidewinder Missile Pod"
+				under
+			explode "small explosion" 5
+			explode "tiny explosion" 15
+			system Han
+		ship Lance
+			name "Salty Murder"
+			sprite ship/lance
+				"frame rate" 2.0000001
+			thumbnail thumbnail/lance
+				"frame rate" 2.0000001
+			"administrative cost" 0
+			uuid b59f3f59-c85d-4ea7-863d-0cc992f94e25
+			attributes
+				category Fighter
+				cost 93000
+				mass 30
+				bunks 1
+				drag 0.7
+				"engine capacity" 30
+				"gun ports" 3
+				"heat dissipation" 0.8
+				hull 400
+				"outfit space" 100
+				"required crew" 1
+				shields 800
+				"weapon capacity" 20
+			outfits
+				"D14-RN Shield Generator"
+				"Energy Blaster"
+				"Sidewinder Missile" 12
+				"Sidewinder Missile Pod" 2
+				"Small Radar Jammer" 2
+				Supercapacitor 4
+				"X1200 Ion Steering"
+				"X1700 Ion Thruster"
+				"nGVF-AA Fuel Cell"
+			crew 1
+			fuel 0
+			shields 800
+			hull 400
+			position -561.70285 23.626395
+			engine -14.5 30.5
+				zoom 1
+				angle 0
+				gimbal 0
+				under
+			engine 14.5 30.5
+				zoom 1
+				angle 0
+				gimbal 0
+				under
+			gun 0 -34 "Energy Blaster"
+				under
+			gun -13.5 -6.5 "Sidewinder Missile Pod"
+				under
+			gun 13.5 -6.5 "Sidewinder Missile Pod"
+				under
+			explode "small explosion" 5
+			explode "tiny explosion" 15
+			system Han
+		ship Aerie
+			name "Devouring Fortress"
+			sprite ship/aerie
+				"frame rate" 2.0000001
+			thumbnail thumbnail/aerie
+				"frame rate" 2.0000001
+			"administrative cost" 2
+			uuid 7a9026ab-f159-4e20-97e7-4bfa8cfcac8d
+			attributes
+				category "Medium Warship"
+				cost 3500000
+				mass 390
+				bunks 28
+				"cargo space" 50
+				drag 6.15
+				"engine capacity" 95
+				"fuel capacity" 500
+				"gun ports" 2
+				"heat dissipation" 0.47
+				hull 1900
+				"outfit space" 390
+				"required crew" 10
+				shields 5700
+				"turret mounts" 3
+				"weapon capacity" 150
+			outfits
+				"D41-HY Shield Generator"
+				"Heavy Anti-Missile Turret"
+				"Heavy Laser Turret" 2
+				Hyperdrive
+				"KP-6 Photovoltaic Panel" 2
+				"LP072a Battery Pack"
+				"Large Radar Jammer"
+				"Laser Rifle" 3
+				"NT-200 Nucleovoltaic"
+				"Sidewinder Missile" 90
+				"Sidewinder Missile Launcher" 2
+				"X3200 Ion Steering"
+				"X3700 Ion Thruster"
+			cargo
+				commodities
+					Medical 5
+			crew 25
+			fuel 500
+			shields 5700
+			hull 1900
+			position 6.0378163 -399.44841
+			engine 15 97
+				zoom 1
+				angle 0
+				gimbal 0
+				under
+			engine -15 97
+				zoom 1
+				angle 0
+				gimbal 0
+				under
+			gun -12 -78 "Sidewinder Missile Launcher"
+				under
+			gun 12 -78 "Sidewinder Missile Launcher"
+				under
+			turret 0 1.5 "Heavy Anti-Missile Turret"
+				over
+			turret -31 15.5 "Heavy Laser Turret"
+				over
+			turret 31 15.5 "Heavy Laser Turret"
+				over
+			bay Fighter -43.5 2
+				"launch effect" "human internal"
+			bay Fighter 43.5 2
+				"launch effect" "human internal"
+			bay Fighter -43.5 2
+				"launch effect" "human internal"
+			bay Fighter 43.5 2
+				"launch effect" "human internal"
+			leak leak 50 50
+				exploding
+			leak flame 50 80
+				exploding
+			leak "big leak" 90 30
+				exploding
+			explode "large explosion" 10
+			explode "medium explosion" 25
+			explode "small explosion" 25
+			explode "tiny explosion" 10
+			"final explode" "final explosion medium" 1
+			system Han
+	on complete
+		dialog
+			"You drop off your cargo of water tanks and collect your payment of 34,240 credits."
+		payment 34240
+"available job" "Passengers [0]"
+	name "Passenger transport to Wyvern Station"
+	uuid 06b3fa98-2ee2-4d7b-8aa3-aca13315a0bf
+	description "Bring 6 passengers to Wyvern Station in the Izar system. Payment is 92,000 credits."
+	passengers 6
+	job
+	repeat 0
+	destination "Wyvern Station"
+	on complete
+		dialog
+			"You wish your passengers the best of luck on Wyvern Station, and collect your payment of 92,000 credits."
+		payment 92000
+	on visit
+		dialog
+			"You have reached Wyvern Station, but not all of the passengers are in the system! Better depart and wait for your escorts to arrive in this star system."
+"available job" "Passengers [1]"
+	name "Passenger transport to Geminus"
+	uuid 7875ae59-68ac-4d5a-8099-0a4527be7367
+	description "Bring 2 passengers to Geminus in the Castor system. Payment is 24,000 credits."
+	passengers 2
+	job
+	repeat 0
+	to offer
+		( random < 75 )
+	destination Geminus
+	on complete
+		dialog
+			"You say farewell to your passengers on Geminus, and collect your payment of 24,000 credits."
+		payment 24000
+	on visit
+		dialog
+			"You have reached Geminus, but not all of the passengers are in the system! Better depart and wait for your escorts to arrive in this star system."
+"available job" "Passengers [3]"
+	name "Passenger transport to Rand"
+	uuid c81af272-03e4-455d-83fc-7ff767b95019
+	description "Bring a passenger to Rand in the Zeta Aquilae system. Payment is 6,000 credits."
+	passengers 1
+	job
+	repeat 0
+	to offer
+		( random < 25 )
+	destination Rand
+	on complete
+		dialog
+			"You say farewell to your passenger on Rand, and collect your payment of 6,000 credits."
+		payment 6000
+	on visit
+		dialog
+			"You have reached Rand, but not all of the passengers are in the system! Better depart and wait for your escorts to arrive in this star system."
+"available job" "Passengers [5]"
+	name "Passenger transport to Rand"
+	uuid 248e290b-26e3-4351-ad0a-11f7d2e49c29
+	description "Bring 2 passengers to Rand in the Zeta Aquilae system. Payment is 12,500 credits."
+	passengers 2
+	job
+	repeat 0
+	destination Rand
+	on complete
+		dialog
+			"You wish your passengers the best of luck on Rand, and collect your payment of 12,500 credits."
+		payment 12500
+	on visit
+		dialog
+			"You have reached Rand, but not all of the passengers are in the system! Better depart and wait for your escorts to arrive in this star system."
+"available job" "Prisoners [2]"
+	name "Prisoner transport to Ada"
+	uuid 252fbb4a-7a3a-47e4-b56c-f6c08462b5c9
+	description "Transport 2 petty criminals to Ada in the Aldebaran system, where they will serve their sentences as domestic servants. They must be held in suitable facilities made for the transfer of criminals. Payment is 31,400 credits."
+	passengers 2
+	job
+	repeat 0
+	to offer
+		( random < 15 )
+	to accept
+		"outfit (installed): Brig"
+	destination Ada
+	on complete
+		dialog
+			"The passengers shuffle unhappily out of the ship under the watchful eye of several well-armed guards as they prepare to repay their debts to society as domestic servants for Ada's wealthy elite. You collect your payment of 31,400 credits."
+		payment 31400
+	on visit
+		dialog
+			"You have reached Ada, but not all of the passengers are in the system! Better depart and wait for your escorts to arrive in this star system."
+"available job" "Rush Delivery [0]"
+	name "Rush delivery to Deep"
+	uuid 36d3e597-ab00-40fe-9b0a-7a22634f0a46
+	description "Deliver 8 tons of niobium to Deep in the Kornephoros system by Wed, 24 Nov 3013. Payment is 22,000 credits."
+	deadline 24 11 3013
+	cargo niobium 8
+	job
+	repeat 0
+	to offer
+		( random < 90 )
+	destination Deep
+	on complete
+		dialog
+			"You drop off your cargo of niobium and collect your payment of 22,000 credits."
+		payment 22000
+	on visit
+		dialog
+			"You have reached Deep, but not all of the cargo is in the system! Better depart and wait for your escorts to arrive in this star system."
+"available job" "Rush Delivery [1]"
+	name "Rush delivery to Canyon"
+	uuid 1fad4110-a563-4f18-b733-41455edeb10c
+	description "Deliver 38 tons of denim to Canyon in the Zaurak system by Sat, 4 Dec 3013. Payment is 75,000 credits."
+	deadline 4 12 3013
+	cargo denim 38
+	job
+	repeat 0
+	to offer
+		( random < 80 )
+	destination Canyon
+	on complete
+		dialog
+			"You drop off your cargo of denim and collect your payment of 75,000 credits."
+		payment 75000
+	on visit
+		dialog
+			"You have reached Canyon, but not all of the cargo is in the system! Better depart and wait for your escorts to arrive in this star system."
+"available job" "Rush Delivery [2]"
+	name "Rush delivery to Maelstrom"
+	uuid 8056c1ed-382a-4db8-8471-703b5cb27efa
+	description "Deliver 16 tons of fuel rods to Maelstrom in the Nihal system by Thu, 2 Dec 3013. Payment is 41,600 credits."
+	deadline 2 12 3013
+	cargo "fuel rods" 16
+	job
+	repeat 0
+	to offer
+		( random < 70 )
+	destination Maelstrom
+	on complete
+		dialog
+			"You drop off your cargo of fuel rods and collect your payment of 41,600 credits."
+		payment 41600
+	on visit
+		dialog
+			"You have reached Maelstrom, but not all of the cargo is in the system! Better depart and wait for your escorts to arrive in this star system."
+"available job" "Rush Delivery [3]"
+	name "Rush delivery to Crossroads"
+	uuid 3c30190f-c747-45a7-ba87-285bd4d74686
+	description "Deliver 24 tons of paint to Crossroads in the Ruchbah system by Tue, 30 Nov 3013. Payment is 50,800 credits."
+	deadline 30 11 3013
+	cargo paint 24
+	job
+	repeat 0
+	to offer
+		( random < 60 )
+	destination Crossroads
+	on complete
+		dialog
+			"You drop off your cargo of paint and collect your payment of 50,800 credits."
+		payment 50800
+	on visit
+		dialog
+			"You have reached Crossroads, but not all of the cargo is in the system! Better depart and wait for your escorts to arrive in this star system."
+"available job" "Rush Delivery [4]"
+	name "Rush delivery to Heartland"
+	uuid 7557e8c2-9c4a-4a62-aa97-7cdd95ac97b9
+	description "Deliver 6 tons of bismuth to Heartland in the Cor Caroli system by Mon, 22 Nov 3013. Payment is 13,600 credits."
+	deadline 22 11 3013
+	cargo bismuth 6
+	job
+	repeat 0
+	to offer
+		( random < 90 )
+	destination Heartland
+	on complete
+		dialog
+			"You drop off your cargo of bismuth and collect your payment of 13,600 credits."
+		payment 13600
+	on visit
+		dialog
+			"You have reached Heartland, but not all of the cargo is in the system! Better depart and wait for your escorts to arrive in this star system."
+"available job" "Tourists out [1]"
+	name "Bring tourists to Glaze"
+	uuid 0ec70dad-70c7-4b70-b184-a95a06f4947e
+	description "These 5 tourists want to see Glaze in the Aldhibain system. They are willing to pay you 49,000 credits."
+	passengers 5
+	job
+	repeat 0
+	to offer
+		( random < 50 )
+	destination Glaze
+	on complete
+		dialog
+			"You say farewell to your passengers on Glaze, and collect your payment of 49,000 credits."
+		payment 49000
+	on visit
+		dialog
+			"You have reached Glaze, but not all of the passengers are in the system! Better depart and wait for your escorts to arrive in this star system."
+"available job" "Transport farmers to <planet>"
+	name "Transport farmers to Heartland"
+	uuid 4f1b13a4-a5b6-4e57-a11f-467441c2eb76
+	description "This family of 3 farmers is hoping to find work on Heartland in the Cor Caroli system, and they will pay you 20,000 credits to take them there."
+	passengers 3
+	job
+	repeat 0
+	to offer
+		( random < 50 )
+	destination Heartland
+	on complete
+		dialog
+			"You wish the farm family the best of luck on Heartland, and collect your payment of 20,000 credits."
+		payment 20000
+	on visit
+		dialog
+			"You have reached Heartland, but not all of the passengers are in the system! Better depart and wait for your escorts to arrive in this star system."
+"available job" "Transport mill workers to <planet>"
+	name "Transport mill workers to Windblain"
+	uuid 57f1d61b-93fc-45ce-850e-a348e5911517
+	description "This family of 3 mill workers is hoping to find work on Windblain in the Regor system, and they will pay you 56,000 credits to take them there."
+	passengers 3
+	job
+	repeat 0
+	to offer
+		( random < 50 )
+	destination Windblain
+	on complete
+		dialog
+			"You wish the workers the best of luck on Windblain, and collect your payment of 56,000 credits."
+		payment 56000
+	on visit
+		dialog
+			"You have reached Windblain, but not all of the passengers are in the system! Better depart and wait for your escorts to arrive in this star system."
+"available job" "Transport miners to <planet>"
+	name "Transport miners to Rand"
+	uuid aa0197d3-71bc-4488-bffb-9fa6d86af6de
+	description "This family of 4 miners is hoping to find work on Rand in the Zeta Aquilae system, and they will pay you 26,000 credits to take them there."
+	passengers 4
+	job
+	repeat 0
+	to offer
+		( random < 50 )
+	destination Rand
+	on complete
+		dialog
+			"You wish the mining family the best of luck on Rand, and collect your payment of 26,000 credits."
+		payment 26000
+	on visit
+		dialog
+			"You have reached Rand, but not all of the passengers are in the system! Better depart and wait for your escorts to arrive in this star system."
+"available job" "Transport workers to <planet>"
+	name "Transport workers to Vinci"
+	uuid 019dfc28-f7f9-4d0c-9e16-d9e81a2d85fc
+	description "This family of 2 factory workers is hoping to find work on Vinci in the Miaplacidus system, and they will pay you 29,000 credits to take them there."
+	passengers 2
+	job
+	repeat 0
+	to offer
+		( random < 80 )
+	destination Vinci
+	on complete
+		dialog
+			"You wish the workers the best of luck on Vinci, and collect your payment of 29,000 credits."
+		payment 29000
+	on visit
+		dialog
+			"You have reached Vinci, but not all of the passengers are in the system! Better depart and wait for your escorts to arrive in this star system."
+"available mission" "Intro [0 Drone]"
+	name "Intro [0 Drone]"
+	uuid 27ba814c-a2b7-43b9-bcb1-664dccd915c0
+	invisible
+	non-blocking
+	shipyard
+	to offer
+		( "days since start" == 0 )
+	to accept
+		( "ships: Drone" == "total ships" )
+	destination "New Boston"
+	on offer
+		conversation
+			label 0
+			"You prepare to board your new ship and take it for a test flight, only to find it is an automated drone that lacks a crew compartment entirely! Unless you want to try strapping yourself on the outside of the hull, you'll need to sell off your drone and buy a proper spacefaring vessel."
+				decline
+"available mission" "Intro [0 Fighter]"
+	name "Intro [0 Fighter]"
+	uuid 7b62170e-d04f-44b7-ac56-ef792fea6e0c
+	invisible
+	non-blocking
+	shipyard
+	to offer
+		( "days since start" == 0 )
+	to accept
+		( "ships: Fighter" == "total ships" )
+	destination "New Boston"
+	on offer
+		conversation
+			label 0
+			"As you check over the specs of your brand new <flagship model> one last time, you realize it lacks the hyperdrive necessary for interstellar travel! Unless you're happy to spend the rest of your life flying past the same few planets, you'll need to sell the <flagship model> and buy a proper spacefaring vessel."
+				decline
+"available mission" "Intro [0 Jackal]"
+	name "Intro [0 Jackal]"
+	uuid 303e88bd-c10d-442e-90fa-aa30f28fa75a
+	invisible
+	non-blocking
+	shipyard
+	to offer
+		( "days since start" == 0 )
+	to accept
+		( "ship model: Mining Drone" >= 3 )
+		( "outfit: Mining Laser" >= 3 )
+		( "outfit: X1200 Ion Steering" >= 3 )
+		( "outfit: X1700 Ion Thruster" >= 3 )
+		( "outfit: Supercapacitor" >= 3 )
+		( "outfit: nGVF-AA Fuel Cell" >= 3 )
+		"start: syndicate"
+		( "Delve Intro [0]: offered" == 0 )
+	destination "New Boston"
+	on offer
+		conversation
+			label 0
+			"For reasons known only to yourself, you have spent your mortgage on three Mining Drones that are completely useless to you. As you bask in the economic genius of your decision, you hear a merchant haggling with a ship reseller."
+			`	"Look, you'd have to be looking real close to tell that she's a pre-loved ship. Plus, she isn't 'outdated,' she's an antique! Ship collectors will be throwing their wallets at you just to get a photo of the ship."`
+			"	The reseller is unamused by the merchant's arguments and takes his leave when it becomes clear neither side is willing to compromise. Exhausted, the merchant slumps onto a nearby bench."
+				goto 1
+			label 1
+			choice
+				"	(Approach the merchant.)"
+					goto 2
+				"	(Ignore the merchant so I can appreciate my Mining Drones more.)"
+					decline
+			label 2
+			`	You take a seat on the bench and ask, "What was that all about?"`
+			`	The merchant turns his head to face you. "That whole kerfuffle? Tried to cheat me out of a fair deal, he did." Seeing your confusion, he elaborates. "I'm a space miner by trade. A few days ago, I got caught in a nasty pirate ambush - lost all my Mining Drones in the blink of an eye. The pirates weren't doing so hot either, though. I got lucky and managed to disable and capture a Jackal, one of those old, Caravan-era interceptors. I thought I'd sell it off and replace my drones, but the shipyards here are running a racket; I can't even buy half a Mining Drone with the credits they're offering." He lets out a sigh.`
+				goto 3
+			label 3
+			choice
+				`	"Actually, I have some spare Mining Drones."`
+					goto 5
+				`	"Thanks for the story, but I have places to be."`
+					goto 4
+			label 4
+			`	"Well, thanks for listening." The merchant bids you farewell as you stand up and leave.`
+				decline
+			label 5
+			`	The merchant's head perks up. "Really? That's fantastic!" He quietly mutters some numbers to himself, then says, "How about two Mining Drones for the Jackal? You think that's a fair deal?"`
+				goto 6
+			label 6
+			choice
+				`	"Sounds good."`
+					goto 10
+				`	"What about just one drone?"`
+					goto 7
+				`	"I can't take that deal."`
+					goto 9
+			label 7
+			`	He shakes his head. "It's got to be two drones, or no drones."`
+				goto 8
+			label 8
+			choice
+				`	"Alright, you'll have your drones."`
+					goto 10
+				`	"No deal."`
+					goto 9
+			label 9
+			`	"Darn. Well, at least you've given me an idea; there's got to be a captain out there willing to hand me a couple of Mining Drones for my Jackal!" The merchant hops up from the bench and jauntily walks away.`
+				decline
+			label 10
+			action
+				give ship "Jackal (Empty)" Exemplar
+					count 1
+				take ship "Mining Drone" ""
+					count 2
+			label 11
+			`	You shake hands with the merchant. "Thanks for the deal, partner." He hands you the license to the Jackal and walks off towards the loading bays to claim his new Mining Drones.`
+				decline
+"available mission" "Spaceport Reminder Resetter"
+	name "Spaceport Reminder Resetter"
+	uuid cfdc6172-ba79-437b-b910-fff295fb3d28
+	invisible
+	non-blocking
+	repeat 0
+	to offer
+		( "chosen sides" == 0 )
+		( "Spaceport Reminder: offered" == 0 )
+	destination "New Boston"
+	on offer
+		fail
+		"spaceport reminder year" = year
+		"spaceport reminder month" = month
+"sort type" 0
+conditions
+	"Archon Personality Compatibility Patch: active"
+	"Archon Personality Compatibility Patch: offered"
+	"Boarding test: targets: active"
+	"Boarding test: targets: offered"
+	"Spaceport Reminder Setter: active"
+	"Spaceport Reminder Setter: offered"
+	"human space start"
+	"spaceport reminder month" 11
+	"spaceport reminder year" 3013
+	"species: human"
+	"start: boarding test"
+event "remembrance day"
+	date 19 2 3014
+event "war begins"
+	date 4 7 3014
+event "initial deployment 1"
+	date 24 7 3014
+event "initial deployment 2"
+	date 14 8 3014
+event "initial deployment 3"
+	date 29 8 3014
+event "initial deployment 4"
+	date 17 9 3014
+economy
+	system Food Clothing Metal Plastic Equipment Medical Industrial Electronics "Heavy Metals" "Luxury Goods"
+	"1 Axis" 0 0 0 0 0 0 0 0 0 0
+	"10 Pole" 0 0 0 0 0 0 0 0 0 0
+	"11 Autumn Above" 0 0 0 0 0 0 0 0 0 0
+	"11 Spring Below" 0 0 0 0 0 0 0 0 0 0
+	"12 Autumn Above" 0 0 0 0 0 0 0 0 0 0
+	"14 Pole" 0 0 0 0 0 0 0 0 0 0
+	"14 Summer Above" 0 0 0 0 0 0 0 0 0 0
+	"14 Winter Below" 0 0 0 0 0 0 0 0 0 0
+	"16 Autumn Rising" 0 0 0 0 0 0 0 0 0 0
+	"3 Axis" 0 0 0 0 0 0 0 0 0 0
+	"3 Pole" 0 0 0 0 0 0 0 0 0 0
+	"3 Spring Rising" 0 0 0 0 0 0 0 0 0 0
+	"4 Axis" 0 0 0 0 0 0 0 0 0 0
+	"4 Spring Rising" 0 0 0 0 0 0 0 0 0 0
+	"4 Summer Rising" 0 0 0 0 0 0 0 0 0 0
+	"4 Winter Rising" 0 0 0 0 0 0 0 0 0 0
+	"5 Axis" 0 0 0 0 0 0 0 0 0 0
+	"5 Spring Below" 0 0 0 0 0 0 0 0 0 0
+	"5 Summer Above" 0 0 0 0 0 0 0 0 0 0
+	"5 Winter Above" 0 0 0 0 0 0 0 0 0 0
+	"7 Autumn Rising" 0 0 0 0 0 0 0 0 0 0
+	"8 Winter Below" 0 0 0 0 0 0 0 0 0 0
+	"9 Spring Above" 0 0 0 0 0 0 0 0 0 0
+	Aaura-Kaska 0 0 0 0 0 0 0 0 0 0
+	Ablodab 0 0 0 0 0 0 0 0 0 0
+	Ablub 0 0 0 0 0 0 0 0 0 0
+	Acamar 0 0 0 0 0 0 0 0 0 0
+	Acapella 0 0 0 0 0 0 0 0 0 0
+	Achernar 0 0 0 0 0 0 0 0 0 0
+	Acnanjo 0 0 0 0 0 0 0 0 0 0
+	Acrux 0 0 0 0 0 0 0 0 0 0
+	Actannka 0 0 0 0 0 0 0 0 0 0
+	Adhara 0 0 0 0 0 0 0 0 0 0
+	"Ae Ce L-332" 0 0 0 0 0 0 0 0 0 0
+	"Ae Ce Q-761" 0 0 0 0 0 0 0 0 0 0
+	"Ae Il A-3" 0 0 0 0 0 0 0 0 0 0
+	"Ae Il B-11" 0 0 0 0 0 0 0 0 0 0
+	"Ae Il F-46" 0 0 0 0 0 0 0 0 0 0
+	"Ae Il G-66" 0 0 0 0 0 0 0 0 0 0
+	"Ae Il H-24" 0 0 0 0 0 0 0 0 0 0
+	"Ae Il I-99" 0 0 0 0 0 0 0 0 0 0
+	"Ae Il M-77" 0 0 0 0 0 0 0 0 0 0
+	"Ae Il O-96" 0 0 0 0 0 0 0 0 0 0
+	Aescolanus 0 0 0 0 0 0 0 0 0 0
+	Aierena 0 0 0 0 0 0 0 0 0 0
+	"Aik Kamgatake" 0 0 0 0 0 0 0 0 0 0
+	Aileron 0 0 0 0 0 0 0 0 0 0
+	Aki'il 0 0 0 0 0 0 0 0 0 0
+	Aksek 0 0 0 0 0 0 0 0 0 0
+	"Al Dhanab" 0 0 0 0 0 0 0 0 0 0
+	Albaldah 0 0 0 0 0 0 0 0 0 0
+	Albireo 0 0 0 0 0 0 0 0 0 0
+	Alcyone 0 0 0 0 0 0 0 0 0 0
+	Aldebaran 0 0 0 0 0 0 0 0 0 0
+	Alderamin 0 0 0 0 0 0 0 0 0 0
+	Aldhibain 0 0 0 0 0 0 0 0 0 0
+	Aleit 0 0 0 0 0 0 0 0 0 0
+	Algenib 0 0 0 0 0 0 0 0 0 0
+	Algieba 0 0 0 0 0 0 0 0 0 0
+	Algol 0 0 0 0 0 0 0 0 0 0
+	Algorel 0 0 0 0 0 0 0 0 0 0
+	Alheka 0 0 0 0 0 0 0 0 0 0
+	Alhena 0 0 0 0 0 0 0 0 0 0
+	Alioth 0 0 0 0 0 0 0 0 0 0
+	Alkaid 0 0 0 0 0 0 0 0 0 0
+	Almaaz 0 0 0 0 0 0 0 0 0 0
+	Almach 0 0 0 0 0 0 0 0 0 0
+	Alnair 0 0 0 0 0 0 0 0 0 0
+	Alnasl 0 0 0 0 0 0 0 0 0 0
+	Alnilam 0 0 0 0 0 0 0 0 0 0
+	Alnitak 0 0 0 0 0 0 0 0 0 0
+	Alniyat 0 0 0 0 0 0 0 0 0 0
+	"Alpha Arae" 0 0 0 0 0 0 0 0 0 0
+	"Alpha Centauri" 0 0 0 0 0 0 0 0 0 0
+	"Alpha Hydri" 0 0 0 0 0 0 0 0 0 0
+	Alphard 0 0 0 0 0 0 0 0 0 0
+	Alphecca 0 0 0 0 0 0 0 0 0 0
+	Alpheratz 0 0 0 0 0 0 0 0 0 0
+	Alpherg 0 0 0 0 0 0 0 0 0 0
+	Altair 0 0 0 0 0 0 0 0 0 0
+	Aludra 0 0 0 0 0 0 0 0 0 0
+	Anax 0 0 0 0 0 0 0 0 0 0
+	Anbrim 0 0 0 0 0 0 0 0 0 0
+	"Ancient Hope" 0 0 0 0 0 0 0 0 0 0
+	Ankaa 0 0 0 0 0 0 0 0 0 0
+	Answer 0 0 0 0 0 0 0 0 0 0
+	Antares 0 0 0 0 0 0 0 0 0 0
+	Antevorta 0 0 0 0 0 0 0 0 0 0
+	Anthem 0 0 0 0 0 0 0 0 0 0
+	Ap'arak 0 0 0 0 0 0 0 0 0 0
+	Apeiron 0 0 0 0 0 0 0 0 0 0
+	Ar-40 0 0 0 0 0 0 0 0 0 0
+	Arche 0 0 0 0 0 0 0 0 0 0
+	Arcturus 0 0 0 0 0 0 0 0 0 0
+	Arculus 0 0 0 0 0 0 0 0 0 0
+	Arneb 0 0 0 0 0 0 0 0 0 0
+	As-75 0 0 0 0 0 0 0 0 0 0
+	Ascella 0 0 0 0 0 0 0 0 0 0
+	Asikafarnut 0 0 0 0 0 0 0 0 0 0
+	Asio 0 0 0 0 0 0 0 0 0 0
+	Aspidiske 0 0 0 0 0 0 0 0 0 0
+	Athiri 0 0 0 0 0 0 0 0 0 0
+	Atik 0 0 0 0 0 0 0 0 0 0
+	Atria 0 0 0 0 0 0 0 0 0 0
+	Auhru 0 0 0 0 0 0 0 0 0 0
+	Avasaa-Novaa 0 0 0 0 0 0 0 0 0 0
+	Avior 0 0 0 0 0 0 0 0 0 0
+	"Avo Chigo" 0 0 0 0 0 0 0 0 0 0
+	Axiom 0 0 0 0 0 0 0 0 0 0
+	Aya'k'k 0 0 0 0 0 0 0 0 0 0
+	B-11 0 0 0 0 0 0 0 0 0 0
+	Ballad 0 0 0 0 0 0 0 0 0 0
+	Balnii 0 0 0 0 0 0 0 0 0 0
+	Be-9 0 0 0 0 0 0 0 0 0 0
+	Beginning 0 0 0 0 0 0 0 0 0 0
+	Belenos 0 0 0 0 0 0 0 0 0 0
+	Bellatrix 0 0 0 0 0 0 0 0 0 0
+	Belonging 0 0 0 0 0 0 0 0 0 0
+	Belug 0 0 0 0 0 0 0 0 0 0
+	Belugt 0 0 0 0 0 0 0 0 0 0
+	"Beta Lupi" 0 0 0 0 0 0 0 0 0 0
+	Betelgeuse 0 0 0 0 0 0 0 0 0 0
+	Billow 0 0 0 0 0 0 0 0 0 0
+	Bloptab 0 0 0 0 0 0 0 0 0 0
+	Blubipad 0 0 0 0 0 0 0 0 0 0
+	Blugtad 0 0 0 0 0 0 0 0 0 0
+	Boral 0 0 0 0 0 0 0 0 0 0
+	"Bore Fah" 0 0 0 0 0 0 0 0 0 0
+	"Bosuno Le" 0 0 0 0 0 0 0 0 0 0
+	"Bote Asu" 0 0 0 0 0 0 0 0 0 0
+	Br-80 0 0 0 0 0 0 0 0 0 0
+	"Bright Void" 0 0 0 0 0 0 0 0 0 0
+	"Broken Bowl" 0 0 0 0 0 0 0 0 0 0
+	"Bunri Lemeta" 0 0 0 0 0 0 0 0 0 0
+	C-12 0 0 0 0 0 0 0 0 0 0
+	Ca-40 0 0 0 0 0 0 0 0 0 0
+	Caeculus 0 0 0 0 0 0 0 0 0 0
+	Caesura 0 0 0 0 0 0 0 0 0 0
+	Canopus 0 0 0 0 0 0 0 0 0 0
+	Cantata 0 0 0 0 0 0 0 0 0 0
+	Capella 0 0 0 0 0 0 0 0 0 0
+	Caph 0 0 0 0 0 0 0 0 0 0
+	Cardax 0 0 0 0 0 0 0 0 0 0
+	Cardea 0 0 0 0 0 0 0 0 0 0
+	Castor 0 0 0 0 0 0 0 0 0 0
+	Cebalrai 0 0 0 0 0 0 0 0 0 0
+	Celeborim 0 0 0 0 0 0 0 0 0 0
+	Chanai 0 0 0 0 0 0 0 0 0 0
+	Chikatip 0 0 0 0 0 0 0 0 0 0
+	Chimitarp 0 0 0 0 0 0 0 0 0 0
+	Chirr'ay'akai 0 0 0 0 0 0 0 0 0 0
+	Chorale 0 0 0 0 0 0 0 0 0 0
+	Chornifath 0 0 0 0 0 0 0 0 0 0
+	Chy'chra 0 0 0 0 0 0 0 0 0 0
+	Chyyra-Osolaa 0 0 0 0 0 0 0 0 0 0
+	Cinxia 0 0 0 0 0 0 0 0 0 0
+	Citadelle 0 0 0 0 0 0 0 0 0 0
+	Cl-35 0 0 0 0 0 0 0 0 0 0
+	Clepsydra 0 0 0 0 0 0 0 0 0 0
+	Clip 0 0 0 0 0 0 0 0 0 0
+	Coluber 0 0 0 0 0 0 0 0 0 0
+	Companion 0 0 0 0 0 0 0 0 0 0
+	Concerto 0 0 0 0 0 0 0 0 0 0
+	Convector 0 0 0 0 0 0 0 0 0 0
+	"Cor Caroli" 0 0 0 0 0 0 0 0 0 0
+	Corporeal 0 0 0 0 0 0 0 0 0 0
+	Cotpoxi 0 0 0 0 0 0 0 0 0 0
+	Cshudlye 0 0 0 0 0 0 0 0 0 0
+	"Cura Dic" 0 0 0 0 0 0 0 0 0 0
+	Current 0 0 0 0 0 0 0 0 0 0
+	Currus 0 0 0 0 0 0 0 0 0 0
+	Cusp 0 0 0 0 0 0 0 0 0 0
+	"Da Ent" 0 0 0 0 0 0 0 0 0 0
+	"Da Lest" 0 0 0 0 0 0 0 0 0 0
+	Dabih 0 0 0 0 0 0 0 0 0 0
+	Danoa 0 0 0 0 0 0 0 0 0 0
+	"Dark Hills" 0 0 0 0 0 0 0 0 0 0
+	Debrugt 0 0 0 0 0 0 0 0 0 0
+	Decet 0 0 0 0 0 0 0 0 0 0
+	Delia 0 0 0 0 0 0 0 0 0 0
+	"Delta Capricorni" 0 0 0 0 0 0 0 0 0 0
+	"Delta Sagittarii" 0 0 0 0 0 0 0 0 0 0
+	"Delta Velorum" 0 0 0 0 0 0 0 0 0 0
+	Demilude 0 0 0 0 0 0 0 0 0 0
+	Deneb 0 0 0 0 0 0 0 0 0 0
+	Denebola 0 0 0 0 0 0 0 0 0 0
+	Diespiter 0 0 0 0 0 0 0 0 0 0
+	Diphda 0 0 0 0 0 0 0 0 0 0
+	Dixere 0 0 0 0 0 0 0 0 0 0
+	Dokdobaru 0 0 0 0 0 0 0 0 0 0
+	Dom'us 0 0 0 0 0 0 0 0 0 0
+	Dschubba 0 0 0 0 0 0 0 0 0 0
+	Dubhe 0 0 0 0 0 0 0 0 0 0
+	"Due Yoot" 0 0 0 0 0 0 0 0 0 0
+	Duet 0 0 0 0 0 0 0 0 0 0
+	Durax 0 0 0 0 0 0 0 0 0 0
+	E-4183 0 0 0 0 0 0 0 0 0 0
+	E-9182 0 0 0 0 0 0 0 0 0 0
+	Eber 0 0 0 0 0 0 0 0 0 0
+	Eblumab 0 0 0 0 0 0 0 0 0 0
+	Edusa 0 0 0 0 0 0 0 0 0 0
+	Eebu 0 0 0 0 0 0 0 0 0 0
+	Egeria 0 0 0 0 0 0 0 0 0 0
+	"Ehma Ti" 0 0 0 0 0 0 0 0 0 0
+	Ek'kek'ru 0 0 0 0 0 0 0 0 0 0
+	Ekuarik 0 0 0 0 0 0 0 0 0 0
+	"Elabi Choati" 0 0 0 0 0 0 0 0 0 0
+	Elifennka 0 0 0 0 0 0 0 0 0 0
+	Elnath 0 0 0 0 0 0 0 0 0 0
+	"Elo Chigo" 0 0 0 0 0 0 0 0 0 0
+	Eltanin 0 0 0 0 0 0 0 0 0 0
+	Empeles 0 0 0 0 0 0 0 0 0 0
+	Empyrean 0 0 0 0 0 0 0 0 0 0
+	Eneremprukt 0 0 0 0 0 0 0 0 0 0
+	"Eneva Katta" 0 0 0 0 0 0 0 0 0 0
+	Enif 0 0 0 0 0 0 0 0 0 0
+	Ensemble 0 0 0 0 0 0 0 0 0 0
+	Eogho 0 0 0 0 0 0 0 0 0 0
+	"Epsilon Leonis" 0 0 0 0 0 0 0 0 0 0
+	Equus 0 0 0 0 0 0 0 0 0 0
+	"Era Natta" 0 0 0 0 0 0 0 0 0 0
+	"Erabu Lemeta" 0 0 0 0 0 0 0 0 0 0
+	"Eragaru Le" 0 0 0 0 0 0 0 0 0 0
+	"Erba Yle" 0 0 0 0 0 0 0 0 0 0
+	Es'sprak'ai 0 0 0 0 0 0 0 0 0 0
+	Eshkoshtar 0 0 0 0 0 0 0 0 0 0
+	Esix 0 0 0 0 0 0 0 0 0 0
+	"Eta Carinae" 0 0 0 0 0 0 0 0 0 0
+	Eteron 0 0 0 0 0 0 0 0 0 0
+	Evanescence 0 0 0 0 0 0 0 0 0 0
+	Evrae 0 0 0 0 0 0 0 0 0 0
+	F-19 0 0 0 0 0 0 0 0 0 0
+	"Fah Root" 0 0 0 0 0 0 0 0 0 0
+	"Fah Soom" 0 0 0 0 0 0 0 0 0 0
+	Fala 0 0 0 0 0 0 0 0 0 0
+	"Fallen Leaf" 0 0 0 0 0 0 0 0 0 0
+	"Far Horizon" 0 0 0 0 0 0 0 0 0 0
+	Farbutero 0 0 0 0 0 0 0 0 0 0
+	Farinus 0 0 0 0 0 0 0 0 0 0
+	Faronektu 0 0 0 0 0 0 0 0 0 0
+	Fasitopfar 0 0 0 0 0 0 0 0 0 0
+	Fearis 0 0 0 0 0 0 0 0 0 0
+	"Fell Omen" 0 0 0 0 0 0 0 0 0 0
+	Feraticus 0 0 0 0 0 0 0 0 0 0
+	Fereti 0 0 0 0 0 0 0 0 0 0
+	Feroteri 0 0 0 0 0 0 0 0 0 0
+	Ferukistek 0 0 0 0 0 0 0 0 0 0
+	Fingol 0 0 0 0 0 0 0 0 0 0
+	Firmament 0 0 0 0 0 0 0 0 0 0
+	Flugbu 0 0 0 0 0 0 0 0 0 0
+	Flutter 0 0 0 0 0 0 0 0 0 0
+	Fomalhaut 0 0 0 0 0 0 0 0 0 0
+	Fornarep 0 0 0 0 0 0 0 0 0 0
+	"Four Pillars" 0 0 0 0 0 0 0 0 0 0
+	Frenzy 0 0 0 0 0 0 0 0 0 0
+	Fscher 0 0 0 0 0 0 0 0 0 0
+	Fumalsamakah 0 0 0 0 0 0 0 0 0 0
+	Furmeliki 0 0 0 0 0 0 0 0 0 0
+	G-3191 0 0 0 0 0 0 0 0 0 0
+	G-6183 0 0 0 0 0 0 0 0 0 0
+	G-719 0 0 0 0 0 0 0 0 0 0
+	G-819 0 0 0 0 0 0 0 0 0 0
+	Gacrux 0 0 0 0 0 0 0 0 0 0
+	Gale 0 0 0 0 0 0 0 0 0 0
+	"Gamma Cassiopeiae" 0 0 0 0 0 0 0 0 0 0
+	"Gamma Corvi" 0 0 0 0 0 0 0 0 0 0
+	Gaungu 0 0 0 0 0 0 0 0 0 0
+	Ge-73 0 0 0 0 0 0 0 0 0 0
+	"Genta Bo" 0 0 0 0 0 0 0 0 0 0
+	"Gento Ah" 0 0 0 0 0 0 0 0 0 0
+	Gerenus 0 0 0 0 0 0 0 0 0 0
+	Ghhil 0 0 0 0 0 0 0 0 0 0
+	Ghila 0 0 0 0 0 0 0 0 0 0
+	Gienah 0 0 0 0 0 0 0 0 0 0
+	Giribea 0 0 0 0 0 0 0 0 0 0
+	Girtab 0 0 0 0 0 0 0 0 0 0
+	Glide 0 0 0 0 0 0 0 0 0 0
+	Glubatub 0 0 0 0 0 0 0 0 0 0
+	Gomeisa 0 0 0 0 0 0 0 0 0 0
+	"Good Omen" 0 0 0 0 0 0 0 0 0 0
+	Gorvi 0 0 0 0 0 0 0 0 0 0
+	Gossamer 0 0 0 0 0 0 0 0 0 0
+	Graffias 0 0 0 0 0 0 0 0 0 0
+	Gualetri 0 0 0 0 0 0 0 0 0 0
+	Gupta 0 0 0 0 0 0 0 0 0 0
+	Gust 0 0 0 0 0 0 0 0 0 0
+	H-1 0 0 0 0 0 0 0 0 0 0
+	H-8188 0 0 0 0 0 0 0 0 0 0
+	H-9187 0 0 0 0 0 0 0 0 0 0
+	Hadar 0 0 0 0 0 0 0 0 0 0
+	Hamal 0 0 0 0 0 0 0 0 0 0
+	Han 0 0 0 0 0 0 0 0 0 0
+	Hassaleh 0 0 0 0 0 0 0 0 0 0
+	Hatysa 0 0 0 0 0 0 0 0 0 0
+	He-4 0 0 0 0 0 0 0 0 0 0
+	Headwind 0 0 0 0 0 0 0 0 0 0
+	"Heia Due" 0 0 0 0 0 0 0 0 0 0
+	Hesselpost 0 0 0 0 0 0 0 0 0 0
+	Heutesl 0 0 0 0 0 0 0 0 0 0
+	"Hevru Hai" 0 0 0 0 0 0 0 0 0 0
+	"Hi Yahr" 0 0 0 0 0 0 0 0 0 0
+	Hintar 0 0 0 0 0 0 0 0 0 0
+	Holeb 0 0 0 0 0 0 0 0 0 0
+	Homeward 0 0 0 0 0 0 0 0 0 0
+	Host 0 0 0 0 0 0 0 0 0 0
+	Hui'uc 0 0 0 0 0 0 0 0 0 0
+	Hunter 0 0 0 0 0 0 0 0 0 0
+	Huud 0 0 0 0 0 0 0 0 0 0
+	Ianua 0 0 0 0 0 0 0 0 0 0
+	Iigen 0 0 0 0 0 0 0 0 0 0
+	Iinjma 0 0 0 0 0 0 0 0 0 0
+	Iise 0 0 0 0 0 0 0 0 0 0
+	Ik'kara'ka 0 0 0 0 0 0 0 0 0 0
+	Il'le 0 0 0 0 0 0 0 0 0 0
+	Ildaria 0 0 0 0 0 0 0 0 0 0
+	Iliniza 0 0 0 0 0 0 0 0 0 0
+	Ilirco 0 0 0 0 0 0 0 0 0 0
+	"Imo Dep" 0 0 0 0 0 0 0 0 0 0
+	Insitor 0 0 0 0 0 0 0 0 0 0
+	Interlude 0 0 0 0 0 0 0 0 0 0
+	"Io Lowe" 0 0 0 0 0 0 0 0 0 0
+	"Io Mann" 0 0 0 0 0 0 0 0 0 0
+	Ipsing 0 0 0 0 0 0 0 0 0 0
+	"Is Ce B-139" 0 0 0 0 0 0 0 0 0 0
+	"Is Ce F-422" 0 0 0 0 0 0 0 0 0 0
+	"Is Ce G-460" 0 0 0 0 0 0 0 0 0 0
+	"Is Ce J-591" 0 0 0 0 0 0 0 0 0 0
+	"Is Il T-127" 0 0 0 0 0 0 0 0 0 0
+	"Is Il T-94" 0 0 0 0 0 0 0 0 0 0
+	"Is Il V-263" 0 0 0 0 0 0 0 0 0 0
+	"Is Il X-626" 0 0 0 0 0 0 0 0 0 0
+	"Is Il Z-59" 0 0 0 0 0 0 0 0 0 0
+	"Is Il Z-814" 0 0 0 0 0 0 0 0 0 0
+	Iyech'yek 0 0 0 0 0 0 0 0 0 0
+	Izar 0 0 0 0 0 0 0 0 0 0
+	"Jentu Centi" 0 0 0 0 0 0 0 0 0 0
+	"Jentu Le" 0 0 0 0 0 0 0 0 0 0
+	Jied 0 0 0 0 0 0 0 0 0 0
+	"Jyeg Pvu" 0 0 0 0 0 0 0 0 0 0
+	Jyelio 0 0 0 0 0 0 0 0 0 0
+	K-39 0 0 0 0 0 0 0 0 0 0
+	Ka'ch'chrai 0 0 0 0 0 0 0 0 0 0
+	Ka'pru 0 0 0 0 0 0 0 0 0 0
+	Kaliptari 0 0 0 0 0 0 0 0 0 0
+	Kanguwa 0 0 0 0 0 0 0 0 0 0
+	"Kappa Centauri" 0 0 0 0 0 0 0 0 0 0
+	Karhio 0 0 0 0 0 0 0 0 0 0
+	Kashikt 0 0 0 0 0 0 0 0 0 0
+	Kasi-Vasa-Novaa 0 0 0 0 0 0 0 0 0 0
+	Kasii-Cavaasa 0 0 0 0 0 0 0 0 0 0
+	Kasii-Sola 0 0 0 0 0 0 0 0 0 0
+	Kasikfar 0 0 0 0 0 0 0 0 0 0
+	"Kaus Australis" 0 0 0 0 0 0 0 0 0 0
+	"Kaus Borealis" 0 0 0 0 0 0 0 0 0 0
+	Kella-Uoasa 0 0 0 0 0 0 0 0 0 0
+	Khasola-Ryuit 0 0 0 0 0 0 0 0 0 0
+	Khosa-Kaska 0 0 0 0 0 0 0 0 0 0
+	"Ki War Ek" 0 0 0 0 0 0 0 0 0 0
+	"Kifrana Terberah" 0 0 0 0 0 0 0 0 0 0
+	Kiiraj-Luue 0 0 0 0 0 0 0 0 0 0
+	Kilema 0 0 0 0 0 0 0 0 0 0
+	Kiluit 0 0 0 0 0 0 0 0 0 0
+	Kiro'ku 0 0 0 0 0 0 0 0 0 0
+	Kiru'kichi 0 0 0 0 0 0 0 0 0 0
+	Kneirc 0 0 0 0 0 0 0 0 0 0
+	Kochab 0 0 0 0 0 0 0 0 0 0
+	"Kor Ak'Mari" 0 0 0 0 0 0 0 0 0 0
+	"Kor En'lakfar" 0 0 0 0 0 0 0 0 0 0
+	"Kor Fel'tar" 0 0 0 0 0 0 0 0 0 0
+	"Kor Men" 0 0 0 0 0 0 0 0 0 0
+	"Kor Nor'peli" 0 0 0 0 0 0 0 0 0 0
+	"Kor Tar'bei" 0 0 0 0 0 0 0 0 0 0
+	"Kor Zena'i" 0 0 0 0 0 0 0 0 0 0
+	Kornephoros 0 0 0 0 0 0 0 0 0 0
+	Korsmanath 0 0 0 0 0 0 0 0 0 0
+	Kr-84 0 0 0 0 0 0 0 0 0 0
+	Kraz 0 0 0 0 0 0 0 0 0 0
+	Kugel 0 0 0 0 0 0 0 0 0 0
+	Kursa 0 0 0 0 0 0 0 0 0 0
+	L-118 0 0 0 0 0 0 0 0 0 0
+	L-6181 0 0 0 0 0 0 0 0 0 0
+	"Last Word" 0 0 0 0 0 0 0 0 0 0
+	Lathia 0 0 0 0 0 0 0 0 0 0
+	Lesath 0 0 0 0 0 0 0 0 0 0
+	Levana 0 0 0 0 0 0 0 0 0 0
+	Li-7 0 0 0 0 0 0 0 0 0 0
+	Lift 0 0 0 0 0 0 0 0 0 0
+	Limen 0 0 0 0 0 0 0 0 0 0
+	Lire 0 0 0 0 0 0 0 0 0 0
+	Lloloi 0 0 0 0 0 0 0 0 0 0
+	Lolami 0 0 0 0 0 0 0 0 0 0
+	"Lom Tahr" 0 0 0 0 0 0 0 0 0 0
+	"Lone Cloud" 0 0 0 0 0 0 0 0 0 0
+	Lucina 0 0 0 0 0 0 0 0 0 0
+	Lumine 0 0 0 0 0 0 0 0 0 0
+	Lurata 0 0 0 0 0 0 0 0 0 0
+	Luue-Saqru 0 0 0 0 0 0 0 0 0 0
+	M-1188 0 0 0 0 0 0 0 0 0 0
+	MC-42 0 0 0 0 0 0 0 0 0 0
+	MS-219 0 0 0 0 0 0 0 0 0 0
+	Madrigal 0 0 0 0 0 0 0 0 0 0
+	Maithi 0 0 0 0 0 0 0 0 0 0
+	Makferuti 0 0 0 0 0 0 0 0 0 0
+	Maoni 0 0 0 0 0 0 0 0 0 0
+	Markab 0 0 0 0 0 0 0 0 0 0
+	Markeb 0 0 0 0 0 0 0 0 0 0
+	Maspa-Cavaasa 0 0 0 0 0 0 0 0 0 0
+	Maspa-Mavra 0 0 0 0 0 0 0 0 0 0
+	Maspa-Raaqa 0 0 0 0 0 0 0 0 0 0
+	Matar 0 0 0 0 0 0 0 0 0 0
+	Mavra-Ijsola 0 0 0 0 0 0 0 0 0 0
+	Mebla 0 0 0 0 0 0 0 0 0 0
+	Meblumem 0 0 0 0 0 0 0 0 0 0
+	Mebsuta 0 0 0 0 0 0 0 0 0 0
+	Meftarkata 0 0 0 0 0 0 0 0 0 0
+	"Mego Faro" 0 0 0 0 0 0 0 0 0 0
+	"Mego Inito" 0 0 0 0 0 0 0 0 0 0
+	"Mego Seo" 0 0 0 0 0 0 0 0 0 0
+	"Mei Yohn" 0 0 0 0 0 0 0 0 0 0
+	Mekislepti 0 0 0 0 0 0 0 0 0 0
+	Mellow 0 0 0 0 0 0 0 0 0 0
+	Men 0 0 0 0 0 0 0 0 0 0
+	Menkalinan 0 0 0 0 0 0 0 0 0 0
+	Menkar 0 0 0 0 0 0 0 0 0 0
+	Menkent 0 0 0 0 0 0 0 0 0 0
+	Merak 0 0 0 0 0 0 0 0 0 0
+	Mesuket 0 0 0 0 0 0 0 0 0 0
+	Mg-24 0 0 0 0 0 0 0 0 0 0
+	Miaplacidus 0 0 0 0 0 0 0 0 0 0
+	Miblulub 0 0 0 0 0 0 0 0 0 0
+	Mimosa 0 0 0 0 0 0 0 0 0 0
+	Minkar 0 0 0 0 0 0 0 0 0 0
+	Mintaka 0 0 0 0 0 0 0 0 0 0
+	Mirach 0 0 0 0 0 0 0 0 0 0
+	Mirfak 0 0 0 0 0 0 0 0 0 0
+	Mirzam 0 0 0 0 0 0 0 0 0 0
+	Misam 0 0 0 0 0 0 0 0 0 0
+	Mitera 0 0 0 0 0 0 0 0 0 0
+	Mizar 0 0 0 0 0 0 0 0 0 0
+	Mnashyu 0 0 0 0 0 0 0 0 0 0
+	Mohuwo 0 0 0 0 0 0 0 0 0 0
+	Moktar 0 0 0 0 0 0 0 0 0 0
+	Mora 0 0 0 0 0 0 0 0 0 0
+	Mosaa-Iyra 0 0 0 0 0 0 0 0 0 0
+	Mote 0 0 0 0 0 0 0 0 0 0
+	Msalbit 0 0 0 0 0 0 0 0 0 0
+	Muhlifain 0 0 0 0 0 0 0 0 0 0
+	Muphrid 0 0 0 0 0 0 0 0 0 0
+	Myiara-Nnesa 0 0 0 0 0 0 0 0 0 0
+	Myruet-Kvelq 0 0 0 0 0 0 0 0 0 0
+	N-14 0 0 0 0 0 0 0 0 0 0
+	Na-23 0 0 0 0 0 0 0 0 0 0
+	Naos 0 0 0 0 0 0 0 0 0 0
+	Naper 0 0 0 0 0 0 0 0 0 0
+	Ne-20 0 0 0 0 0 0 0 0 0 0
+	Nenia 0 0 0 0 0 0 0 0 0 0
+	Nihal 0 0 0 0 0 0 0 0 0 0
+	Nnatai 0 0 0 0 0 0 0 0 0 0
+	Nnaug 0 0 0 0 0 0 0 0 0 0
+	Nocte 0 0 0 0 0 0 0 0 0 0
+	Nona 0 0 0 0 0 0 0 0 0 0
+	Nonet 0 0 0 0 0 0 0 0 0 0
+	Nssryos 0 0 0 0 0 0 0 0 0 0
+	Nunki 0 0 0 0 0 0 0 0 0 0
+	O-16 0 0 0 0 0 0 0 0 0 0
+	O-3184 0 0 0 0 0 0 0 0 0 0
+	Oblate 0 0 0 0 0 0 0 0 0 0
+	Octet 0 0 0 0 0 0 0 0 0 0
+	Oihaug 0 0 0 0 0 0 0 0 0 0
+	Ojstaan-Sola 0 0 0 0 0 0 0 0 0 0
+	Ookmya 0 0 0 0 0 0 0 0 0 0
+	Oosuoro 0 0 0 0 0 0 0 0 0 0
+	Opera 0 0 0 0 0 0 0 0 0 0
+	Orbona 0 0 0 0 0 0 0 0 0 0
+	Orvala 0 0 0 0 0 0 0 0 0 0
+	Osolaa-Uuoru 0 0 0 0 0 0 0 0 0 0
+	Ossipago 0 0 0 0 0 0 0 0 0 0
+	Oublaa-Khora 0 0 0 0 0 0 0 0 0 0
+	"Over the Rainbow" 0 0 0 0 0 0 0 0 0 0
+	P-31 0 0 0 0 0 0 0 0 0 0
+	Paeli 0 0 0 0 0 0 0 0 0 0
+	Pantica 0 0 0 0 0 0 0 0 0 0
+	Parca 0 0 0 0 0 0 0 0 0 0
+	"Paru Paru" 0 0 0 0 0 0 0 0 0 0
+	Patir 0 0 0 0 0 0 0 0 0 0
+	Pbelnep 0 0 0 0 0 0 0 0 0 0
+	Peacock 0 0 0 0 0 0 0 0 0 0
+	Peak 0 0 0 0 0 0 0 0 0 0
+	Pearl 0 0 0 0 0 0 0 0 0 0
+	"Pedita Pri" 0 0 0 0 0 0 0 0 0 0
+	"Pedita Sec" 0 0 0 0 0 0 0 0 0 0
+	Pelaa-Muora 0 0 0 0 0 0 0 0 0 0
+	Pelubta 0 0 0 0 0 0 0 0 0 0
+	Peragenor 0 0 0 0 0 0 0 0 0 0
+	Peresedersi 0 0 0 0 0 0 0 0 0 0
+	Perfica 0 0 0 0 0 0 0 0 0 0
+	Persian 0 0 0 0 0 0 0 0 0 0
+	Persitar 0 0 0 0 0 0 0 0 0 0
+	Phact 0 0 0 0 0 0 0 0 0 0
+	Phecda 0 0 0 0 0 0 0 0 0 0
+	Pherkad 0 0 0 0 0 0 0 0 0 0
+	Phurad 0 0 0 0 0 0 0 0 0 0
+	Piadenli 0 0 0 0 0 0 0 0 0 0
+	Pik'ro'iyak 0 0 0 0 0 0 0 0 0 0
+	Pinnacle 0 0 0 0 0 0 0 0 0 0
+	Plort 0 0 0 0 0 0 0 0 0 0
+	Polaris 0 0 0 0 0 0 0 0 0 0
+	Polerius 0 0 0 0 0 0 0 0 0 0
+	Pollux 0 0 0 0 0 0 0 0 0 0
+	Porrima 0 0 0 0 0 0 0 0 0 0
+	"Porta Terra" 0 0 0 0 0 0 0 0 0 0
+	Postlude 0 0 0 0 0 0 0 0 0 0
+	Postverta 0 0 0 0 0 0 0 0 0 0
+	Prakacha'a 0 0 0 0 0 0 0 0 0 0
+	Prelude 0 0 0 0 0 0 0 0 0 0
+	Procyon 0 0 0 0 0 0 0 0 0 0
+	Prosa 0 0 0 0 0 0 0 0 0 0
+	Ptetubo 0 0 0 0 0 0 0 0 0 0
+	Ptobeh 0 0 0 0 0 0 0 0 0 0
+	"Pug Iyik" 0 0 0 0 0 0 0 0 0 0
+	Pukako 0 0 0 0 0 0 0 0 0 0
+	Quartet 0 0 0 0 0 0 0 0 0 0
+	Quaru 0 0 0 0 0 0 0 0 0 0
+	Queri 0 0 0 0 0 0 0 0 0 0
+	Quintessence 0 0 0 0 0 0 0 0 0 0
+	Quintet 0 0 0 0 0 0 0 0 0 0
+	Raaqa-Ryuit 0 0 0 0 0 0 0 0 0 0
+	Rajak 0 0 0 0 0 0 0 0 0 0
+	Rasalhague 0 0 0 0 0 0 0 0 0 0
+	Rastaban 0 0 0 0 0 0 0 0 0 0
+	"Rati Cal" 0 0 0 0 0 0 0 0 0 0
+	"Ravu Kon" 0 0 0 0 0 0 0 0 0 0
+	Regor 0 0 0 0 0 0 0 0 0 0
+	Regulus 0 0 0 0 0 0 0 0 0 0
+	Relifer 0 0 0 0 0 0 0 0 0 0
+	Remembrance 0 0 0 0 0 0 0 0 0 0
+	Rhapsody 0 0 0 0 0 0 0 0 0 0
+	Rigel 0 0 0 0 0 0 0 0 0 0
+	Ritilas 0 0 0 0 0 0 0 0 0 0
+	Rivulet 0 0 0 0 0 0 0 0 0 0
+	Rota 0 0 0 0 0 0 0 0 0 0
+	Rouseu 0 0 0 0 0 0 0 0 0 0
+	Ruchbah 0 0 0 0 0 0 0 0 0 0
+	Rutilicus 0 0 0 0 0 0 0 0 0 0
+	S-32 0 0 0 0 0 0 0 0 0 0
+	Sabik 0 0 0 0 0 0 0 0 0 0
+	Sabriset 0 0 0 0 0 0 0 0 0 0
+	Sadalmelik 0 0 0 0 0 0 0 0 0 0
+	Sadalsuud 0 0 0 0 0 0 0 0 0 0
+	Sadr 0 0 0 0 0 0 0 0 0 0
+	"Sagittarius A*" 0 0 0 0 0 0 0 0 0 0
+	Sail 0 0 0 0 0 0 0 0 0 0
+	Saiph 0 0 0 0 0 0 0 0 0 0
+	Salipastart 0 0 0 0 0 0 0 0 0 0
+	Saquergen 0 0 0 0 0 0 0 0 0 0
+	Sargas 0 0 0 0 0 0 0 0 0 0
+	Sarifa 0 0 0 0 0 0 0 0 0 0
+	Sarin 0 0 0 0 0 0 0 0 0 0
+	Sayaiban 0 0 0 0 0 0 0 0 0 0
+	Scheat 0 0 0 0 0 0 0 0 0 0
+	Schedar 0 0 0 0 0 0 0 0 0 0
+	Scija 0 0 0 0 0 0 0 0 0 0
+	Sedes 0 0 0 0 0 0 0 0 0 0
+	Segesta 0 0 0 0 0 0 0 0 0 0
+	Seginus 0 0 0 0 0 0 0 0 0 0
+	Seketra 0 0 0 0 0 0 0 0 0 0
+	Sepetrosk 0 0 0 0 0 0 0 0 0 0
+	Sepriaptu 0 0 0 0 0 0 0 0 0 0
+	Septet 0 0 0 0 0 0 0 0 0 0
+	"Sera Natta" 0 0 0 0 0 0 0 0 0 0
+	Serenade 0 0 0 0 0 0 0 0 0 0
+	Sevrelect 0 0 0 0 0 0 0 0 0 0
+	Sextet 0 0 0 0 0 0 0 0 0 0
+	Shaula 0 0 0 0 0 0 0 0 0 0
+	Sheratan 0 0 0 0 0 0 0 0 0 0
+	"Shini Bori" 0 0 0 0 0 0 0 0 0 0
+	Si'yak'ku 0 0 0 0 0 0 0 0 0 0
+	Si-28 0 0 0 0 0 0 0 0 0 0
+	Sich'ka'ara 0 0 0 0 0 0 0 0 0 0
+	Silikatakfar 0 0 0 0 0 0 0 0 0 0
+	"Silver Bell" 0 0 0 0 0 0 0 0 0 0
+	"Silver String" 0 0 0 0 0 0 0 0 0 0
+	Similisti 0 0 0 0 0 0 0 0 0 0
+	Sirius 0 0 0 0 0 0 0 0 0 0
+	Skeruto 0 0 0 0 0 0 0 0 0 0
+	Sko'karak 0 0 0 0 0 0 0 0 0 0
+	Soar 0 0 0 0 0 0 0 0 0 0
+	Sobarati 0 0 0 0 0 0 0 0 0 0
+	Sol 0 0 0 0 0 0 0 0 0 0
+	"Sol Arach" 0 0 0 0 0 0 0 0 0 0
+	"Sol Kimek" 0 0 0 0 0 0 0 0 0 0
+	"Sol Saryd" 0 0 0 0 0 0 0 0 0 0
+	Solifar 0 0 0 0 0 0 0 0 0 0
+	Sonata 0 0 0 0 0 0 0 0 0 0
+	Sospi 0 0 0 0 0 0 0 0 0 0
+	Span 0 0 0 0 0 0 0 0 0 0
+	Speloog 0 0 0 0 0 0 0 0 0 0
+	Spica 0 0 0 0 0 0 0 0 0 0
+	Statina 0 0 0 0 0 0 0 0 0 0
+	"Steep Roof" 0 0 0 0 0 0 0 0 0 0
+	Stercutus 0 0 0 0 0 0 0 0 0 0
+	Stiidej-Nnesa 0 0 0 0 0 0 0 0 0 0
+	Stream 0 0 0 0 0 0 0 0 0 0
+	Suhail 0 0 0 0 0 0 0 0 0 0
+	Sumar 0 0 0 0 0 0 0 0 0 0
+	Sumprast 0 0 0 0 0 0 0 0 0 0
+	Supra 0 0 0 0 0 0 0 0 0 0
+	Symphony 0 0 0 0 0 0 0 0 0 0
+	Tailwind 0 0 0 0 0 0 0 0 0 0
+	Tais 0 0 0 0 0 0 0 0 0 0
+	Talita 0 0 0 0 0 0 0 0 0 0
+	"Tania Australis" 0 0 0 0 0 0 0 0 0 0
+	Tap 0 0 0 0 0 0 0 0 0 0
+	Tarazed 0 0 0 0 0 0 0 0 0 0
+	Tebuteb 0 0 0 0 0 0 0 0 0 0
+	Tectum 0 0 0 0 0 0 0 0 0 0
+	Tejat 0 0 0 0 0 0 0 0 0 0
+	Terminus 0 0 0 0 0 0 0 0 0 0
+	"Terra Incognita" 0 0 0 0 0 0 0 0 0 0
+	Thepa 0 0 0 0 0 0 0 0 0 0
+	Thread 0 0 0 0 0 0 0 0 0 0
+	"Thshybo Le" 0 0 0 0 0 0 0 0 0 0
+	Thuban 0 0 0 0 0 0 0 0 0 0
+	Tide 0 0 0 0 0 0 0 0 0 0
+	Torbab 0 0 0 0 0 0 0 0 0 0
+	Torrent 0 0 0 0 0 0 0 0 0 0
+	Tortor 0 0 0 0 0 0 0 0 0 0
+	Trio 0 0 0 0 0 0 0 0 0 0
+	Tscera 0 0 0 0 0 0 0 0 0 0
+	Tumble 0 0 0 0 0 0 0 0 0 0
+	Turais 0 0 0 0 0 0 0 0 0 0
+	Tuur-Kella 0 0 0 0 0 0 0 0 0 0
+	Twirl 0 0 0 0 0 0 0 0 0 0
+	U-5188 0 0 0 0 0 0 0 0 0 0
+	Uelawan 0 0 0 0 0 0 0 0 0 0
+	Uhebe 0 0 0 0 0 0 0 0 0 0
+	"Ula Mon" 0 0 0 0 0 0 0 0 0 0
+	"Ultima Thule" 0 0 0 0 0 0 0 0 0 0
+	Umbral 0 0 0 0 0 0 0 0 0 0
+	Unagi 0 0 0 0 0 0 0 0 0 0
+	Unukalhai 0 0 0 0 0 0 0 0 0 0
+	"Urba Pest" 0 0 0 0 0 0 0 0 0 0
+	Uttna 0 0 0 0 0 0 0 0 0 0
+	Uuoru-Kella 0 0 0 0 0 0 0 0 0 0
+	Uuoru-Sossa 0 0 0 0 0 0 0 0 0 0
+	"Uwa Fahn" 0 0 0 0 0 0 0 0 0 0
+	"Uwo Seija" 0 0 0 0 0 0 0 0 0 0
+	V-2189 0 0 0 0 0 0 0 0 0 0
+	Vade-Staja 0 0 0 0 0 0 0 0 0 0
+	Vaiov 0 0 0 0 0 0 0 0 0 0
+	Valkraa-Uuoru 0 0 0 0 0 0 0 0 0 0
+	Vanguwo 0 0 0 0 0 0 0 0 0 0
+	Vasa-Oorua 0 0 0 0 0 0 0 0 0 0
+	Vaticanus 0 0 0 0 0 0 0 0 0 0
+	Vega 0 0 0 0 0 0 0 0 0 0
+	Vesvii 0 0 0 0 0 0 0 0 0 0
+	Vilacira 0 0 0 0 0 0 0 0 0 0
+	Vindemiatrix 0 0 0 0 0 0 0 0 0 0
+	Vivace 0 0 0 0 0 0 0 0 0 0
+	Volax 0 0 0 0 0 0 0 0 0 0
+	Vorpal 0 0 0 0 0 0 0 0 0 0
+	Vorsuke 0 0 0 0 0 0 0 0 0 0
+	Vulcuja 0 0 0 0 0 0 0 0 0 0
+	W-3197 0 0 0 0 0 0 0 0 0 0
+	"Wah Ki" 0 0 0 0 0 0 0 0 0 0
+	"Wah Oh" 0 0 0 0 0 0 0 0 0 0
+	"Wah Yoot" 0 0 0 0 0 0 0 0 0 0
+	Wake 0 0 0 0 0 0 0 0 0 0
+	Wave 0 0 0 0 0 0 0 0 0 0
+	Waypoint 0 0 0 0 0 0 0 0 0 0
+	Wazn 0 0 0 0 0 0 0 0 0 0
+	Wei 0 0 0 0 0 0 0 0 0 0
+	Wezen 0 0 0 0 0 0 0 0 0 0
+	Whirlwind 0 0 0 0 0 0 0 0 0 0
+	"World's End" 0 0 0 0 0 0 0 0 0 0
+	Wreoul 0 0 0 0 0 0 0 0 0 0
+	"Xutluno Fali" 0 0 0 0 0 0 0 0 0 0
+	"Xutluno Rees" 0 0 0 0 0 0 0 0 0 0
+	"Ya Hai" 0 0 0 0 0 0 0 0 0 0
+	"Yed Prior" 0 0 0 0 0 0 0 0 0 0
+	Yerser 0 0 0 0 0 0 0 0 0 0
+	Yli 0 0 0 0 0 0 0 0 0 0
+	Yllke 0 0 0 0 0 0 0 0 0 0
+	Yranjiu 0 0 0 0 0 0 0 0 0 0
+	Zaurak 0 0 0 0 0 0 0 0 0 0
+	Zeinar 0 0 0 0 0 0 0 0 0 0
+	"Zeta Aquilae" 0 0 0 0 0 0 0 0 0 0
+	"Zeta Centauri" 0 0 0 0 0 0 0 0 0 0
+	Zolpulti 0 0 0 0 0 0 0 0 0 0
+	Zosma 0 0 0 0 0 0 0 0 0 0
+	"Zuba Zub" 0 0 0 0 0 0 0 0 0 0
+	Zubenelgenubi 0 0 0 0 0 0 0 0 0 0
+	Zubenelhakrabi 0 0 0 0 0 0 0 0 0 0
+	Zubeneschamali 0 0 0 0 0 0 0 0 0 0
+
+# What you know:
+visited Rutilicus
+"visited planet" "New Boston"
+logbook
+
+# How you began:
+start "boarding test"
+	system Rutilicus
+	planet "New Boston"
+	date 16 11 3013
+	account
+		credits 50000000
+		score 800
+		history
+
+# Installed plugins:
+plugins
+	"Boarding test"

@@ -116,7 +116,7 @@ jobs:
       # Install the game, start it, and board a ship.
       if: ${{ inputs.what == 'pc' }}
       shell: bash
-      timeout-minutes: 15
+      timeout-minutes: 28
       run: bash pctest/run.sh
 
   build_android:

@@ -1,0 +1,142 @@
+# Volume settings
+"afterburner volume" 4
+"alert volume" 4
+"anti-missile volume" 4
+"engine volume" 4
+"environment volume" 4
+"explosion volume" 4
+"jump volume" 4
+"music volume" 4
+"scan volume" 4
+"ui volume" 4
+volume 0.5
+"weapon volume" 4
+
+# Unique settings
+zoom 100
+"scroll speed" 60
+"Tooltip activation time" 60
+"view zoom" 1
+"Show all status overlays" 0
+"Show flagship overlay" 1
+"Show escort overlays" 1
+"Show enemy overlays" 1
+"Show neutral overlays" 0
+"previous saves" 3
+
+# Toggle settings
+"Aim turrets with mouse" 0
+"Always underline shortcuts" 0
+"Ammo refill" 1
+"Animate main menu background" 0
+"Automatic aiming" 1
+"Automatic chase" 0
+"Automatic firing" 1
+"Automatically unpark flagship" 0
+"Block screen saver" 0
+"Clickable radar display" 0
+"Cloaked ship outlines" 1
+"Confirm selling minables" 1
+"Confirm selling outfits" 1
+"Control ship with mouse" 0
+"Damaged fighters retreat" 1
+"Deadline blink by distance" 1
+"Draw background haze" 0
+"Draw starfield" 0
+"Escort ammo usage" 1
+"Extended jump effects" 0
+"Extra fleet status messages" 1
+"Fighters transfer cargo" 0
+"Fixed starfield zoom" 0
+"Flotsam collection" 1
+"Hide unexplored map regions" 1
+"Highlight ships" 0
+"Interrupt fast-forward" 0
+"Landing zoom" 0
+"Onscreen Joystick" 1
+"Parallax background" 2
+"Parenthesize trade profits" 0
+"Prioritize flagship use" 1
+"Reduce large graphics" 0
+"Regenerating ammo usage" 0
+"Rehire extra crew when lost" 0
+"Render motion blur" 0
+"Repair fighters in" 1
+"Rotate flagship in HUD" 0
+"Save message log" 0
+"Sell outfits without outfitter" 1
+"Ship outlines in HUD" 1
+"Ship outlines in shops" 1
+"Show CPU / GPU load" 0
+"Show asteroid scanner overlay" 1
+"Show buttons on map" 1
+"Show escort systems on map" 1
+"Show hyperspace flash" 0
+"Show mini-map" 1
+"Show missile overlays" 0
+"Show planet labels" 1
+"Show stored outfits on map" 1
+"Sync FF to CapsLock" 0
+"Target asteroid based on" 0
+"Text alignment" 3
+"Texture filtering" 1
+"Tribute confirmation" 1
+"Turret overlays" 2
+"Turrets focus fire" 1
+"alert indicator" 3
+"boarding target" 0
+"camera acceleration" 0
+"control flagship with orders" 0
+"date format" 0
+"font size" 0
+fullscreen 0
+maximized 0
+"notification settings" 1
+vsync 1
+
+# Help dialogs
+"help: bank" 1
+"help: bank advanced" 1
+"help: basics 1" 1
+"help: basics 2" 1
+"help: basics 3" 1
+"help: cargo management" 1
+"help: control ship with mouse" 1
+"help: dead" 1
+"help: disabled" 1
+"help: fighters transfer cargo" 1
+"help: fleet asteroid mining" 1
+"help: fleet asteroid mining shortcuts" 1
+"help: fleet harvest tutorial" 1
+"help: friendly disabled" 1
+"help: hiring" 1
+"help: jobs" 1
+"help: lost 1" 1
+"help: lost 2" 1
+"help: lost 3" 1
+"help: lost 4" 1
+"help: lost 5" 1
+"help: lost 6" 1
+"help: lost 7" 1
+"help: map" 1
+"help: map advanced" 1
+"help: map advanced danger" 1
+"help: map advanced ports" 1
+"help: map advanced shops" 1
+"help: map advanced stars" 1
+"help: multiple ship controls" 1
+"help: multiple ships" 1
+"help: navigation" 1
+"help: outfitter" 1
+"help: outfitter with multiple ships" 1
+"help: player info" 1
+"help: ship info" 1
+"help: shipyard" 1
+"help: shop with multiple ships" 1
+"help: stranded" 1
+"help: trading" 1
+"help: try out fighters transfer cargo" 1
+"help: uninstalling and storage" 1
+
+# Unrecognized settings
+"block screen saver" 0

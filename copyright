@@ -18,6 +18,12 @@ Comment: The models, textures and sounds are taken from or based on those of
  The landscape pictures on the walls are by @harro.eu, and licensed under
  CC-BY-SA-4.0.
 
+Files: android/app/src/main/assets/battle/out/el_*.bin
+Copyright: John Ralph P. Bone
+License: boarding-voices
+Comment: Voices of the boarding battles, made by John Ralph P. Bone with ElevenLabs on a paid plan.
+ The drill sergeant (el_sg.bin) was made with Chatterbox by Resemble AI (MIT).
+
 Files: android/app/src/main/assets/battle/three.min.js
 Copyright: 2010-2023 Three.js authors
 License: Expat
@@ -2816,6 +2822,11 @@ Files:
  images/outfit/tiny?korath?engine*
  images/outfit/korath?bow?drive*
 Copyright: Ejo Thims <https://github.com/EjoThims>
+License: boarding-voices
+ These recordings are part of this game and may be shared together with it.
+ They are not under the GPL or a Creative Commons license. The terms of
+ ElevenLabs (https://elevenlabs.io/terms-of-use) apply to them.
+
 License: CC-BY-SA-4.0
 
 Files:

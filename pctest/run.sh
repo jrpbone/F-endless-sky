@@ -16,4 +16,4 @@ S tap Attempt wait 25 look 6_ship tap Board wait 25 look 6_ship key k wait 2 loo
 S tap space wait 4 look 9_ask tap yes wait 5 look 10_after; { ls "$C"; tail -5 "$C/errors.txt"; tasklist | grep -i "endless"; tasklist | grep -ic msedgewebview2; } | N; taskkill //F //IM "Endless Sky.exe" > /dev/null; true
 
 } 2>&1 | tee report.txt
-tr '\r\n' '  ' < report.txt | tr -s ' ' | fold -w 3800 | head -9 | while read -r l; do echo "::notice::$l"; done
+tr '\r\n' '  ' < report.txt | tr -s ' ' | fold -w 3800 | head -9 | while read -r l || [ -n "$l" ]; do echo "::notice::$l"; done

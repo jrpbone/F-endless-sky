@@ -25,6 +25,10 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 
 #ifdef __ANDROID__
 #include "AndroidBattle.h"
+#define ES_BATTLES AndroidBattle()
+#elif defined(_WIN64)
+#include "windows/WinBattle.h"
+#define ES_BATTLES WinBattle()
 #endif
 
 #include <algorithm>
@@ -161,8 +165,8 @@ bool BoardingBattle::IsAvailable(const Ship &victim)
 	// There must be somebody to fight.
 	if(!victim.Crew() || victim.IsYours() || GameData::GetGamerules().QuickBoarding())
 		return false;
-#ifdef __ANDROID__
-	return AndroidBattle().HasShip(victim.TrueModelName());
+#ifdef ES_BATTLES
+	return ES_BATTLES.HasShip(victim.TrueModelName());
 #else
 	return false;
 #endif
@@ -223,8 +227,8 @@ void BoardingBattle::Start(const Ship &you, const Ship &victim, const Setup &set
 			<< ',' << Quote(item.category) << ',' << (item.isEssential ? 1 : 0) << ',' << (item.inCargo ? 1 : 0) << ']';
 	}
 	out << "]}";
-#ifdef __ANDROID__
-	AndroidBattle().Start(out.str());
+#ifdef ES_BATTLES
+	ES_BATTLES.Start(out.str());
 #endif
 }
 
@@ -266,8 +270,8 @@ BoardingBattle::Split BoardingBattle::ShareCrew(const Ship &you, const Ship &vic
 
 string BoardingBattle::Poll()
 {
-#ifdef __ANDROID__
-	return AndroidBattle().Poll();
+#ifdef ES_BATTLES
+	return ES_BATTLES.Poll();
 #else
 	return {};
 #endif
@@ -277,8 +281,8 @@ string BoardingBattle::Poll()
 
 void BoardingBattle::Cancel()
 {
-#ifdef __ANDROID__
-	AndroidBattle().Cancel();
+#ifdef ES_BATTLES
+	ES_BATTLES.Cancel();
 #endif
 }
 
@@ -287,13 +291,13 @@ void BoardingBattle::Cancel()
 const string &BoardingBattle::Song(bool isLoud)
 {
 	static string names[2];
-#ifdef __ANDROID__
+#ifdef ES_BATTLES
 	// This is drawn in every frame, but it seldom changes.
 	static int wait[2] = {};
 	if(--wait[isLoud] < 0)
 	{
 		wait[isLoud] = 20;
-		names[isLoud] = AndroidBattle().Song(isLoud);
+		names[isLoud] = ES_BATTLES.Song(isLoud);
 	}
 #endif
 	return names[isLoud];
@@ -303,8 +307,8 @@ const string &BoardingBattle::Song(bool isLoud)
 
 void BoardingBattle::ChooseSong(bool isLoud)
 {
-#ifdef __ANDROID__
-	AndroidBattle().SetSong(isLoud, false);
+#ifdef ES_BATTLES
+	ES_BATTLES.SetSong(isLoud, false);
 #endif
 }
 
@@ -312,7 +316,7 @@ void BoardingBattle::ChooseSong(bool isLoud)
 
 void BoardingBattle::RemoveSong(bool isLoud)
 {
-#ifdef __ANDROID__
-	AndroidBattle().SetSong(isLoud, true);
+#ifdef ES_BATTLES
+	ES_BATTLES.SetSong(isLoud, true);
 #endif
 }

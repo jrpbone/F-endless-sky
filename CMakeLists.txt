@@ -212,6 +212,20 @@ target_link_libraries(ExternalLibraries INTERFACE ${SDL_LIBRARIES} PNG::PNG JPEG
 # Link the needed OS-specific dependencies, if any.
 if(WIN32)
 	target_link_libraries(ExternalLibraries INTERFACE rpcrt4 winmm ntdll psapi)
+	# The battles inside ships are shown by WebView2, which is a part of Windows 10 and 11.
+	if(CMAKE_SIZEOF_VOID_P EQUAL 8)
+		target_link_libraries(ExternalLibraries INTERFACE comdlg32 ole32 uuid gdi32 shell32)
+		set(WEBVIEW2_DIR "${CMAKE_BINARY_DIR}/webview2" CACHE PATH "The WebView2 kit.")
+		if(NOT EXISTS "${WEBVIEW2_DIR}/build/native/include/WebView2.h")
+			set(WEBVIEW2_VERSION 1.0.664.37)
+			message(STATUS "Downloading the WebView2 kit")
+			file(DOWNLOAD "https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/${WEBVIEW2_VERSION}"
+				"${CMAKE_BINARY_DIR}/webview2.zip" TLS_VERIFY ON)
+			file(ARCHIVE_EXTRACT INPUT "${CMAKE_BINARY_DIR}/webview2.zip" DESTINATION "${WEBVIEW2_DIR}")
+		endif()
+		target_include_directories(ExternalLibraries SYSTEM INTERFACE "${WEBVIEW2_DIR}/build/native/include")
+		set(WEBVIEW2_LOADER "${WEBVIEW2_DIR}/build/native/x64/WebView2Loader.dll")
+	endif()
 elseif(ES_LINK_LIBATOMIC)
 	target_link_libraries(ExternalLibraries INTERFACE pthread atomic)
 else()
@@ -331,6 +345,16 @@ endif()
 # Link with the library dependencies.
 target_link_libraries(EndlessSky PRIVATE ExternalLibraries EndlessSkyLib $<TARGET_NAME_IF_EXISTS:SDL2::SDL2main>)
 
+# The small file that finds WebView2 on the computer belongs next to the game.
+if(WEBVIEW2_LOADER)
+	add_custom_command(TARGET EndlessSky POST_BUILD
+		COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${WEBVIEW2_LOADER}" "$<TARGET_FILE_DIR:EndlessSky>"
+		COMMAND_EXPAND_LISTS VERBATIM)
+	install(FILES "${WEBVIEW2_LOADER}" DESTINATION .)
+	install(FILES "${WEBVIEW2_DIR}/LICENSE.txt" DESTINATION . RENAME "WebView2 license.txt")
+	install(DIRECTORY android/app/src/main/assets/battle DESTINATION .)
+endif()
+
 # Copy the MinGW runtime DLLs if necessary.
 if(MINGW AND WIN32)
 	foreach(FILE_PATH ${MINGW_RUNTIME})
@@ -358,15 +382,24 @@ elseif(WIN32)
 	install(DIRECTORY shaders DESTINATION .)
 	install(DIRECTORY sounds DESTINATION .)
 	install(FILES credits.txt DESTINATION .)
-	install(FILES "controls/Classic (Arrow Keys).txt" DESTINATION .)
-	install(FILES "controls/Modern (WASD).txt" DESTINATION .)
+	install(DIRECTORY controls DESTINATION .)
 	install(FILES copyright DESTINATION .)
 	install(FILES changelog DESTINATION .)
 	install(FILES license.txt DESTINATION .)
 
 	# NSIS installer configuration.
-	set(CPACK_PACKAGE_VENDOR "Endless Sky")
-	set(CPACK_PACKAGE_INSTALL_DIRECTORY "Endless Sky")
+	# This can be installed next to the original game, so everything has a name of its own.
+	set(CPACK_PACKAGE_VENDOR "John Ralph P. Bone")
+	set(CPACK_PACKAGE_NAME "Endless Sky Boarding Battles")
+	set(CPACK_PACKAGE_INSTALL_DIRECTORY "Endless Sky Boarding Battles")
+	set(CPACK_PACKAGE_INSTALL_REGISTRY_KEY "Endless Sky Boarding Battles")
+	set(CPACK_NSIS_PACKAGE_NAME "Endless Sky Boarding Battles")
+	set(CPACK_NSIS_DISPLAY_NAME "Endless Sky Boarding Battles")
+	set(CPACK_NSIS_CREATE_ICONS_EXTRA
+		"CreateShortCut '$DESKTOP\\\\Endless Sky Boarding Battles.lnk' '$INSTDIR\\\\Endless Sky.exe'")
+	set(CPACK_NSIS_DELETE_ICONS_EXTRA "Delete '$DESKTOP\\\\Endless Sky Boarding Battles.lnk'")
+	set(CPACK_NSIS_EXECUTABLES_DIRECTORY ".")
+	set(CPACK_NSIS_MUI_FINISHPAGE_RUN "Endless Sky.exe")
 	set(CPACK_GENERATOR "NSIS")
 	set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/license.txt")
 	set(CPACK_NSIS_MENU_LINKS
@@ -379,7 +412,12 @@ elseif(WIN32)
 	set(CPACK_NSIS_MUI_HEADERIMAGE "${CMAKE_CURRENT_SOURCE_DIR}\\\\installer\\\\header.bmp")
 	set(CPACK_NSIS_EXTRA_PREINSTALL_COMMANDS
 		# Clear the previous contents of the installation directory to prevent data conflicts.
-		"RMDir /r $INSTDIR")
+		"RMDir /r '$INSTDIR\\\\data'"
+		"RMDir /r '$INSTDIR\\\\images'"
+		"RMDir /r '$INSTDIR\\\\sounds'"
+		"RMDir /r '$INSTDIR\\\\shaders'"
+		"RMDir /r '$INSTDIR\\\\battle'")
+	string(REPLACE ";" "\n" CPACK_NSIS_EXTRA_PREINSTALL_COMMANDS "${CPACK_NSIS_EXTRA_PREINSTALL_COMMANDS}")
 	include(CPack)
 elseif(UNIX)
 	# Install the binary.
@@ -414,8 +452,7 @@ elseif(UNIX)
 	install(DIRECTORY shaders DESTINATION share/games/endless-sky)
 	install(DIRECTORY sounds DESTINATION share/games/endless-sky)
 	install(FILES credits.txt DESTINATION share/games/endless-sky)
-	install(FILES "controls/Classic (Arrow Keys).txt" DESTINATION share/games/endless-sky)
-	install(FILES "controls/Modern (WASD).txt" DESTINATION share/games/endless-sky)
+	install(DIRECTORY controls DESTINATION share/games/endless-sky)
 	install(FILES copyright DESTINATION share/doc/endless-sky)
 	install(FILES changelog DESTINATION share/doc/endless-sky)
 	install(FILES license.txt DESTINATION share/doc/endless-sky)

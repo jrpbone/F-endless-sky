@@ -230,6 +230,9 @@ void PilotProfile::Load()
 			gamerules.Replace(*preset);
 			if(child.HasChildren())
 				gamerules.Load(child);
+			// If a plugin unlocks the preset, then this is also meant for pilots who were locked before.
+			if(!preset->LockGamerules())
+				gamerules.SetLockGamerules(false);
 		}
 		else if(key == "playtime" && hasValue)
 			playTime = child.Value(1);

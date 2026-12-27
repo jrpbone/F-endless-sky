@@ -77,9 +77,9 @@ void Font::Load(const filesystem::path &imagePath)
 {
 	// Load the texture.
 	ImageBuffer image;
-	if(!image.Read(ImageFileData(std::string(imagePath) + ".png")) &&
-		!image.Read(ImageFileData(std::string(imagePath) + "=.ktx")) &&
-		!image.Read(ImageFileData(std::string(imagePath) + ".ktx")))
+	if(!image.Read(ImageFileData(imagePath.string() + ".png")) &&
+		!image.Read(ImageFileData(imagePath.string() + "=.ktx")) &&
+		!image.Read(ImageFileData(imagePath.string() + ".ktx")))
 		return;
 
 	LoadTexture(image);

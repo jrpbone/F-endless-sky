@@ -46,10 +46,10 @@ public:
 	static const std::string &InterfaceName();
 
 	// Get the placement of the given button, or null if it was not customized.
-	static const Placement *Find(const std::string &interface, const std::string &button);
+	static const Placement *Find(const std::string &interfaceName, const std::string &button);
 	// Get or replace every placement for the given interface.
-	static const Placements &Get(const std::string &interface);
-	static void Set(const std::string &interface, const Placements &placements);
+	static const Placements &Get(const std::string &interfaceName);
+	static void Set(const std::string &interfaceName, const Placements &placements);
 
 	static void Save();
 };

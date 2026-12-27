@@ -543,3 +543,12 @@ if(WIN32)
 		windows/WinWindow.h
 	)
 endif()
+
+# The battles inside ships are a web page, which WebView2 shows in the window of the game.
+if(WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 8)
+	target_sources(EndlessSkyLib PRIVATE
+		windows/WinBattle.cpp
+		windows/WinBattle.h
+	)
+	target_include_directories(EndlessSkyLib SYSTEM PRIVATE "${WEBVIEW2_DIR}/build/native/include")
+endif()

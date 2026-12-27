@@ -326,7 +326,7 @@ bool GameWindow::Init(bool headless)
 	glDebugMessageCallback([](GLenum source, GLenum type, GLuint id, GLenum severity,
 			GLsizei length, const GLchar* message, const void* userParam)
 		{
-			Logger::LogError(std::string(message, message + length));
+			Logger::Log(std::string(message, message + length), Logger::Level::ERROR);
 		},
 		nullptr);
 #endif

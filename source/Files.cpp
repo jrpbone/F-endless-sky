@@ -42,6 +42,13 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 using namespace std;
 
 namespace {
+	// On Windows the original game can be installed as well, and its saved games must not be mixed with these.
+#ifdef _WIN32
+	const char *CONFIG_NAME = "endless-sky-battles";
+#else
+	const char *CONFIG_NAME = "endless-sky";
+#endif
+
 	filesystem::path resources;
 	filesystem::path config;
 
@@ -137,12 +144,12 @@ namespace {
 		}
 		if(path.empty())
 			return;
-		SDL_Log("SDL_GetPrefPath returns %s", path.c_str());
-		SDL_Log("SDL_GetPrefPath parent is %s", path.parent_path().c_str());
+		SDL_Log("SDL_GetPrefPath returns %s", path.string().c_str());
+		SDL_Log("SDL_GetPrefPath parent is %s", path.parent_path().string().c_str());
 
 		if(Files::Exists(path.parent_path() / "preferences.txt"))
 		{
-			SDL_Log("Fixing bug 96 by moving config files from %s to %s", path.parent_path().c_str(), path.c_str());
+			SDL_Log("Fixing bug 96 by moving config files from %s to %s", path.parent_path().string().c_str(), path.string().c_str());
 
 			// Yes, this needs fixed.
 			// files/*.txt needs moved to files/saves
@@ -308,7 +315,7 @@ void Files::Init(const char *const *argv)
 	if(config.empty())
 	{
 		// Create the directory for the saved games, preferences, etc., if necessary.
-		char *str = SDL_GetPrefPath(nullptr, "endless-sky");
+		char *str = SDL_GetPrefPath(nullptr, CONFIG_NAME);
 		if(!str)
 			throw runtime_error("Unable to get path to config directory!");
 		config = str;
@@ -728,7 +735,7 @@ shared_ptr<iostream> Files::Open(const filesystem::path &path, bool write)
 			return shared_ptr<iostream>{new stringstream{zip->ReadFile(path), ios::in | ios::binary}};
 
 		// Attempt to use SDL_RWops, which read from assets if possible
-		SDL_RWops* ops = SDL_RWFromFile(path.c_str(), "rb");
+		SDL_RWops* ops = SDL_RWFromFile(path.string().c_str(), "rb");
 		if (ops)
 		{
 			std::string data;

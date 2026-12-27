@@ -31,6 +31,8 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "text/FontSet.h"
 #include <SDL2/SDL.h>
 
+#include <cmath>
+
 
 namespace
 {

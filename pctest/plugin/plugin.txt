@@ -1,0 +1,3 @@
+name "Boarding test"
+about "A new game for testing the boarding battles. You start in a Shield Beetle, and disabled pirate ships wait near the planet."
+version "1"

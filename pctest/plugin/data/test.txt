@@ -1,0 +1,37 @@
+start "boarding test"
+	name "Boarding test"
+	description `For testing the boarding battles. You start in a strong ship, and six disabled pirate ships wait near the planet: Shuttle, Raven, Falcon, Dreadnought, Emerald Sword and Heron.`
+	description `	Land and take off again to get new ones.`
+	thumbnail "scene/new boston"
+	date 16 11 3013
+	system "Rutilicus"
+	planet "New Boston"
+	conversation
+		`This game is for testing the boarding battles. Take off, tap one of the disabled ships whose name starts with "Test", and board it.`
+		name
+	account
+		credits 50000000
+		score 800
+	ship "Shield Beetle"
+	set "license: Pilot's"
+	set "species: human"
+	set "human space start"
+	set "start: boarding test"
+
+mission "Boarding test: targets"
+	invisible
+	landing
+	repeat
+	source "New Boston"
+	destination "New Boston"
+	to offer
+		has "start: boarding test"
+	npc
+		government "Pirate"
+		personality derelict target
+		ship "Shuttle" "Test 1 Shuttle"
+		ship "Raven" "Test 2 Raven"
+		ship "Falcon" "Test 3 Falcon"
+		ship "Dreadnought" "Test 4 Dreadnought"
+		ship "Emerald Sword" "Test 5 Emerald Sword"
+		ship "Heron" "Test 6 Heron"

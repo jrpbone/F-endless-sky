@@ -15,6 +15,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "Gamerules.h"
 
+#include "BoardingBattle.h"
 #include "DataNode.h"
 #include "DataWriter.h"
 #include "Depreciation.h"
@@ -118,6 +119,8 @@ const string Gamerules::MONTHLY_CREW_PAY_AMOUNT = "monthly crew pay amount";
 const string Gamerules::QUICK_BOARDING = "quick boarding";
 const string Gamerules::BOARDING_DIFFICULTY = "boarding difficulty";
 const string Gamerules::BOARDING_LOCKED_DOOR = "boarding locked door";
+const string Gamerules::LOUD_MUSIC = "loud music";
+const string Gamerules::STEALTH_MUSIC = "stealth music";
 
 
 
@@ -1233,7 +1236,7 @@ Gamerules::Gamerules()
 	settings[BOARDING_LOCKED_DOOR].SetOnToggleFunc([this](UI *ui) -> void {
 		if(!ui)
 			return;
-		string message = "How likely is it that the captain of a ship you board locks himself in? (0 to 100.)";
+		string message = "How often does a captain lock himself in? (0 to 100 percent.)";
 		auto validate = [](double value) -> bool { return value >= 0. && value <= 100.; };
 		ui->Push(DialogPanel::RequestDoubleWithValidation(
 			[this](double value) -> void { storage.boardingLockedDoor = value * .01; },
@@ -1246,6 +1249,36 @@ Gamerules::Gamerules()
 		storage.boardingLockedDoor = preset.storage.boardingLockedDoor;
 		return std::nullopt;
 	});
+
+	// The songs belong to the device, and not to the pilot. They are not saved here.
+	for(const bool isLoud : {true, false})
+	{
+		Setting &song = settings[isLoud ? LOUD_MUSIC : STEALTH_MUSIC];
+		song = Setting::Unique(isLoud ? "Loud music" : "Stealth music");
+		song.SetDisplayFunc([this, isLoud]() -> pair<string, bool> {
+			const string &name = BoardingBattle::Song(isLoud);
+			// Long names do not fit into the column.
+			return make_pair(name.empty() ? "none" : name.length() > 16 ? name.substr(0, 14) + "..." : name,
+				!name.empty() && !QuickBoarding());
+		});
+		song.SetOnToggleFunc([isLoud](UI *ui) -> void {
+			if(!ui)
+				return;
+			const string &name = BoardingBattle::Song(isLoud);
+			if(name.empty())
+				BoardingBattle::ChooseSong(isLoud);
+			else
+				ui->Push(DialogPanel::CallFunctionIfOk([isLoud]() -> void { BoardingBattle::RemoveSong(isLoud); },
+					"\"" + name + "\" plays when you go in " + (isLoud ? "loud" : "quietly")
+					+ ". Remove it? You can pick another song after that.", 1));
+		});
+		song.SetConditionFunc([isLoud]() -> int {
+			return !BoardingBattle::Song(isLoud).empty();
+		});
+		song.SetResetRuleFunc([](const Gamerules &) -> optional<int> {
+			return std::nullopt;
+		});
+	}
 
 	settings[TAKE_OFF_PROTECTION] = Setting::List("Take off protection", {"off", "loose", "strict"});
 	settings[TAKE_OFF_PROTECTION].SetOnToggleFunc([this](UI *) -> void {

@@ -85,6 +85,32 @@ public:
 		Failed();
 	}
 
+	/// The song that the player chose for loud or stealthy battles, or an empty string.
+	std::string Song(bool isLoud)
+	{
+		jmethodID battleSong = Method("battleSong", "(Z)Ljava/lang/String;");
+		if (!battleSong)
+			return "";
+		jstring text = (jstring)m_env->CallObjectMethod(m_activity, battleSong, (jboolean)isLoud);
+		if (Failed() || !text)
+			return "";
+		const char *characters = m_env->GetStringUTFChars(text, nullptr);
+		std::string result = characters ? characters : "";
+		if (characters)
+			m_env->ReleaseStringUTFChars(text, characters);
+		return result;
+	}
+
+	/// Let the player choose a song from the storage, or remove the one he has. This returns at once.
+	void SetSong(bool isLoud, bool isRemoved)
+	{
+		jmethodID setBattleSong = Method("setBattleSong", "(ZZ)V");
+		if (!setBattleSong)
+			return;
+		m_env->CallVoidMethod(m_activity, setBattleSong, (jboolean)isLoud, (jboolean)isRemoved);
+		Failed();
+	}
+
 private:
 	jmethodID Method(const char *name, const char *signature)
 	{

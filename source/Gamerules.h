@@ -172,6 +172,8 @@ public:
 	static const std::string QUICK_BOARDING;
 	static const std::string BOARDING_DIFFICULTY;
 	static const std::string BOARDING_LOCKED_DOOR;
+	static const std::string LOUD_MUSIC;
+	static const std::string STEALTH_MUSIC;
 
 
 public:

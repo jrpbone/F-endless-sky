@@ -59,6 +59,8 @@ public:
 		// The men who survived the most battles, as text that only the battle understands.
 		bool hasVeterans = false;
 		std::string veterans;
+		// Weapons of the player's fallen men that stayed behind: the name, and how many.
+		std::vector<std::pair<std::string, int>> weaponsLost;
 	};
 
 	// Something that can be taken from the ship.
@@ -115,4 +117,10 @@ public:
 	static std::string Poll();
 	// Stop waiting for the battle.
 	static void Cancel();
+	// The music of loud and of stealthy battles is a song that the player chose from his
+	// device. Get its name, or an empty string if there is none.
+	static const std::string &Song(bool isLoud);
+	// Open the file picker to choose a song, or remove the song.
+	static void ChooseSong(bool isLoud);
+	static void RemoveSong(bool isLoud);
 };

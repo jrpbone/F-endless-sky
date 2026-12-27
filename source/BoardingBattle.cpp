@@ -55,22 +55,46 @@ namespace {
 		return out.str();
 	}
 
+	// Check if this is a weapon that somebody can carry. A mug is not one.
+	bool IsWeapon(const Outfit &outfit)
+	{
+		return outfit.Get("capture attack") >= .5
+			&& (outfit.Category() == "Hand to Hand" || outfit.Category() == "Unique");
+	}
+
+	// Check if this is a turret, a barricade, or another machine that is built into the ship
+	// and only defends it.
+	bool IsStation(const Outfit &outfit)
+	{
+		return outfit.Get("capture defense") > 0. && outfit.Get("capture attack") <= 0.;
+	}
+
 	// Count the hand to hand weapons of a ship, and get the most common one.
 	int CountWeapons(const Ship &ship, string &name)
 	{
 		int total = 0;
 		int most = 0;
 		for(const auto &[outfit, count] : ship.Outfits())
-			if(count > 0 && (outfit->Get("capture attack") > 0. || outfit->Get("capture defense") > 0.))
+			if(count > 0 && IsWeapon(*outfit))
 			{
 				total += count;
-				if(outfit->Get("capture attack") > 0. && count > most)
+				if(count > most)
 				{
 					most = count;
 					name = outfit->DisplayName();
 				}
 			}
 		return total;
+	}
+
+	// List the outfits of a ship that pass the given check.
+	string ListOutfits(const Ship &ship, bool (*check)(const Outfit &))
+	{
+		string result = "[";
+		for(const auto &[outfit, count] : ship.Outfits())
+			if(count > 0 && check(*outfit))
+				result += (result.size() > 1 ? ",[" : "[") + Quote(outfit->TrueName()) + ',' + to_string(count) + ']';
+		return result + ']';
 	}
 
 	// The captains of these governments rather blow up their ship than lose it.
@@ -123,6 +147,8 @@ BoardingBattle::Result::Result(const string &text)
 			hasVeterans = true;
 			veterans = node.Token(1);
 		}
+		else if(key == "weapon" && node.Size() >= 3)
+			weaponsLost.emplace_back(node.Token(1), max<int>(0, node.Value(2)));
 		else if(key == "take" && node.Size() >= 3)
 			taken.emplace_back(node.Value(1), node.Value(2));
 	}
@@ -151,8 +177,8 @@ void BoardingBattle::Start(const Ship &you, const Ship &victim, const Setup &set
 	string theirWeapon;
 	const int yourWeapons = CountWeapons(you, yourWeapon);
 	const int theirWeapons = CountWeapons(victim, theirWeapon);
-	// The crew that is needed to fly stays behind.
-	const int men = max(0, min(you.Crew() - max(1, you.RequiredCrew()), yourWeapons));
+	// Everybody can come along who gets a weapon. The player is warned about those who fly the ship.
+	const int men = max(0, min(you.Crew() - 1, yourWeapons));
 	// Heavier reactors take longer until they blow up.
 	double reactor = 0.;
 	for(const auto &[outfit, count] : victim.Outfits())
@@ -166,6 +192,7 @@ void BoardingBattle::Start(const Ship &you, const Ship &victim, const Setup &set
 		<< ",\"crew\":" << you.Crew()
 		<< ",\"bunks\":" << static_cast<int>(you.Attributes().Get("bunks"))
 		<< ",\"men\":" << men
+		<< ",\"hand\":" << ListOutfits(you, IsWeapon)
 		<< ",\"cargo\":" << you.Cargo().Free()
 		<< ",\"target\":" << Quote(victim.TrueModelName())
 		<< ",\"name\":" << Quote(victim.GivenName())
@@ -174,6 +201,7 @@ void BoardingBattle::Start(const Ship &you, const Ship &victim, const Setup &set
 		<< ",\"tbunks\":" << static_cast<int>(victim.Attributes().Get("bunks"))
 		<< ",\"tguns\":" << theirWeapons
 		<< ",\"tgun\":" << Quote(theirWeapon)
+		<< ",\"tst\":" << ListOutfits(victim, IsStation)
 		<< ",\"worth\":" << victim.Cost()
 		<< ",\"reactor\":" << Number(reactor)
 		<< ",\"sd\":" << (IsFanatic(victim.GetGovernment()) ? 1 : 0)
@@ -250,5 +278,40 @@ void BoardingBattle::Cancel()
 {
 #ifdef __ANDROID__
 	AndroidBattle().Cancel();
+#endif
+}
+
+
+
+const string &BoardingBattle::Song(bool isLoud)
+{
+	static string names[2];
+#ifdef __ANDROID__
+	// This is drawn in every frame, but it seldom changes.
+	static int wait[2] = {};
+	if(--wait[isLoud] < 0)
+	{
+		wait[isLoud] = 20;
+		names[isLoud] = AndroidBattle().Song(isLoud);
+	}
+#endif
+	return names[isLoud];
+}
+
+
+
+void BoardingBattle::ChooseSong(bool isLoud)
+{
+#ifdef __ANDROID__
+	AndroidBattle().SetSong(isLoud, false);
+#endif
+}
+
+
+
+void BoardingBattle::RemoveSong(bool isLoud)
+{
+#ifdef __ANDROID__
+	AndroidBattle().SetSong(isLoud, true);
 #endif
 }

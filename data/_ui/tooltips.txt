@@ -2108,13 +2108,19 @@ tip "Monthly pay per crew"
 	`How many credits each crew member other than yourself earns in a full month.`
 
 tip "Quick boarding"
-	`If true, boarding a ship opens the old boarding screen. If false, you fight your way through the ship yourself. Ships that have no rooms, such as drones, always use the old screen.`
+	`Skip the fight and use the old boarding screen. Drones and other ships without rooms always use it.`
 
 tip "Battle difficulty"
-	`How well the crew of a ship that you board fights.`
+	`How good their crew is in a fight.`
 
 tip "Locked captain's door"
-	`The chance that the captain of a ship that you board locks himself in, so that you must breach his door.`
+	`How often the captain locks himself in. Then you have to blow his door.`
+
+tip "Loud music"
+	`Pick a song from your device. It plays when you go in loud. Tap again to remove it.`
+
+tip "Stealth music"
+	`Pick a song from your device. It plays while nobody knows you're there. Tap again to remove it.`
 
 tip "Single save file"
 	`If true, this pilot will only be able to have a single save file at a time. You will be unable to create snapshots and the game will not create autosaves for previous days. Only your most recent landing point will be saved.`

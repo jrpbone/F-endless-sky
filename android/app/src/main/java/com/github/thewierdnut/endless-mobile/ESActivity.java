@@ -2,6 +2,7 @@ package com.github.thewierdnut.endless_mobile;
 
 
 import org.libsdl.app.SDLActivity;
+import android.content.Context;
 import android.content.Intent;
 import java.io.OutputStream;
 import java.io.InputStream;
@@ -33,6 +34,8 @@ public class ESActivity extends SDLActivity
     static int SAVE_FILE = 1;
     static int GET_FILE = 2;
     static int UNZIP_PLUGIN = 3;
+    static int LOUD_SONG = 4;
+    static int STEALTH_SONG = 5;
 
     // The battle that is being fought, if any. It has a result once it is over.
     static volatile String battleRequest = null;
@@ -100,6 +103,117 @@ public class ESActivity extends SDLActivity
     {
         battleRequest = null;
         battleResult = null;
+    }
+
+    // The songs that the player chose for his battles stay in the private folder of the app.
+    static File songFile(Context context, boolean loud)
+    {
+        return new File(context.getFilesDir(), loud ? "battle-loud.song" : "battle-stealth.song");
+    }
+
+    private static String songKey(boolean loud) { return loud ? "loud" : "stealth"; }
+
+    // The name of the song, or an empty string if there is none.
+    protected String battleSong(boolean loud)
+    {
+        return getSharedPreferences("songs", MODE_PRIVATE).getString(songKey(loud), "");
+    }
+
+    // Let the player pick a song, or remove the one that he has.
+    protected void setBattleSong(final boolean loud, boolean remove)
+    {
+        if (remove)
+        {
+            getSharedPreferences("songs", MODE_PRIVATE).edit().remove(songKey(loud)).apply();
+            songFile(this, loud).delete();
+            return;
+        }
+        runOnUiThread(new Runnable()
+        {
+            @Override
+            public void run()
+            {
+                Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("audio/*");
+                try
+                {
+                    startActivityForResult(Intent.createChooser(intent, loud ? "Loud music" : "Stealth music"),
+                        loud ? LOUD_SONG : STEALTH_SONG);
+                }
+                catch(RuntimeException e)
+                {
+                    Toast.makeText(ESActivity.this, "There is no app to pick a song with", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+    }
+
+    // Copy the song, so that it is still there if the original is moved or deleted.
+    private void keepSong(final Uri uri, final boolean loud)
+    {
+        String name = null;
+        try
+        {
+            Cursor cursor = getContentResolver().query(uri, null, null, null, null);
+            if (cursor != null)
+            {
+                int column = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (cursor.moveToFirst() && column >= 0)
+                    name = cursor.getString(column);
+                cursor.close();
+            }
+        }
+        catch(RuntimeException e)
+        {
+            Log.w("ES-Battle", "The song has no name", e);
+        }
+        if (name == null || name.isEmpty())
+            name = "your song";
+        int dot = name.lastIndexOf('.');
+        final String title = dot > 0 ? name.substring(0, dot) : name;
+        new Thread(new Runnable()
+        {
+            @Override
+            public void run()
+            {
+                File part = new File(getFilesDir(), "battle-song.part");
+                boolean ok = false;
+                try
+                {
+                    InputStream input = getContentResolver().openInputStream(uri);
+                    if (input != null)
+                    {
+                        FileOutputStream output = new FileOutputStream(part);
+                        byte[] buffer = new byte[65536];
+                        int n;
+                        while ((n = input.read(buffer)) != -1)
+                            output.write(buffer, 0, n);
+                        output.close();
+                        input.close();
+                        File song = songFile(ESActivity.this, loud);
+                        song.delete();
+                        ok = part.length() > 0 && part.renameTo(song);
+                    }
+                }
+                catch(IOException | RuntimeException e)
+                {
+                    Log.e("ES-Battle", "The song could not be copied", e);
+                }
+                part.delete();
+                final boolean done = ok;
+                if (done)
+                    getSharedPreferences("songs", MODE_PRIVATE).edit().putString(songKey(loud), title).apply();
+                runOnUiThread(new Runnable()
+                {
+                    @Override
+                    public void run()
+                    {
+                        Toast.makeText(ESActivity.this, done ? title : "This song could not be opened", Toast.LENGTH_SHORT).show();
+                    }
+                });
+            }
+        }).start();
     }
 
     private void showBattle()
@@ -238,6 +352,11 @@ public class ESActivity extends SDLActivity
             {
                 Toast.makeText(this, "Endless-mobile unable to save file to " + uri.getEncodedPath(), Toast.LENGTH_SHORT).show();
             }
+        }
+        else if(requestCode == LOUD_SONG || requestCode == STEALTH_SONG)
+        {
+            if (resultCode == Activity.RESULT_OK && data != null && data.getData() != null)
+                keepSong(data.getData(), requestCode == LOUD_SONG);
         }
         else if(requestCode == GET_FILE)
         {

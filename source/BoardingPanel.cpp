@@ -1204,6 +1204,21 @@ void BoardingPanel::EndBattle(const string &text)
 		player.LoseCrewPay(lost);
 		report.push_back("You lost " + Format::Number(lost) + (lost == 1 ? " man" : " men") + " in the battle.");
 	}
+	// What the dead carried is gone, unless somebody picked it up.
+	int weapons = 0;
+	for(const auto &[name, amount] : result.weaponsLost)
+	{
+		const Outfit *outfit = GameData::Outfits().Find(name);
+		const int count = outfit ? min(amount, you->OutfitCount(outfit)) : 0;
+		if(count > 0)
+		{
+			you->AddOutfit(outfit, -count);
+			weapons += count;
+		}
+	}
+	if(weapons)
+		report.push_back(Format::Number(weapons) + (weapons == 1 ? " weapon" : " weapons") + " stayed behind with the dead.");
+
 	const Government *government = victim->GetGovernment();
 	victim->AddCrew(-clamp(result.fallen, 0, victim->Crew()));
 	if(result.shot && government)

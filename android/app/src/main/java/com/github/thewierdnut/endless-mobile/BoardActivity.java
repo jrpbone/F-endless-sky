@@ -24,6 +24,8 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
@@ -265,6 +267,8 @@ public class BoardActivity extends Activity
             String path = uri.getPath();
             if (path == null || path.contains(".."))
                 return missing();
+            if (path.equals("/song/loud") || path.equals("/song/stealth"))
+                return song(request, path.equals("/song/loud"));
             try
             {
                 Map<String, String> headers = new HashMap<>();
@@ -275,6 +279,46 @@ public class BoardActivity extends Activity
             catch (IOException e)
             {
                 Log.w(TAG, "Missing " + path);
+                return missing();
+            }
+        }
+
+        // The song that the player chose, if any. The player of the page asks for it in parts.
+        private WebResourceResponse song(WebResourceRequest request, boolean loud)
+        {
+            File file = ESActivity.songFile(BoardActivity.this, loud);
+            if (!file.exists())
+                return missing();
+            try
+            {
+                long size = file.length();
+                long start = 0;
+                String range = null;
+                for (Map.Entry<String, String> header : request.getRequestHeaders().entrySet())
+                    if (header.getKey().equalsIgnoreCase("range"))
+                        range = header.getValue();
+                if (range != null && range.startsWith("bytes="))
+                {
+                    String from = range.substring(6).split("-")[0].trim();
+                    if (!from.isEmpty())
+                        start = Long.parseLong(from);
+                }
+                if (start < 0 || start >= size)
+                    start = 0;
+                FileInputStream input = new FileInputStream(file);
+                input.getChannel().position(start);
+                Map<String, String> headers = new HashMap<>();
+                headers.put("Accept-Ranges", "bytes");
+                headers.put("Content-Length", Long.toString(size - start));
+                headers.put("Cache-Control", "no-store");
+                if (range != null)
+                    headers.put("Content-Range", "bytes " + start + "-" + (size - 1) + "/" + size);
+                return new WebResourceResponse("audio/mpeg", null, range == null ? 200 : 206,
+                    range == null ? "OK" : "Partial Content", headers, input);
+            }
+            catch (IOException | NumberFormatException e)
+            {
+                Log.w(TAG, "The song could not be opened", e);
                 return missing();
             }
         }

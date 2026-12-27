@@ -345,7 +345,7 @@ function vo(k,a,pr=0,rx,id){if(!G||!a||a!==me&&!a.kind||a.state==='dead'||!EL)re
  const T=G.vt||(G.vt={t:0});if(pr<2&&now<T.t-(pr?.9:0)+(a.foe&&!pr?.8:0)||now<(T[k]||0))return 0;if(quiet()&&!a.foe&&VLOUD.has(k))return 0;const V=voiceOf(a);let e=null,Q=[];
  /* some lines carry the name of the squad */if(!a.foe&&a.team&&!rx){const n=NN(a.team.id),w={help:'sq_pinned',move:'sq_go',drop:'sq_go',clear:'sq_clear'}[k];if(w&&(k==='help'||Math.random()<.55))e=lineA(a,w+':'+n)}e=e||lineA(a,k,rx);if(!e)return 0;const V1=e[0];e=e[1];
  T[k]=now+(pr>1?1.5:pr?5:9);const f0=(a.kind.split('/')[1]||'m1')[0];if(a.foe&&pr&&Math.random()<.6){if(f0==='w')play('cry',.55,a.p,rnd(.85,1.15));else if('akbd'.includes(f0))play('chit',.6,a.p,VR[f0]*rnd(.9,1.1))}if(window.voLog)window.voLog.push([+now.toFixed(1),k,a.foe?1:0]);
- if(id){const c=lineOf(V1==='m1'?'m4':V1,'id:'+id);if(c)Q.push([V1,c])}Q.push([V1,e]);
+ if(id){const c=lineOf(V1,'id:'+id);if(c)Q.push([V1,c])}Q.push([V1,e]);
  const d=me.p.distanceTo(a.p),see=space.sees(me.p.x,1.6,me.p.z,a.p.x,1.4,a.p.z),dx=a.p.x-me.p.x,dz=a.p.z-me.p.z,radio=!a.foe&&(d>9||!see)?1:0,v=radio?.62:1.05/(1+d*d*.008)*(see?1:.4);let pan=d>.5?clamp((dx*Math.cos(me.yaw)-dz*Math.sin(me.yaw))/d,-1,1)*(radio?.2:.7):0;let len=0;for(const q of Q)len+=q[1][2]/V.r+.1;T.t=now+len*.9+.3;if(v<.035)return 0;emit(Q,{rate:V.r,vol:v,pan,radio});
  subT(a.foe?a.rank==='captain'?'Their captain':'Enemy':csign(a),Q.map(q=>q[1][3]).join(' '),a.foe?'e':'m',len);return len}
 /* your own voice. pr 0: now and then */

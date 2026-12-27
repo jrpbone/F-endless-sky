@@ -1,7 +1,7 @@
 {
 cd "$GITHUB_WORKSPACE"; mkdir -p shots; T="$(cygpath -m "$GITHUB_WORKSPACE")"; S(){ python pctest/io.py "$@"; }; N(){ echo "## $(tr '\r\n\t' '  ' | tr -s ' ' | cut -c1-2500)"; }
 pip install -q pillow; choco install tesseract -y --no-progress > /dev/null; export PATH="$PATH:/c/Program Files/Tesseract-OCR"
-powershell -c "Start-Process -Wait -FilePath './$OUTPUT.exe' -ArgumentList '/S','/D=C:\g'"; { ls -l "$OUTPUT.exe"; du -sm /c/g /c/g/battle; ls /c/g; ls "$USERPROFILE/Desktop" /c/Users/Public/Desktop; } 2>&1 | N
+powershell -c "Start-Process -Wait -FilePath './$OUTPUT.exe' -ArgumentList '/S','/D=C:\g'"; { ls -l "$OUTPUT.exe"; du -sm /c/g /c/g/battle; ls /c/g /c/g/controls; ls "$USERPROFILE/Desktop" /c/Users/Public/Desktop; } 2>&1 | N
 # this machine has no graphics card, so it gets a slow replacement
 gh release download -R pal1000/mesa-dist-win -p "*release-msvc.7z" -D mesa && 7z x -y -omesa mesa/*.7z > /dev/null; cp mesa/x64/{opengl32.dll,libgallium_wgl.dll} /c/g/; export GALLIUM_DRIVER=llvmpipe
 cd /c/g; "./Endless Sky.exe" & cd - > /dev/null; sleep 50; S front look 1_first_start; taskkill //F //IM "Endless Sky.exe" > /dev/null; { ls "$APPDATA"/endless-sky*; cat "$APPDATA"/endless-sky-battles/errors.txt; } 2>&1 > /dev/null

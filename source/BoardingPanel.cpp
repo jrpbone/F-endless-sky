@@ -32,9 +32,11 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "Interface.h"
 #include "ListDialogPanel.h"
 #include "Messages.h"
+#include "Outfit.h"
 #include "PlayerInfo.h"
 #include "Preferences.h"
 #include "Random.h"
+#include "Screen.h"
 #include "Ship.h"
 #include "ShipEvent.h"
 #include "ShipInfoPanel.h"
@@ -99,11 +101,24 @@ BoardingPanel::BoardingPanel(PlayerInfo &player, const shared_ptr<Ship> &victim)
 
 	canCapture = victim->IsCapturable() || player.CaptureOverriden(victim);
 	// Some "ships" do not represent something the player could actually pilot.
+	boardingState = player.GetBoardingState(victim);
 	if(!canCapture)
-		AddMessage("This is not a ship that you can capture.");
+	{
+		whyNoCapture = "This is not a ship that you can capture.";
+		AddMessage(whyNoCapture);
+	}
+	else if(boardingState & BoardingBattle::STRIPPED)
+	{
+		canCapture = false;
+		whyNoCapture = "You took parts from this ship, so you cannot capture it.";
+		AddMessage("The crew has already surrendered.");
+		AddMessage("You can take more parts, but you cannot");
+		AddMessage("capture a ship that you took parts from.");
+	}
 	else if(player.FleetCost() + victim->FleetCost() > player.FleetCapacity())
 	{
 		canCapture = false;
+		whyNoCapture = "It would put you over your fleet capacity.";
 		AddMessage("You cannot capture this ship as doing so");
 		AddMessage("would put you over your fleet capacity.");
 	}
@@ -120,6 +135,17 @@ BoardingPanel::BoardingPanel(PlayerInfo &player, const shared_ptr<Ship> &victim)
 	Rectangle plunderTableInner = boarding->GetBox("plunder table: inner");
 	scroll.SetDisplaySize(plunderTableInner.Height());
 	scroll.SetMaxValue(max(0., 20. * plunder.size()));
+
+	if(BoardingBattle::IsAvailable(*victim))
+	{
+		if(!(boardingState & BoardingBattle::BEATEN))
+			battle = BattleState::WAITING;
+		else if(canCapture)
+		{
+			AddMessage("The crew has already surrendered.");
+			AddMessage("You can take parts or capture the ship.");
+		}
+	}
 }
 
 
@@ -134,6 +160,23 @@ BoardingPanel::~BoardingPanel()
 void BoardingPanel::Step()
 {
 	scroll.Step();
+
+	if(battle == BattleState::NONE)
+		return;
+
+	// Let the empty screen be drawn first, so that this panel is not seen before the battle.
+	if(battle == BattleState::WAITING)
+	{
+		if(++battleStep < 3)
+			return;
+		battle = BattleState::RUNNING;
+		StartBattle();
+		return;
+	}
+
+	const string result = BoardingBattle::Poll();
+	if(!result.empty())
+		EndBattle(result);
 }
 
 
@@ -141,6 +184,15 @@ void BoardingPanel::Step()
 // Draw the panel.
 void BoardingPanel::Draw()
 {
+	if(battle != BattleState::NONE)
+	{
+		FillShader::Fill(Point(), Screen::Dimensions(), Color(0.f, 1.f));
+		const Font &font = FontSet::Get(18);
+		const string text = "Boarding the " + victim->GivenName() + "...";
+		font.Draw(text, Point(-.5 * font.Width(text), -.5 * font.Height()), *GameData::Colors().Get("medium"));
+		return;
+	}
+
 	// Draw a translucent black scrim over everything beneath this panel.
 	DrawBackdrop();
 
@@ -275,6 +327,17 @@ void BoardingPanel::Draw()
 // Handle key presses or button clicks that were mapped to key presses.
 bool BoardingPanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &command, bool isNewPress)
 {
+	if(battle != BattleState::NONE)
+	{
+		// The battle covers the game, so this only happens if it did not open.
+		if(key == SDLK_ESCAPE || key == SDLK_AC_BACK)
+		{
+			BoardingBattle::Cancel();
+			battle = BattleState::NONE;
+		}
+		return true;
+	}
+
 	if((key == 'd' || key == 'x' || key == SDLK_ESCAPE || key == SDLK_AC_BACK || (key == 'w' && (mod & (KMOD_CTRL | KMOD_GUI)))) && CanExit())
 	{
 		const Gamerules &rules = GameData::GetGamerules();
@@ -398,42 +461,15 @@ bool BoardingPanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &command,
 		}
 
 		Plunder &selectedPlunder = plunder[selected];
-		CargoHold &cargo = you->Cargo();
-		int count = selectedPlunder.Count();
-
-		const Outfit *outfit = selectedPlunder.GetOutfit();
-		if(outfit)
+		const int count = TakePlunder(selectedPlunder, selectedPlunder.Count());
+		if(count && (boardingState & BoardingBattle::BEATEN) && !(boardingState & BoardingBattle::STRIPPED))
 		{
-			// Check if this outfit is ammo for one of your weapons. If so, use
-			// it to refill your ammo rather than putting it in cargo.
-			int available = count;
-			// Keep track of how many you actually took.
-			count = 0;
-			for(const auto &other : you->Outfits() | views::keys)
-				if(other != outfit && other->AmmoStoredOrUsed().contains(outfit))
-				{
-					// Figure out how many of these outfits you can install.
-					count = you->Attributes().CanAdd(*outfit, available);
-					you->AddOutfit(outfit, count);
-					// You have now installed as many of these items as possible.
-					break;
-				}
-			// Transfer as many as possible of these outfits to your cargo hold.
-			count += cargo.Add(outfit, available - count);
-			if(selectedPlunder.InCargo())
-			{
-				victim->Cargo().Remove(outfit, count);
-				if(GameData::GetGamerules().DepreciationCargoIsPlunder())
-					player.PlunderOutfit(outfit, count);
-			}
-			else
-			{
-				victim->AddOutfit(outfit, -count);
-				player.PlunderOutfit(outfit, count);
-			}
+			// You can take parts or the whole ship, but not both.
+			boardingState |= BoardingBattle::STRIPPED;
+			player.SetBoardingState(victim, boardingState);
+			canCapture = false;
+			AddMessage("You took parts, so you cannot capture it anymore.");
 		}
-		else
-			count = victim->Cargo().Transfer(selectedPlunder.Name(), count, cargo);
 
 		// If all of the plunder of this type was taken, remove it from the list.
 		// Otherwise, just update the count in the list item.
@@ -456,6 +492,21 @@ bool BoardingPanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &command,
 			(key == SDLK_UP || key == SDLK_DOWN || key == SDLK_PAGEUP
 			|| key == SDLK_PAGEDOWN || key == SDLK_HOME || key == SDLK_END))
 		DoKeyboardNavigation(key);
+	else if(key == 'c' && CanCapture() && (boardingState & BoardingBattle::BEATEN))
+	{
+		// Everybody decides alone whether to join you.
+		int joined = 0;
+		for(int i = 0; i < victim->Crew(); ++i)
+			joined += Random::Real() < .75;
+		if(!BoardingBattle::ShareCrew(*you, *victim, you->Crew(), joined).isEnough)
+		{
+			canCapture = false;
+			GetUI().Push(DialogPanel::Info("Only " + Format::Number(joined) + " of them want to join you. "
+				"That is not enough people to fly both ships."));
+			return true;
+		}
+		TakeOver(joined);
+	}
 	else if(key == 'c' && CanCapture())
 	{
 		// A ship that self-destructs checks once when you board it, and again
@@ -591,58 +642,7 @@ bool BoardingPanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &command,
 			}
 			else if(!victim->Crew())
 			{
-				// Record how many crew, aside from the captain, are left alive after capturing this ship.
-				remainingCrew = you->Crew() - 1;
-				successfulCapture = true;
-				AddMessage("You have succeeded in capturing this ship.");
-				if(!victim->NeverLocked() && GameData::GetGamerules().LockOnCapture())
-					AddMessage("Its computer systems are locked.");
-				victim->GetGovernment()->Offend(ShipEvent::CAPTURE, victim->CrewValue());
-				int crewTransferred = victim->WasCaptured(you);
-				if(crewTransferred > 0)
-				{
-					string transferMessage = Format::Number(crewTransferred) + " crew member";
-					if(crewTransferred == 1)
-						transferMessage += " has";
-					else
-						transferMessage += "s have";
-					transferMessage += " been transferred.";
-					AddMessage(transferMessage);
-				}
-				// Warn the player if outfits exist that are widely illegal.
-				bool foundIllegal = false;
-				for(const auto &[outfit, count] : victim->Outfits())
-					if(outfit->Get("illegal") > 0. || outfit->Get("atrocity") > 0.)
-					{
-						AddMessage("Found " + to_string(count) + " "
-							+ (count == 1 ? outfit->DisplayName() : outfit->PluralName())
-							+ "!");
-						foundIllegal = true;
-					}
-				if(foundIllegal)
-				{
-					AddMessage("Illegal outfits can attract heavy penalties.");
-					AddMessage("You may wish to avoid law enforcement!");
-				}
-
-				if(!victim->JumpsRemaining() && you->CanRefuel(*victim))
-				{
-					double fuelTransferred = you->TransferFuel(victim->JumpFuelMissing(), &*victim);
-					if(fuelTransferred >= 1.)
-						AddMessage(Format::Number(fuelTransferred, 0) + " fuel has been transferred.");
-				}
-				player.CaptureShip(victim);
-				for(const Ship::Bay &bay : victim->Bays())
-					if(bay.ship)
-					{
-						player.CaptureShip(bay.ship);
-						player.HandleEvent(ShipEvent(you, bay.ship, ShipEvent::CAPTURE), GetUI());
-					}
-				isCapturing = false;
-
-				// Report this ship as captured in case any missions care.
-				ShipEvent event(you, victim, ShipEvent::CAPTURE);
-				player.HandleEvent(event, GetUI());
+				FinishCapture();
 			}
 		}
 	}
@@ -657,6 +657,9 @@ bool BoardingPanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &command,
 // Handle mouse clicks.
 bool BoardingPanel::Click(int x, int y, MouseButton button, int clicks)
 {
+	if(battle != BattleState::NONE)
+		return true;
+
 	if(scroll.Scrollable() && scrollBar.SyncClick(scroll, x, y, button, clicks))
 		return true;
 
@@ -692,6 +695,9 @@ bool BoardingPanel::Hover(int x, int y)
 // Allow dragging of the plunder list.
 bool BoardingPanel::Drag(double dx, double dy)
 {
+	if(battle != BattleState::NONE)
+		return true;
+
 	if(scroll.Scrollable() && scrollBar.SyncDrag(scroll, dx, dy))
 		return true;
 
@@ -1013,6 +1019,274 @@ void BoardingPanel::Jettison(int count)
 	if(loss)
 		Messages::Add({"You jettisoned " + Format::CreditString(loss) + " worth of cargo.",
 			GameData::MessageCategories().Get("normal")});
+}
+
+
+
+// For now the battle does not change anything: the ship can still be boarded the usual way.
+void BoardingPanel::StartBattle()
+{
+	BoardingBattle::Setup setup;
+	for(const Plunder &item : plunder)
+	{
+		const Outfit *outfit = item.GetOutfit();
+		BoardingBattle::Item &it = setup.items.emplace_back();
+		it.name = item.Name();
+		it.count = item.Count();
+		it.mass = outfit ? outfit->Mass() : 1.;
+		it.value = item.UnitValue();
+		it.inCargo = item.InCargo();
+		if(outfit)
+		{
+			it.category = outfit->Category();
+			it.isEssential = !it.inCargo && (outfit->Get("thrust") > 0. || outfit->Get("turn") > 0.
+				|| outfit->Get("hyperdrive") > 0. || outfit->Get("jump drive") > 0.
+				|| outfit->Get("energy generation") > 0.);
+		}
+	}
+	if(!canCapture)
+		setup.noCapture = whyNoCapture;
+	setup.isAlert = boardingState & BoardingBattle::ALERT;
+	setup.veterans = player.BoardingVeterans();
+	BoardingBattle::Start(*you, *victim, setup);
+}
+
+
+
+int BoardingPanel::TakePlunder(Plunder &item, int count)
+{
+	CargoHold &cargo = you->Cargo();
+
+	const Outfit *outfit = item.GetOutfit();
+	if(outfit)
+	{
+		// Check if this outfit is ammo for one of your weapons. If so, use
+		// it to refill your ammo rather than putting it in cargo.
+		int available = count;
+		// Keep track of how many you actually took.
+		count = 0;
+		for(const auto &other : you->Outfits() | views::keys)
+			if(other != outfit && other->AmmoStoredOrUsed().contains(outfit))
+			{
+				// Figure out how many of these outfits you can install.
+				count = you->Attributes().CanAdd(*outfit, available);
+				you->AddOutfit(outfit, count);
+				// You have now installed as many of these items as possible.
+				break;
+			}
+		// Transfer as many as possible of these outfits to your cargo hold.
+		count += cargo.Add(outfit, available - count);
+		if(item.InCargo())
+		{
+			victim->Cargo().Remove(outfit, count);
+			if(GameData::GetGamerules().DepreciationCargoIsPlunder())
+				player.PlunderOutfit(outfit, count);
+		}
+		else
+		{
+			victim->AddOutfit(outfit, -count);
+			player.PlunderOutfit(outfit, count);
+		}
+	}
+	else
+		count = victim->Cargo().Transfer(item.Name(), count, cargo);
+	return count;
+}
+
+
+
+void BoardingPanel::FinishCapture()
+{
+	// Record how many crew, aside from the captain, are left alive after capturing this ship.
+	remainingCrew = you->Crew() - 1;
+	successfulCapture = true;
+	AddMessage("You have succeeded in capturing this ship.");
+	if(!victim->NeverLocked() && GameData::GetGamerules().LockOnCapture())
+		AddMessage("Its computer systems are locked.");
+	victim->GetGovernment()->Offend(ShipEvent::CAPTURE, victim->CrewValue());
+	int crewTransferred = victim->WasCaptured(you);
+	if(crewTransferred > 0)
+	{
+		string transferMessage = Format::Number(crewTransferred) + " crew member";
+		if(crewTransferred == 1)
+			transferMessage += " has";
+		else
+			transferMessage += "s have";
+		transferMessage += " been transferred.";
+		AddMessage(transferMessage);
+	}
+	// Warn the player if outfits exist that are widely illegal.
+	bool foundIllegal = false;
+	for(const auto &[outfit, count] : victim->Outfits())
+		if(outfit->Get("illegal") > 0. || outfit->Get("atrocity") > 0.)
+		{
+			AddMessage("Found " + to_string(count) + " "
+				+ (count == 1 ? outfit->DisplayName() : outfit->PluralName())
+				+ "!");
+			foundIllegal = true;
+		}
+	if(foundIllegal)
+	{
+		AddMessage("Illegal outfits can attract heavy penalties.");
+		AddMessage("You may wish to avoid law enforcement!");
+	}
+
+	if(!victim->JumpsRemaining() && you->CanRefuel(*victim))
+	{
+		double fuelTransferred = you->TransferFuel(victim->JumpFuelMissing(), &*victim);
+		if(fuelTransferred >= 1.)
+			AddMessage(Format::Number(fuelTransferred, 0) + " fuel has been transferred.");
+	}
+	player.CaptureShip(victim);
+	for(const Ship::Bay &bay : victim->Bays())
+		if(bay.ship)
+		{
+			player.CaptureShip(bay.ship);
+			player.HandleEvent(ShipEvent(you, bay.ship, ShipEvent::CAPTURE), GetUI());
+		}
+	isCapturing = false;
+
+	// Report this ship as captured in case any missions care.
+	ShipEvent event(you, victim, ShipEvent::CAPTURE);
+	player.HandleEvent(event, GetUI());
+}
+
+
+
+void BoardingPanel::TakeOver(int joined)
+{
+	const int yourCrew = you->Crew();
+	// Whoever does not want to join goes free.
+	victim->AddCrew(-victim->Crew());
+	const BoardingBattle::Split split = BoardingBattle::ShareCrew(*you, *victim, yourCrew, joined);
+	FinishCapture();
+	you->AddCrew(split.yours - you->Crew());
+	victim->AddCrew(split.captured - victim->Crew());
+	remainingCrew = yourCrew - 1;
+
+	string message = "The " + victim->GivenName() + " is yours. ";
+	if(joined)
+		message += Format::Number(joined) + (joined == 1 ? " person" : " people") + " of its crew joined you. ";
+	message += Format::Number(split.captured) + (split.captured == 1 ? " crew member flies" : " crew members fly")
+		+ " it, and you have " + Format::Number(split.yours) + " on your ship.";
+	report.push_back(message);
+	if(!victim->NeverLocked() && GameData::GetGamerules().LockOnCapture())
+		report.push_back("Its computer systems are locked.");
+	if(split.left)
+		report.push_back(Format::Number(split.left) + " more wanted to join you, but there are no bunks for them.");
+}
+
+
+
+void BoardingPanel::EndBattle(const string &text)
+{
+	battle = BattleState::NONE;
+	const BoardingBattle::Result result(text);
+	if(result.outcome == "error")
+	{
+		AddMessage("The battle could not be opened" + (result.why.empty() ? "." : ": " + result.why + "."));
+		return;
+	}
+	if(result.outcome == "cancel")
+	{
+		Close();
+		return;
+	}
+	if(result.hasVeterans)
+		player.SetBoardingVeterans(result.veterans);
+
+	// Count the dead of both sides. You are part of your own crew, but not one of your men.
+	const int lost = clamp(result.lost, 0, max(0, you->Crew() - 1));
+	if(lost)
+	{
+		you->AddCrew(-lost);
+		player.AddBoardingCasualties(victim, lost);
+		player.LoseCrewPay(lost);
+		report.push_back("You lost " + Format::Number(lost) + (lost == 1 ? " man" : " men") + " in the battle.");
+	}
+	// What the dead carried is gone, unless somebody picked it up.
+	int weapons = 0;
+	for(const auto &[name, amount] : result.weaponsLost)
+	{
+		const Outfit *outfit = GameData::Outfits().Find(name);
+		const int count = outfit ? min(amount, you->OutfitCount(outfit)) : 0;
+		if(count > 0)
+		{
+			you->AddOutfit(outfit, -count);
+			weapons += count;
+		}
+	}
+	if(weapons)
+		report.push_back(Format::Number(weapons) + (weapons == 1 ? " weapon" : " weapons") + " stayed behind with the dead.");
+
+	const Government *government = victim->GetGovernment();
+	victim->AddCrew(-clamp(result.fallen, 0, victim->Crew()));
+	if(result.shot && government)
+	{
+		government->AddReputation(-result.shot);
+		report.push_back("You lost " + Format::Number(result.shot) + " reputation with the "
+			+ government->DisplayName() + " for shooting people who had surrendered.");
+	}
+	boardingState |= BoardingBattle::ALERT;
+	if(result.beaten)
+		boardingState |= BoardingBattle::BEATEN;
+
+	if(result.outcome == "dead")
+	{
+		report.push_back("You have been killed. Your ship is lost.");
+		you->WasCaptured(victim);
+		playerDied = true;
+		if(result.sabotage)
+			victim->Destroy();
+		Close();
+		return;
+	}
+	if(result.outcome == "blown")
+	{
+		// The ship burns and explodes the same way as any other ship.
+		if(result.sabotage && government)
+		{
+			government->Offend(ShipEvent::DESTROY, victim->CrewValue());
+			player.HandleEvent(ShipEvent(you, victim, ShipEvent::DESTROY), GetUI());
+		}
+		victim->Destroy();
+		report.push_back("The " + victim->GivenName() + " blew up.");
+		if(result.damaged)
+		{
+			you->DamageByDockedShip(.35);
+			report.push_back("Your ship was still docked, and the explosion damaged it.");
+		}
+	}
+	else if(result.outcome == "capture" && canCapture)
+		TakeOver(result.joined);
+	else if(result.outcome == "steal")
+	{
+		int count = 0;
+		for(const auto &[index, amount] : result.taken)
+			if(index >= 0 && static_cast<size_t>(index) < plunder.size() && amount > 0)
+				count += TakePlunder(plunder[index], min(amount, plunder[index].Count()));
+		if(count)
+		{
+			boardingState |= BoardingBattle::STRIPPED;
+			report.push_back("You took " + Format::Number(count) + (count == 1 ? " item" : " items")
+				+ " from the " + victim->GivenName() + ".");
+		}
+	}
+	else if(!result.beaten)
+		report.push_back("You left the " + victim->GivenName() + ". Its crew will be ready if you come back.");
+
+	player.SetBoardingState(victim, boardingState);
+	Close();
+}
+
+
+
+void BoardingPanel::Close()
+{
+	for(const string &message : report)
+		Messages::Add({message, GameData::MessageCategories().Get("normal")});
+	report.clear();
+	KeyDown('d', 0, Command(), true);
 }
 
 

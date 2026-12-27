@@ -418,6 +418,14 @@ void GamerulesPanel::DrawGamerules()
 		"Crew Pay Settings",
 		Gamerules::MONTHLY_CREW_PAY,
 		Gamerules::MONTHLY_CREW_PAY_AMOUNT,
+		"",
+		"Boarding Settings",
+		Gamerules::QUICK_BOARDING,
+		Gamerules::BOARDING_DIFFICULTY,
+		Gamerules::BOARDING_LOCKED_DOOR,
+		Gamerules::BOARDING_SUBTITLES,
+		Gamerules::LOUD_MUSIC,
+		Gamerules::STEALTH_MUSIC,
 	};
 
 	bool isCategory = true;

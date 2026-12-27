@@ -98,6 +98,13 @@ public:
 		STRICT,
 	};
 
+	// How hard the battles inside of other ships are.
+	enum class BoardingDifficulty : int_fast8_t {
+		EASY = 0,
+		NORMAL,
+		HARD
+	};
+
 
 public:
 	// Identifiers for specific gamerules.
@@ -162,6 +169,12 @@ public:
 	static const std::string PROTECT_DISABLED_OWN_HIT_CHANCE;
 	static const std::string MONTHLY_CREW_PAY;
 	static const std::string MONTHLY_CREW_PAY_AMOUNT;
+	static const std::string QUICK_BOARDING;
+	static const std::string BOARDING_DIFFICULTY;
+	static const std::string BOARDING_LOCKED_DOOR;
+	static const std::string BOARDING_SUBTITLES;
+	static const std::string LOUD_MUSIC;
+	static const std::string STEALTH_MUSIC;
 
 
 public:
@@ -261,6 +274,12 @@ public:
 	// Whether crew are paid once per month instead of daily, and how much.
 	bool MonthlyCrewPay() const;
 	int MonthlyCrewPayAmount() const;
+	// Whether ships are boarded without a battle inside of them. If there is a
+	// battle, how hard it is, and how likely the captain locks his door.
+	bool QuickBoarding() const;
+	BoardingDifficulty GetBoardingDifficulty() const;
+	double BoardingLockedDoor() const;
+	bool BoardingSubtitles() const;
 
 	bool operator==(const Gamerules &other) const;
 
@@ -344,6 +363,10 @@ private:
 		double protectDisabledOwnHitChance = .3333;
 		bool monthlyCrewPay = true;
 		int monthlyCrewPayAmount = 1000;
+		bool quickBoarding = false;
+		BoardingDifficulty boardingDifficulty = BoardingDifficulty::HARD;
+		double boardingLockedDoor = .35;
+		bool boardingSubtitles = true;
 
 		// Miscellaneous rules that are only used by the game data and not by the engine.
 		std::map<std::string, int> miscRules;

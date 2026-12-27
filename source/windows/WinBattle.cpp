@@ -172,6 +172,11 @@ namespace {
 		return out;
 	}
 
+	void Note(const string &text)
+	{
+		Logger::Log("Battle: " + text, Logger::Level::INFO);
+	}
+
 	string Code(HRESULT code)
 	{
 		char text[16];
@@ -328,9 +333,11 @@ namespace {
 
 	void OnController(ICoreWebView2Controller *created)
 	{
+		Note("the page is there.");
 		controller = created;
 		controller->AddRef();
 		Fit(true);
+		Note("it fills the window.");
 
 		ICoreWebView2 *view = nullptr;
 		if(FAILED(controller->get_CoreWebView2(&view)) || !view)
@@ -371,10 +378,12 @@ namespace {
 			Fail("WebView2 is too old, " + Code(code));
 			return;
 		}
+		Note("the folders are open.");
 		// An update of the game must not show old files.
 		view->CallDevToolsProtocolMethod(L"Network.enable", L"{}", nullptr);
 		view->CallDevToolsProtocolMethod(L"Network.setCacheDisabled", L"{\"cacheDisabled\":true}", nullptr);
 
+		Note("the cache is off.");
 		EventRegistrationToken token;
 		auto *onMessage = new MessageHandler([](ICoreWebView2 *, ICoreWebView2WebMessageReceivedEventArgs *arguments)
 		{
@@ -408,6 +417,7 @@ namespace {
 		view->add_NewWindowRequested(onNewWindow, &token);
 		onNewWindow->Release();
 
+		Note("the page can talk to the game.");
 		const int current = page;
 		view->AddRef();
 		auto *onScript = new ScriptHandler([view, current](HRESULT code, LPCWSTR)
@@ -416,6 +426,7 @@ namespace {
 			{
 				if(SUCCEEDED(code))
 					code = view->Navigate((L"https://" + BATTLE_HOST + L"/index.html").c_str());
+				Note("loading.");
 				if(FAILED(code))
 					Fail("the page did not load, " + Code(code));
 				else if(controller)
@@ -443,6 +454,7 @@ namespace {
 			else
 				OnController(created);
 		});
+		Note("WebView2 has started.");
 		const HRESULT code = environment->CreateCoreWebView2Controller(window, onController);
 		onController->Release();
 		if(FAILED(code))
@@ -486,6 +498,7 @@ namespace {
 			else
 				OpenPage();
 		});
+		Note("starting WebView2.");
 		const filesystem::path folder = Files::Config() / "battle";
 		const HRESULT code = create(nullptr, filesystem::absolute(folder).make_preferred().c_str(), nullptr, onEnvironment);
 		onEnvironment->Release();

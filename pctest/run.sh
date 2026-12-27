@@ -11,6 +11,7 @@ for i in $(seq 1 30); do sleep 8; python pctest/io.py look land | tee land.txt |
 S key d wait 14 key enter wait 2 key enter wait 2 hold b 2
 for i in $(seq 1 60); do grep -q WebView2 "$C/errors.txt" && break; sleep 5; [ $((i%20)) = 0 ] && S look 4_wait_$i key enter wait 1 hold b 2; done; echo "## boarding after $i"
 for i in $(seq 1 24); do grep -q "ready after\|failed" "$C/errors.txt" && break; sleep 5; done; sleep 5; S look 5_battle; { tasklist | grep -ic msedgewebview2; tail -4 "$C/errors.txt"; } | N
+tasklist | grep -q "Endless Sky" || { echo "## THE GAME IS GONE"; powershell -c "Get-WinEvent -FilterHashtable @{LogName='Application'} -MaxEvents 30 | Where-Object { \$_.ProviderName -match 'Application Error|Windows Error|Hang' } | Select-Object -First 3 | ForEach-Object { \$_.Message }" | N; exit 0; }
 S tap Attempt wait 25 look 6_ship tap Board wait 25 look 6_ship key k wait 2 look 7_keys key k wait 1 hold w 2 key esc wait 3 look 8_pause
 S tap space wait 4 look 9_ask tap yes wait 5 look 10_after; { ls "$C"; tail -5 "$C/errors.txt"; tasklist | grep -i "endless"; tasklist | grep -ic msedgewebview2; } | N; taskkill //F //IM "Endless Sky.exe" > /dev/null; true
 

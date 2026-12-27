@@ -119,6 +119,7 @@ const string Gamerules::MONTHLY_CREW_PAY_AMOUNT = "monthly crew pay amount";
 const string Gamerules::QUICK_BOARDING = "quick boarding";
 const string Gamerules::BOARDING_DIFFICULTY = "boarding difficulty";
 const string Gamerules::BOARDING_LOCKED_DOOR = "boarding locked door";
+const string Gamerules::BOARDING_SUBTITLES = "boarding subtitles";
 const string Gamerules::LOUD_MUSIC = "loud music";
 const string Gamerules::STEALTH_MUSIC = "stealth music";
 
@@ -1250,6 +1251,15 @@ Gamerules::Gamerules()
 		return std::nullopt;
 	});
 
+	settings[BOARDING_SUBTITLES] = Setting::TrueFalse("Subtitles");
+	settings[BOARDING_SUBTITLES].SetOnToggleFunc([this](UI *) -> void {
+		storage.boardingSubtitles = !storage.boardingSubtitles;
+	});
+	settings[BOARDING_SUBTITLES].SetResetRuleFunc([this](const Gamerules &preset) -> optional<int> {
+		storage.boardingSubtitles = preset.storage.boardingSubtitles;
+		return storage.boardingSubtitles;
+	});
+
 	// The songs belong to the device, and not to the pilot. They are not saved here.
 	for(const bool isLoud : {true, false})
 	{
@@ -1556,6 +1566,8 @@ void Gamerules::Load(const DataNode &node)
 		}
 		else if(key == BOARDING_LOCKED_DOOR)
 			storage.boardingLockedDoor = clamp(child.Value(1), 0., 1.);
+		else if(key == BOARDING_SUBTITLES)
+			storage.boardingSubtitles = child.BoolValue(1);
 		else
 			storage.miscRules[key] = child.IsNumber(1) ? child.Value(1) : child.BoolValue(1);
 	}
@@ -1752,6 +1764,8 @@ void Gamerules::Save(DataWriter &out, const Gamerules &preset) const
 		}
 		if(storage.boardingLockedDoor != preset.storage.boardingLockedDoor)
 			out.Write(BOARDING_LOCKED_DOOR, storage.boardingLockedDoor);
+		if(storage.boardingSubtitles != preset.storage.boardingSubtitles)
+			out.Write(BOARDING_SUBTITLES, storage.boardingSubtitles ? 1 : 0);
 		if(storage.takeOffProtection != preset.storage.takeOffProtection)
 		{
 			if(storage.takeOffProtection == TakeOffProtection::OFF)
@@ -2324,6 +2338,13 @@ double Gamerules::BoardingLockedDoor() const
 
 
 
+bool Gamerules::BoardingSubtitles() const
+{
+	return storage.boardingSubtitles;
+}
+
+
+
 bool Gamerules::operator==(const Gamerules &other) const
 {
 	return name == other.name && storage == other.storage;
@@ -2344,6 +2365,7 @@ void Gamerules::SyncSettings()
 	settings[PROTECT_DISABLED].SetIndex(ProtectDisabledShips());
 	settings[MONTHLY_CREW_PAY].SetIndex(MonthlyCrewPay());
 	settings[QUICK_BOARDING].SetIndex(QuickBoarding());
+	settings[BOARDING_SUBTITLES].SetIndex(BoardingSubtitles());
 	settings[BOARDING_DIFFICULTY].SetIndex(static_cast<int>(GetBoardingDifficulty()));
 	settings[FRIENDLY_FIRE_CARRIER_EXCEPTION].SetIndex(FriendlyFireCarrierException());
 	settings[CROSSFIRE_DISABLED_ONLY].SetIndex(CrossfireDisabledOnly(false));

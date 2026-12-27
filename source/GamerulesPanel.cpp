@@ -423,6 +423,7 @@ void GamerulesPanel::DrawGamerules()
 		Gamerules::QUICK_BOARDING,
 		Gamerules::BOARDING_DIFFICULTY,
 		Gamerules::BOARDING_LOCKED_DOOR,
+		Gamerules::BOARDING_SUBTITLES,
 		Gamerules::LOUD_MUSIC,
 		Gamerules::STEALTH_MUSIC,
 	};

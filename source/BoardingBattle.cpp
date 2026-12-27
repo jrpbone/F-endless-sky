@@ -210,6 +210,7 @@ void BoardingBattle::Start(const Ship &you, const Ship &victim, const Setup &set
 		<< ",\"alert\":" << (setup.isAlert ? 1 : 0)
 		<< ",\"level\":" << Quote(LEVEL[clamp(static_cast<int>(rules.GetBoardingDifficulty()), 0, 2)])
 		<< ",\"lock\":" << Number(rules.BoardingLockedDoor())
+		<< ",\"subs\":" << (rules.BoardingSubtitles() ? 1 : 0)
 		<< ",\"vets\":" << Quote(setup.veterans)
 		<< ",\"parts\":[";
 	bool isFirst = true;

@@ -172,6 +172,7 @@ public:
 	static const std::string QUICK_BOARDING;
 	static const std::string BOARDING_DIFFICULTY;
 	static const std::string BOARDING_LOCKED_DOOR;
+	static const std::string BOARDING_SUBTITLES;
 	static const std::string LOUD_MUSIC;
 	static const std::string STEALTH_MUSIC;
 
@@ -278,6 +279,7 @@ public:
 	bool QuickBoarding() const;
 	BoardingDifficulty GetBoardingDifficulty() const;
 	double BoardingLockedDoor() const;
+	bool BoardingSubtitles() const;
 
 	bool operator==(const Gamerules &other) const;
 
@@ -364,6 +366,7 @@ private:
 		bool quickBoarding = false;
 		BoardingDifficulty boardingDifficulty = BoardingDifficulty::HARD;
 		double boardingLockedDoor = .35;
+		bool boardingSubtitles = true;
 
 		// Miscellaneous rules that are only used by the game data and not by the engine.
 		std::map<std::string, int> miscRules;

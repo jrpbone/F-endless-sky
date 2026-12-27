@@ -2116,6 +2116,9 @@ tip "Battle difficulty"
 tip "Locked captain's door"
 	`How often the captain locks himself in. Then you have to blow his door.`
 
+tip "Subtitles"
+	`Show what your people, your ship, and the enemies say during a boarding battle.`
+
 tip "Loud music"
 	`Pick a song from your device. It plays when you go in loud. Tap again to remove it.`
 

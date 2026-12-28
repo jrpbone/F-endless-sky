@@ -18,6 +18,109 @@ Comment: The models, textures and sounds are taken from or based on those of
  The landscape pictures on the walls are by @harro.eu, and licensed under
  CC-BY-SA-4.0.
 
+Files:
+ android/app/src/main/assets/battle/out/a_body.mp3
+ android/app/src/main/assets/battle/out/a_boom.mp3
+ android/app/src/main/assets/battle/out/a_bounce.mp3
+ android/app/src/main/assets/battle/out/a_breath.mp3
+ android/app/src/main/assets/battle/out/a_charge.mp3
+ android/app/src/main/assets/battle/out/a_clunk.mp3
+ android/app/src/main/assets/battle/out/a_creak.mp3
+ android/app/src/main/assets/battle/out/a_cry.mp3
+ android/app/src/main/assets/battle/out/a_die1.mp3
+ android/app/src/main/assets/battle/out/a_die2.mp3
+ android/app/src/main/assets/battle/out/a_die3.mp3
+ android/app/src/main/assets/battle/out/a_dry.mp3
+ android/app/src/main/assets/battle/out/a_heatup.mp3
+ android/app/src/main/assets/battle/out/a_hit.mp3
+ android/app/src/main/assets/battle/out/a_hitbody.mp3
+ android/app/src/main/assets/battle/out/a_hook.mp3
+ android/app/src/main/assets/battle/out/a_hum.mp3
+ android/app/src/main/assets/battle/out/a_impact.mp3
+ android/app/src/main/assets/battle/out/a_land.mp3
+ android/app/src/main/assets/battle/out/a_latch.mp3
+ android/app/src/main/assets/battle/out/a_lever.mp3
+ android/app/src/main/assets/battle/out/a_nuke.mp3
+ android/app/src/main/assets/battle/out/a_overheat.mp3
+ android/app/src/main/assets/battle/out/a_pain.mp3
+ android/app/src/main/assets/battle/out/a_pain2.mp3
+ android/app/src/main/assets/battle/out/a_pickup.mp3
+ android/app/src/main/assets/battle/out/a_pin.mp3
+ android/app/src/main/assets/battle/out/a_pulse2.mp3
+ android/app/src/main/assets/battle/out/a_punch.mp3
+ android/app/src/main/assets/battle/out/a_ratchet.mp3
+ android/app/src/main/assets/battle/out/a_reload.mp3
+ android/app/src/main/assets/battle/out/a_ric1.mp3
+ android/app/src/main/assets/battle/out/a_ric2.mp3
+ android/app/src/main/assets/battle/out/a_rope.mp3
+ android/app/src/main/assets/battle/out/a_seat.mp3
+ android/app/src/main/assets/battle/out/a_spoon.mp3
+ android/app/src/main/assets/battle/out/a_steam.mp3
+ android/app/src/main/assets/battle/out/a_step1.mp3
+ android/app/src/main/assets/battle/out/a_step2.mp3
+ android/app/src/main/assets/battle/out/a_step3.mp3
+ android/app/src/main/assets/battle/out/a_step4.mp3
+ android/app/src/main/assets/battle/out/a_swing.mp3
+ android/app/src/main/assets/battle/out/a_take.mp3
+ android/app/src/main/assets/battle/out/a_throw.mp3
+ android/app/src/main/assets/battle/out/a_tick.mp3
+ android/app/src/main/assets/battle/out/a_torch.mp3
+ android/app/src/main/assets/battle/out/a_unlatch.mp3
+ android/app/src/main/assets/battle/out/a_whip.mp3
+ android/app/src/main/assets/battle/out/a_whoosh.mp3
+ android/app/src/main/assets/battle/out/a_winch.mp3
+ android/app/src/main/assets/battle/out/a_xhuge.mp3
+ android/app/src/main/assets/battle/out/a_xlarge.mp3
+Copyright: Contributors of OpenGameArt.org, among them the makers of The Free Firearm Sound Library
+License: CC0
+Comment: Real recordings, cut and mixed for the boarding battles.  From these entries on https://opengameart.org/content/ :
+ 100-cc0-metal-and-wood-sfx
+ 25-cc0-bang-firework-sfx
+ 27-metal-audio-samples-sfx
+ 37-hitspunches
+ 68-workshop-sounds
+ 75-cc0-breaking-falling-hit-sfx
+ airvent-loop
+ battle-at-sea
+ chain-winch-sounds
+ compressed-gas-leak-sfx
+ electric-buzz
+ electricity-sound-effects-0
+ equipment-clicks-iii
+ flare-ignition
+ grunts-male-death-and-pain
+ gun-reload-sound-effects
+ gun-reload-sounds
+ handgun-reload-sound-effect
+ impact
+ metal-clang-sounds
+ metal-footsteps-on-concrete
+ metal-interactions
+ punch
+ sfx-circuit-breaker
+ sound-effects-pack
+ steam-release-sounds
+ swish-bamboo-stick-weapon-swhoshes
+ the-free-firearm-sound-library
+
+Files:
+ android/app/src/main/assets/battle/out/a_cshot.mp3
+ android/app/src/main/assets/battle/out/a_hshot.mp3
+ android/app/src/main/assets/battle/out/a_ishot.mp3
+ android/app/src/main/assets/battle/out/a_kshot.mp3
+ android/app/src/main/assets/battle/out/a_lshot.mp3
+ android/app/src/main/assets/battle/out/a_oshot.mp3
+ android/app/src/main/assets/battle/out/a_pshot.mp3
+ android/app/src/main/assets/battle/out/a_qshot.mp3
+ android/app/src/main/assets/battle/out/a_rshot.mp3
+ android/app/src/main/assets/battle/out/a_sshot.mp3
+ android/app/src/main/assets/battle/out/a_tshot.mp3
+ android/app/src/main/assets/battle/out/a_ushot.mp3
+ android/app/src/main/assets/battle/out/a_xshot.mp3
+Copyright: Team Xonotic and contributors
+License: GPL-3+
+Comment: A real gun from The Free Firearm Sound Library (CC0) mixed with the Xonotic sound that was here before.
+
 Files: android/app/src/main/assets/battle/out/el_*.bin
 Copyright: John Ralph P. Bone
 License: boarding-voices

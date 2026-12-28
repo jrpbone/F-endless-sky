@@ -118,6 +118,10 @@ public:
 	bool JoystickMove(const Point &p, int fid);
 	// Let go of the joystick. If it was only tapped, isTap is set to true.
 	bool JoystickUp(int fid, bool &isTap);
+	// The list of escorts can be scrolled.
+	bool IsOnEscortList(const Point &p) const;
+	bool CanScrollEscorts() const;
+	void ScrollEscorts(double distance);
 	int JoystickFinger() const;
 	// The flagship was tapped. Three taps in a row will end the formation.
 	void TapFlagship();

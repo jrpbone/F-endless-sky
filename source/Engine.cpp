@@ -2833,7 +2833,7 @@ bool Engine::JoystickDown(const Point &p, int fid)
 			|| p.Y() < max(box.Top(), .02 * Screen::Height()) || p.Y() > box.Bottom())
 		return false;
 	// The list of escorts is in the same corner.
-	if(!escorts.Click(p).empty())
+	if(escorts.Contains(p))
 		return false;
 
 	joystickFinger = fid;
@@ -2841,6 +2841,27 @@ bool Engine::JoystickDown(const Point &p, int fid)
 	joystickTravel = 0.;
 	joystickStart = chrono::steady_clock::now();
 	return true;
+}
+
+
+
+bool Engine::IsOnEscortList(const Point &p) const
+{
+	return escorts.Contains(p);
+}
+
+
+
+bool Engine::CanScrollEscorts() const
+{
+	return escorts.CanScroll();
+}
+
+
+
+void Engine::ScrollEscorts(double distance)
+{
+	escorts.Scroll(distance);
 }
 
 

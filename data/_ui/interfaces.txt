@@ -1785,8 +1785,8 @@ interface "hud"
 	
 	# Other HUD elements:
 	box "escorts"
-		from 0 442 top left
-		to 160 0 bottom left
+		from 0 470 top left
+		to 100 -4 bottom left
 	box "messages"
 		from 180 0 bottom left
 		to -375 -100 bottom right
@@ -1827,7 +1827,7 @@ interface "starfield"
 
 interface "escort element"
 	value "width" 80
-	value "basic height" 25
+	value "basic height" 30
 	value "system label height" 15
 
 	anchor top left
@@ -3263,13 +3263,13 @@ interface "main buttons" bottom right
 	visible if "can afterburner"
 	active
 	sprite "ui/round_button_bg"
-		center 104 478
+		center 144 478
 		dimensions 72 72
 	sprite "ui/icon_afterburner"
-		center 104 478
+		center 144 478
 		dimensions 53 53
 	button "Fire afterburner"
-		center 104 478
+		center 144 478
 		radius 36
 
 	customizable
@@ -3289,10 +3289,10 @@ interface "main buttons" bottom right
 	box "onscreen joystick"
 		center 128 -128
 		dimensions 192 192
-	# The list of escorts, which starts below the afterburner button.
+	# The list of escorts: one column that ends just below the target display.
 	box "escorts"
-		from 0 525 top left
-		to 160 0 bottom left
+		from 0 470 top left
+		to 100 -4 bottom left
 	# Where a touch will bring up the joystick. This leaves out a strip along the
 	# bottom of the screen, where the system watches for its own gestures.
 	box "onscreen joystick area"

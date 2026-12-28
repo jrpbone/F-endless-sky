@@ -23,6 +23,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "Point.h"
 #include "Rectangle.h"
 #include "Ship.h"
+#include "shader/FillShader.h"
 #include "image/Sprite.h"
 #include "System.h"
 
@@ -52,21 +53,33 @@ void EscortDisplay::Add(const shared_ptr<Ship> &ship, bool isHere, bool systemNa
 
 
 
-// Draw as many escort icons as will fit in the given bounding box.
+// Draw the escorts in a single column. The list grows upward from the bottom of
+// the given box. If it is taller than the box, it can be scrolled.
 void EscortDisplay::Draw(const Rectangle &bounds) const
 {
-	const int width = element->GetValue("width");
+	const double width = element->GetValue("width");
 
-	// Figure out how much space there is for the icons.
-	int maxColumns = max(1., bounds.Width() / width);
-	MergeStacks(maxColumns, bounds.Height());
+	MergeStacks();
 	icons.sort();
 	stacks.clear();
 	zones.clear();
-	static const Set<Color> &colors = GameData::Colors();
+	area = Rectangle();
+	if(icons.empty())
+	{
+		scroll = maxScroll = 0.;
+		return;
+	}
 
-	// Top left corner of the current escort icon.
-	Point corner = Point(bounds.Left(), bounds.Bottom());
+	double total = 0.;
+	for(const Icon &escort : icons)
+		if(escort.sprite)
+			total += escort.Height();
+	const double visible = min(total, bounds.Height());
+	maxScroll = max(0., total - visible);
+	scroll = max(0., min(maxScroll, scroll));
+	const double top = bounds.Bottom() - visible;
+	area = Rectangle::WithCorners(Point(bounds.Left(), top), bounds.BottomRight());
+	static const Set<Color> &colors = GameData::Colors();
 
 	const Color &disabledColor = *colors.Get("escort disabled");
 	const Color &elsewhereColor = *colors.Get("escort elsewhere");
@@ -75,24 +88,26 @@ void EscortDisplay::Draw(const Rectangle &bounds) const
 	const Color &hereColor = *colors.Get("escort present");
 	const Color &hostileColor = *colors.Get("escort hostile");
 
-	// using bounding rect instead of icon zone
-	//	const Point iconZoneOffset = element->GetBox("icon click zone").Center();
-	const Point iconZoneSize = { element->GetValue("width"), element->GetValue("basic height") };
-	bool isFirstIcon = true;
+	// Only whole icons are drawn, so the list always moves by complete rows.
+	double position = -scroll;
+	// Top left corner of the current escort icon.
+	Point corner(bounds.Left(), top);
+	bool isFirst = true;
 	for(const Icon &escort : icons)
 	{
 		if(!escort.sprite)
 			continue;
 
-		Information info;
+		const double y = position;
+		position += escort.Height();
+		if(y < -.5 * escort.Height())
+			continue;
+		// Show only as many escorts as there is room for on screen.
+		if(!isFirst && corner.Y() + escort.Height() > bounds.Bottom() + .5)
+			break;
+		isFirst = false;
 
-		corner.Y() -= escort.Height();
-		// Show only as many escorts as we have room for on screen.
-		if(corner.Y() <= bounds.Top() && !isFirstIcon)
-		{
-			corner.X() += width;
-			corner.Y() = bounds.Bottom() - escort.Height();
-		}
+		Information info;
 
 		// Draw the system name for any escort not in the current system.
 		if(!escort.system.empty())
@@ -122,7 +137,7 @@ void EscortDisplay::Draw(const Rectangle &bounds) const
 		// Figure out what scale should be applied to the ship sprite.
 		info.SetSprite("icon", escort.sprite);
 		info.SetOutlineColor(color);
-		zones.emplace_back(corner, iconZoneSize);
+		zones.push_back(Rectangle::FromCorner(corner, Point(bounds.Width(), escort.Height())));
 		stacks.push_back(escort.ships);
 		// Draw the number of ships in this stack.
 		if(escort.ships.size() > 1)
@@ -152,7 +167,19 @@ void EscortDisplay::Draw(const Rectangle &bounds) const
 
 		element->Draw(info);
 
-		isFirstIcon = false;
+		corner.Y() += escort.Height();
+	}
+
+	// Show which part of the list this is.
+	if(maxScroll > 0.)
+	{
+		const Color &dim = *colors.Get("dim");
+		const Color &bright = *colors.Get("medium");
+		const double x = bounds.Left() + 2.;
+		const double length = max(24., visible * visible / total);
+		const double offset = (visible - length) * scroll / maxScroll;
+		FillShader::Fill(Rectangle::WithCorners(Point(x, top), Point(x + 2., top + visible)), dim);
+		FillShader::Fill(Rectangle::WithCorners(Point(x, top + offset), Point(x + 2., top + offset + length)), bright);
 	}
 }
 
@@ -168,6 +195,29 @@ const vector<weak_ptr<Ship>> &EscortDisplay::Click(const Point &point) const
 
 	static const vector<weak_ptr<Ship>> EMPTY;
 	return EMPTY;
+}
+
+
+
+// Check if the given point is anywhere on the list.
+bool EscortDisplay::Contains(const Point &point) const
+{
+	return !zones.empty() && area.Contains(point);
+}
+
+
+
+bool EscortDisplay::CanScroll() const
+{
+	return maxScroll > 0.;
+}
+
+
+
+// Move the list. A positive number shows what is further down.
+void EscortDisplay::Scroll(double distance)
+{
+	scroll = max(0., min(maxScroll, scroll + distance));
 }
 
 
@@ -231,49 +281,10 @@ void EscortDisplay::Icon::Merge(const Icon &other)
 
 
 
-void EscortDisplay::MergeStacks(int columns, int maxHeight) const
+// Place all ships of the same kind in a group. Nothing else needs to be merged,
+// because a list that is too long can be scrolled.
+void EscortDisplay::MergeStacks() const
 {
-	if(icons.empty())
-		return;
-	// Goals:
-	// 	* Place all ships in a group, even if there is room to display them
-	// 	  separately.
-	//		* Display all ships, even if we have to group ships together that do
-	//		  not share an icon.
-	//		* If you have to collapse unrelated ships into a single icon, prefer
-	//		  ships not in the system.
-
-	int height = 0;
-	int column = 0;
-	int iconsInLastColumn = 0;
-	auto RecomputeSize = [&]()
-	{
-		// Note that when merging items, we can't incrementally decrease the
-		// size because we don't know how large the previous columns were. It may
-		// be possible to only do the full recompute only when we cross the
-		// column boundary.
-		height = 0;
-		column = 0;
-		iconsInLastColumn = 0;
-		for(Icon &icon : icons)
-		{
-			height += icon.Height();
-			if(height >= maxHeight && iconsInLastColumn > 0)
-			{
-				iconsInLastColumn = 0;
-				++column;
-				height = icon.Height();
-			}
-			++iconsInLastColumn;
-		}
-	};
-
-	auto TooBig = [&]()
-	{
-		return column > columns || (column == columns && height > 0);
-	};
-
-	// Collapse all ships into groups by icon, location, and hostility
 	for(auto it = icons.begin(); it != icons.end(); ++it)
 	{
 		auto it2 = it;
@@ -288,51 +299,6 @@ void EscortDisplay::MergeStacks(int columns, int maxHeight) const
 			}
 			else
 				++it2;
-		}
-	}
-
-	RecomputeSize();
-
-	if(TooBig())
-	{
-		// There isn't enough room. Merge out-of-system ships even if they
-		// don't have matching icons.
-		for(auto it = icons.begin(); it != icons.end() && TooBig(); ++it)
-		{
-			if(!it->isHere)
-			{
-				auto it2 = it;
-				for(++it2; it2 != icons.end() && TooBig();)
-				{
-					if(!it2->isHere &&
-						it->sprite == it2->sprite &&
-						it->isHostile == it2->isHostile)
-					{
-						it->Merge(*it2);
-						it2 = icons.erase(it2);
-
-						RecomputeSize();
-					}
-					else
-						++it2;
-				}
-			}
-		}
-	}
-
-	if(TooBig())
-	{
-		// Still too big. Start collapsing all icons from lowest to highest
-		// priority, regardless of status or location
-		icons.sort();
-		auto it = icons.end();
-		--it;
-		while(TooBig() && it != icons.begin())
-		{
-			--it;
-			it->Merge(icons.back());
-			icons.pop_back();
-			RecomputeSize();
 		}
 	}
 }

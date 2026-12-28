@@ -542,8 +542,8 @@ bool BoardingBattle::IsDefended(const Ship &you, const Ship &attacker)
 {
 #ifdef ES_BATTLES
 	const Gamerules &rules = GameData::GetGamerules();
-	// A pilot alone in a small ship has nobody to fight with, and no room for it.
-	return rules.BoardingDefense() && !rules.QuickBoarding() && you.Crew() > 1 && attacker.Crew() > 1;
+	// The player can fight alone, and so can a pirate.
+	return rules.BoardingDefense() && !rules.QuickBoarding() && you.Crew() && attacker.Crew();
 #else
 	return false;
 #endif

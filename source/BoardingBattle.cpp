@@ -22,6 +22,9 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "Government.h"
 #include "Outfit.h"
 #include "Ship.h"
+#include "image/Sprite.h"
+#include "StellarObject.h"
+#include "System.h"
 
 #ifdef __ANDROID__
 #include "AndroidBattle.h"
@@ -32,6 +35,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #endif
 
 #include <algorithm>
+#include <cmath>
 #include <sstream>
 
 using namespace std;
@@ -109,6 +113,42 @@ namespace {
 		const string &name = government->TrueName();
 		return name.starts_with("Pirate") || name.starts_with("Korath") || name.starts_with("Marauder")
 			|| name == "Hai (Unfettered)" || name.starts_with("Bounty");
+	}
+
+	// Describe what can be seen from this ship: the closest planet, moon or station,
+	// how far away and how big it is, and the star that lights it.
+	string Surroundings(const Ship &ship)
+	{
+		if(!ship.GetSystem())
+			return "null";
+		const StellarObject *closest = nullptr;
+		const StellarObject *star = nullptr;
+		double distance = 0.;
+		for(const StellarObject &object : ship.GetSystem()->Objects())
+		{
+			if(!object.HasSprite())
+				continue;
+			if(object.GetSprite()->Name().starts_with("star/"))
+			{
+				if(!star || object.Radius() > star->Radius())
+					star = &object;
+				continue;
+			}
+			if(!object.GetSprite()->Name().starts_with("planet/"))
+				continue;
+			const double d = max(0., ship.Position().Distance(object.Position()) - object.Radius());
+			if(!closest || d < distance)
+			{
+				closest = &object;
+				distance = d;
+			}
+		}
+		ostringstream out;
+		out << "{\"planet\":" << Quote(closest ? closest->GetSprite()->Name() : "")
+			<< ",\"star\":" << Quote(star ? star->GetSprite()->Name() : "")
+			<< ",\"d\":" << Number(round(distance))
+			<< ",\"r\":" << Number(closest ? round(closest->Radius()) : 0.) << '}';
+		return out.str();
 	}
 }
 
@@ -216,6 +256,7 @@ void BoardingBattle::Start(const Ship &you, const Ship &victim, const Setup &set
 		<< ",\"lock\":" << Number(rules.BoardingLockedDoor())
 		<< ",\"subs\":" << (rules.BoardingSubtitles() ? 1 : 0)
 		<< ",\"vets\":" << Quote(setup.veterans)
+		<< ",\"place\":" << Surroundings(victim)
 		<< ",\"parts\":[";
 	bool isFirst = true;
 	for(const Item &item : setup.items)

@@ -149,6 +149,9 @@ namespace {
 
 	// Everything about the battle that is open.
 	HWND window = nullptr;
+	// If the game fills the whole screen, the graphics driver puts its picture directly on the
+	// screen, and nothing that is inside the window can be seen. The battle then needs its own window.
+	HWND cover = nullptr;
 	ICoreWebView2Environment *environment = nullptr;
 	ICoreWebView2Controller *controller = nullptr;
 	string request;
@@ -257,6 +260,73 @@ namespace {
 		return hasWebView;
 	}
 
+	// The window that holds the page.
+	HWND Holder()
+	{
+		return cover ? cover : window;
+	}
+
+	LRESULT CALLBACK OnCover(HWND handle, UINT message, WPARAM first, LPARAM second)
+	{
+		if(message == WM_SETFOCUS && controller)
+		{
+			controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+			return 0;
+		}
+		// Closing the battle means closing the game.
+		if(message == WM_CLOSE)
+		{
+			PostMessageW(window, WM_CLOSE, 0, 0);
+			return 0;
+		}
+		return DefWindowProcW(handle, message, first, second);
+	}
+
+	// The part of the screen that the game fills.
+	bool Area(RECT &area)
+	{
+		POINT corner = {};
+		if(!GetClientRect(window, &area) || area.right <= 0 || area.bottom <= 0 || !ClientToScreen(window, &corner))
+			return false;
+		OffsetRect(&area, corner.x, corner.y);
+		return true;
+	}
+
+	void OpenCover()
+	{
+		RECT area;
+		MONITORINFO monitor = {};
+		monitor.cbSize = sizeof(monitor);
+		if(cover || !Area(area) || !GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &monitor)
+				|| !EqualRect(&area, &monitor.rcMonitor))
+			return;
+		static const bool isKnown = []() -> bool
+		{
+			WNDCLASSEXW type = {};
+			type.cbSize = sizeof(type);
+			type.lpfnWndProc = OnCover;
+			type.hInstance = GetModuleHandleW(nullptr);
+			type.hCursor = LoadCursorW(nullptr, reinterpret_cast<LPCWSTR>(IDC_ARROW));
+			type.hbrBackground = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));
+			type.lpszClassName = L"EndlessBattle";
+			return RegisterClassExW(&type);
+		}();
+		if(!isKnown)
+			return;
+		// The game owns it, so it always stays in front of the game, and is minimized together with it.
+		cover = CreateWindowExW(0, L"EndlessBattle", L"Endless Sky", WS_POPUP | WS_CLIPCHILDREN,
+			area.left, area.top, area.right - area.left, area.bottom - area.top, window, nullptr,
+			GetModuleHandleW(nullptr), nullptr);
+		if(!cover)
+			return;
+		Note("the game fills the screen, so the battle has its own window.");
+		// Do not interrupt somebody who works on another screen.
+		const bool isFront = GetForegroundWindow() == window;
+		ShowWindow(cover, isFront ? SW_SHOW : SW_SHOWNOACTIVATE);
+		if(isFront)
+			SetForegroundWindow(cover);
+	}
+
 	void Close()
 	{
 		++page;
@@ -265,6 +335,13 @@ namespace {
 			controller->Close();
 			controller->Release();
 			controller = nullptr;
+		}
+		if(cover)
+		{
+			if(GetForegroundWindow() == cover)
+				SetForegroundWindow(window);
+			DestroyWindow(cover);
+			cover = nullptr;
 		}
 		// Now the keys belong to the game again.
 		if(window)
@@ -284,7 +361,14 @@ namespace {
 	void Fit(bool isForced)
 	{
 		RECT now;
-		if(!controller || !GetClientRect(window, &now))
+		if(cover && Area(now))
+		{
+			RECT old;
+			if(GetWindowRect(cover, &old) && !EqualRect(&old, &now))
+				SetWindowPos(cover, nullptr, now.left, now.top, now.right - now.left, now.bottom - now.top,
+					SWP_NOZORDER | SWP_NOACTIVATE);
+		}
+		if(!controller || !GetClientRect(Holder(), &now))
 			return;
 		if(!isForced && EqualRect(&now, &bounds))
 			return;
@@ -292,9 +376,9 @@ namespace {
 		if(now.right <= 0 || now.bottom <= 0)
 			return;
 		bounds = now;
-		const HDC context = GetDC(window);
+		const HDC context = GetDC(Holder());
 		const double scale = max(1., GetDeviceCaps(context, LOGPIXELSY) / 96.);
-		ReleaseDC(window, context);
+		ReleaseDC(Holder(), context);
 		const double zoom = clamp(min(now.right / scale / 1360., now.bottom / scale / 820.), .6, 3.);
 		controller->SetBoundsAndZoomFactor(now, zoom);
 	}
@@ -462,7 +546,7 @@ namespace {
 				OnController(created);
 		});
 		Note("WebView2 has started.");
-		const HRESULT code = environment->CreateCoreWebView2Controller(window, onController);
+		const HRESULT code = environment->CreateCoreWebView2Controller(Holder(), onController);
 		onController->Release();
 		if(FAILED(code))
 			Fail("WebView2 did not open, " + Code(code));
@@ -473,6 +557,7 @@ namespace {
 		++page;
 		isReady = false;
 		started = chrono::steady_clock::now();
+		OpenCover();
 		if(environment)
 		{
 			OpenPage();
@@ -606,7 +691,9 @@ string WinBattle::Poll()
 		Fail("it did not get ready");
 	Fit(false);
 	// After a click on the title bar or a switch between windows, the keys go back to the battle.
-	if(controller && GetForegroundWindow() == window && GetFocus() == window)
+	if(cover && GetForegroundWindow() == window)
+		SetForegroundWindow(cover);
+	if(controller && GetForegroundWindow() == Holder() && GetFocus() == Holder())
 		controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
 	return {};
 }

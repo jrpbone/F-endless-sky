@@ -3464,6 +3464,17 @@ void Ship::SetCondition(double shields, double hull)
 
 
 
+void Ship::Repair(double share)
+{
+	if(IsDestroyed())
+		return;
+	levels.hull = min(max(levels.hull, max(share * MaxHull(), minimumHull + 1.)), MaxHull());
+	disabledRecoveryCounter = 0;
+	isDisabled = false;
+}
+
+
+
 void Ship::Restore()
 {
 	levels.hull = 0.;

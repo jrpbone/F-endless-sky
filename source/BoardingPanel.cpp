@@ -170,7 +170,10 @@ void BoardingPanel::Step()
 		if(++battleStep < 3)
 			return;
 		battle = BattleState::RUNNING;
-		StartBattle();
+		if(ending.empty())
+			StartBattle();
+		else
+			EndBattle(ending);
 		return;
 	}
 
@@ -1025,8 +1028,7 @@ void BoardingPanel::Jettison(int count)
 
 
 
-// For now the battle does not change anything: the ship can still be boarded the usual way.
-void BoardingPanel::StartBattle()
+BoardingBattle::Setup BoardingPanel::Describe() const
 {
 	BoardingBattle::Setup setup;
 	for(const Plunder &item : plunder)
@@ -1050,9 +1052,23 @@ void BoardingPanel::StartBattle()
 		setup.noCapture = whyNoCapture;
 	setup.isAlert = boardingState & BoardingBattle::ALERT;
 	setup.veterans = player.BoardingVeterans();
-	setup.isCounterattack = isCounterattack;
 	setup.guests = player.Guests();
-	BoardingBattle::Start(*you, *victim, setup);
+	return setup;
+}
+
+
+
+void BoardingPanel::Finish(const string &text)
+{
+	battle = BattleState::WAITING;
+	ending = text;
+}
+
+
+
+void BoardingPanel::StartBattle()
+{
+	BoardingBattle::Start(*you, *victim, Describe());
 }
 
 
@@ -1182,6 +1198,44 @@ void BoardingPanel::TakeOver(int joined)
 
 
 
+void BoardingPanel::SwitchOver(const BoardingBattle::Result &result)
+{
+	// Whoever does not want to join is only a passenger.
+	const int people = you->Crew() + result.joined;
+	victim->AddCrew(-victim->Crew());
+	const BoardingBattle::Split split = BoardingBattle::ShareCrewSwitch(*you, *victim, people);
+	FinishCapture();
+	you->AddCrew(split.yours - you->Crew());
+	victim->AddCrew(split.captured - victim->Crew());
+	remainingCrew = max(0, people - result.joined - 1);
+	victim->SetLock(false);
+	player.SetFlagship(*victim);
+
+	// The missions come first, and then whatever the player chose.
+	CargoHold &from = you->Cargo();
+	CargoHold &to = victim->Cargo();
+	to.SetBunks(victim->Attributes().Get("bunks") - victim->Crew());
+	const map<const Mission *, int> missions = from.MissionCargo();
+	for(const auto &[mission, amount] : missions)
+		from.Transfer(mission, amount, to);
+	const map<const Mission *, int> passengers = from.PassengerList();
+	for(const auto &[mission, amount] : passengers)
+		from.TransferPassengers(mission, amount, to);
+	BoardingBattle::Haul(result, *you, *victim);
+
+	report.push_back("The " + victim->GivenName() + " is your flagship now, with a crew of "
+		+ Format::Number(split.captured) + ".");
+	report.push_back("The " + you->GivenName() + " is still yours" + (split.yours
+		? ", with a crew of " + Format::Number(split.yours) : ", but nobody is left to fly it") + ".");
+	if(from.HasMissionCargo() || from.Passengers())
+		report.push_back("Part of the cargo or passengers of your missions did not fit, and stayed on the "
+			+ you->GivenName() + ".");
+	if(split.left)
+		report.push_back(Format::Number(split.left) + " more wanted to join you, but there are no bunks for them.");
+}
+
+
+
 void BoardingPanel::MoveOver(int aboard, int joined)
 {
 	// Everybody who stayed on the old ship is gone with it.
@@ -1243,6 +1297,11 @@ void BoardingPanel::EndBattle(const string &text)
 		AddMessage("The battle could not be opened" + (result.why.empty() ? "." : ": " + result.why + "."));
 		return;
 	}
+	if(result.repaired)
+	{
+		you->Repair(.5);
+		report.push_back("You fixed the main power of your ship.");
+	}
 	BoardingBattle::Settle(result, *victim);
 	if(result.outcome == "cancel")
 	{
@@ -1289,7 +1348,7 @@ void BoardingPanel::EndBattle(const string &text)
 		boardingState |= BoardingBattle::BEATEN;
 
 	// Without a ship of your own, the other one is the only way out.
-	if(result.lostShip && result.outcome != "capture" && result.outcome != "dead")
+	if(result.lostShip && result.outcome != "capture" && result.outcome != "switch" && result.outcome != "dead")
 	{
 		report.push_back("Your ship was destroyed, and you had no way to leave the " + victim->GivenName() + ".");
 		you->SelfDestruct();
@@ -1324,7 +1383,7 @@ void BoardingPanel::EndBattle(const string &text)
 			report.push_back("Your ship was still docked, and the explosion damaged it.");
 		}
 	}
-	else if(result.outcome == "capture" && canCapture && result.lostShip)
+	else if((result.outcome == "capture" || result.outcome == "switch") && canCapture && result.lostShip)
 	{
 		MoveOver(result.aboard, result.joined);
 		TakeGuests(result.refused);
@@ -1332,6 +1391,11 @@ void BoardingPanel::EndBattle(const string &text)
 	else if(result.outcome == "capture" && canCapture)
 	{
 		TakeOver(result.joined);
+		TakeGuests(result.refused);
+	}
+	else if(result.outcome == "switch" && canCapture)
+	{
+		SwitchOver(result);
 		TakeGuests(result.refused);
 	}
 	else if(result.outcome == "steal")
@@ -1377,8 +1441,9 @@ void BoardingPanel::AddMessage(const string &message)
 
 
 
-DefensePanel::DefensePanel(PlayerInfo &player, const shared_ptr<Ship> &attacker)
-	: player(player), you(player.FlagshipPtr()), attacker(attacker)
+DefensePanel::DefensePanel(PlayerInfo &player, const shared_ptr<Ship> &attacker, const string &standing)
+	: player(player), you(player.FlagshipPtr()), attacker(attacker), standing(standing),
+	isReady(!standing.empty())
 {
 	Audio::Pause();
 	SetInterruptible(false);
@@ -1395,16 +1460,24 @@ DefensePanel::~DefensePanel()
 
 void DefensePanel::Step()
 {
+	if(!isReady)
+		return;
 	// Let the empty screen be drawn first.
 	if(++step < 3)
 		return;
 	if(step == 3)
 	{
 		BoardingBattle::Setup setup;
+		if(BoardingBattle::IsAvailable(*attacker))
+		{
+			other = make_shared<BoardingPanel>(player, attacker, true);
+			setup = other->Describe();
+		}
 		setup.isDefense = true;
+		setup.standing = standing;
 		setup.veterans = player.BoardingVeterans();
 		setup.guests = player.Guests();
-		if(!BoardingBattle::HasRooms(*attacker))
+		if(!other)
 			setup.noReturn = "There is no way into their ship.";
 		BoardingBattle::Start(*you, *attacker, setup);
 		return;
@@ -1422,12 +1495,35 @@ void DefensePanel::Draw()
 	const Font &font = FontSet::Get(18);
 	const string text = "The " + attacker->GivenName() + " is boarding your ship...";
 	font.Draw(text, Point(-.5 * font.Width(text), -.5 * font.Height()), *GameData::Colors().Get("medium"));
+	if(isReady)
+		return;
+#ifdef __ANDROID__
+	const string next = "Tap to continue";
+#else
+	const string next = "Click to continue";
+#endif
+	const Font &small = FontSet::Get(14);
+	small.Draw(next, Point(-.5 * small.Width(next), 30.), *GameData::Colors().Get("bright"));
+}
+
+
+
+bool DefensePanel::Click(int x, int y, MouseButton button, int clicks)
+{
+	isReady = true;
+	return true;
 }
 
 
 
 bool DefensePanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &command, bool isNewPress)
 {
+	if(!isReady)
+	{
+		if(isNewPress)
+			isReady = true;
+		return true;
+	}
 	// The battle covers the game, so this only happens if it did not open.
 	if(step > 3 && (key == SDLK_ESCAPE || key == SDLK_AC_BACK))
 	{
@@ -1446,7 +1542,11 @@ void DefensePanel::End(const string &text)
 	};
 	const BoardingBattle::Result result(text);
 	if(result.outcome != "error")
+	{
+		if(result.repaired)
+			you->Repair(.5);
 		BoardingBattle::Settle(result, *you);
+	}
 	if(result.outcome == "error" || result.outcome == "cancel")
 	{
 		// Without a fight, they take what they want.
@@ -1541,8 +1641,115 @@ void DefensePanel::End(const string &text)
 		report("You drove the crew of the " + attacker->GivenName() + " off your ship.");
 
 	UI &ui = GetUI();
-	const bool isGoing = result.outcome == "go" && BoardingBattle::IsAvailable(*attacker);
+	const shared_ptr<BoardingPanel> next = result.second.empty() ? nullptr : other;
+	if(result.repaired)
+		report("You fixed the main power, and your ship flies again.");
 	ui.Pop(this);
-	if(isGoing)
-		ui.Push(new BoardingPanel(player, attacker, true));
+	// The player also went over to their ship.
+	if(next)
+	{
+		next->Finish(result.second);
+		ui.Push(next);
+	}
+}
+
+
+
+WalkPanel::WalkPanel(PlayerInfo &player)
+	: player(player), you(player.FlagshipPtr())
+{
+	Audio::Pause();
+	SetInterruptible(false);
+}
+
+
+
+WalkPanel::~WalkPanel()
+{
+	Audio::Resume();
+}
+
+
+
+bool WalkPanel::IsPossible(const PlayerInfo &player)
+{
+	const Ship *flagship = player.Flagship();
+	return flagship && !flagship->IsDestroyed() && flagship->GetSystem() && flagship->Zoom() >= 1.
+		&& !flagship->IsHyperspacing() && flagship->Crew() && BoardingBattle::HasRooms(*flagship);
+}
+
+
+
+void WalkPanel::Step()
+{
+	// Let the empty screen be drawn first.
+	if(++step < 3)
+		return;
+	if(step == 3)
+	{
+		BoardingBattle::Setup setup;
+		setup.isWalk = true;
+		setup.guests = player.Guests();
+		setup.noCapture = "This is your own ship.";
+		BoardingBattle::Start(*you, *you, setup);
+		return;
+	}
+	const string result = BoardingBattle::Poll();
+	if(!result.empty())
+		End(result);
+}
+
+
+
+void WalkPanel::Draw()
+{
+	FillShader::Fill(Point(), Screen::Dimensions(), Color(0.f, 1.f));
+	const Font &font = FontSet::Get(18);
+	const string text = "Leaving the pilot's seat...";
+	font.Draw(text, Point(-.5 * font.Width(text), -.5 * font.Height()), *GameData::Colors().Get("medium"));
+}
+
+
+
+bool WalkPanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &command, bool isNewPress)
+{
+	// The other screen covers the game, so this only happens if it did not open.
+	if(step > 3 && (key == SDLK_ESCAPE || key == SDLK_AC_BACK))
+	{
+		BoardingBattle::Cancel();
+		End("result cancel\n");
+	}
+	return true;
+}
+
+
+
+void WalkPanel::End(const string &text)
+{
+	const auto report = [](const string &message) -> void {
+		Messages::Add({message, GameData::MessageCategories().Get("normal")});
+	};
+	const BoardingBattle::Result result(text);
+	const shared_ptr<Ship> boarder = BoardingBattle::Known(result.boarder);
+	if(result.repaired)
+	{
+		you->Repair(.5);
+		report("You fixed the main power, and your ship flies again.");
+	}
+	if(!result.why.empty())
+		report("You could not get up: " + result.why + ".");
+	BoardingBattle::Settle(result, *you);
+
+	UI &ui = GetUI();
+	ui.Pop(this);
+	if(result.outcome != "boarded" || !boarder || boarder->IsDestroyed())
+		return;
+	if(BoardingBattle::IsDefended(*you, *boarder))
+	{
+		// It is docked now, and the player already stands on the deck.
+		boarder->Place(you->Position() + Point(0., 20.), you->Velocity(), boarder->Facing(), false);
+		ui.Push(new DefensePanel(player, boarder, result.standing));
+	}
+	else
+		boarder->Plunder(you);
 }

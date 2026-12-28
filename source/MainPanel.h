@@ -75,6 +75,10 @@ private:
 	void StepEvents();
 	// Open the wheel of actions around the player's ship.
 	void ShowShipMenu();
+	// Leave the pilot's seat and walk around in the ship.
+	void WalkShip();
+	// Check if this point is on the picture of the player's ship in the corner.
+	bool IsOnShipPicture(const Point &point) const;
 
 
 private:

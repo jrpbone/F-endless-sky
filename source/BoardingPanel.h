@@ -41,6 +41,10 @@ class TextArea;
 class BoardingPanel : public Panel {
 public:
 	BoardingPanel(PlayerInfo &player, const std::shared_ptr<Ship> &victim, bool isCounterattack = false);
+	// Get everything that the battle must know about the other ship.
+	BoardingBattle::Setup Describe() const;
+	// The fight on the other ship is already over, and this is how it ended.
+	void Finish(const std::string &text);
 	virtual ~BoardingPanel() override;
 
 	virtual void Step() override;
@@ -146,6 +150,8 @@ private:
 	void FinishCapture();
 	// Capture a ship whose crew was beaten, and share the people between the ships.
 	void TakeOver(int joined);
+	// Capture the ship and go on in it, with the cargo that the player chose.
+	void SwitchOver(const BoardingBattle::Result &result);
 	// The player's ship is gone. Continue in the captured one.
 	void MoveOver(int aboard, int joined);
 	// Whoever refused to join comes along to the next port, if there is a bunk.
@@ -180,6 +186,7 @@ private:
 	};
 	BattleState battle = BattleState::NONE;
 	int battleStep = 0;
+	std::string ending;
 
 	bool playerDied = false;
 	bool isCapturing = false;
@@ -212,8 +219,45 @@ private:
 // Somebody boards the disabled ship of the player. The fight on its deck covers the game.
 class DefensePanel : public Panel {
 public:
-	DefensePanel(PlayerInfo &player, const std::shared_ptr<Ship> &attacker);
+	// If the player already walked around in his ship, this is where he stands.
+	DefensePanel(PlayerInfo &player, const std::shared_ptr<Ship> &attacker, const std::string &standing = "");
 	virtual ~DefensePanel() override;
+
+	virtual void Step() override;
+	virtual void Draw() override;
+
+
+protected:
+	virtual bool KeyDown(SDL_Keycode key, Uint16 mod, const Command &command, bool isNewPress) override;
+	virtual bool Click(int x, int y, MouseButton button, int clicks) override;
+
+
+private:
+	void End(const std::string &text);
+
+
+private:
+	PlayerInfo &player;
+	std::shared_ptr<Ship> you;
+	std::shared_ptr<Ship> attacker;
+	std::string standing;
+	// The player may go over to the other ship and take it.
+	std::shared_ptr<BoardingPanel> other;
+	// The fight begins when the player is ready.
+	bool isReady = false;
+	int step = 0;
+};
+
+
+
+// The player walks around in his own ship, while everything outside goes on slowly.
+class WalkPanel : public Panel {
+public:
+	explicit WalkPanel(PlayerInfo &player);
+	virtual ~WalkPanel() override;
+
+	// Check if the player can leave his seat now.
+	static bool IsPossible(const PlayerInfo &player);
 
 	virtual void Step() override;
 	virtual void Draw() override;
@@ -230,6 +274,5 @@ private:
 private:
 	PlayerInfo &player;
 	std::shared_ptr<Ship> you;
-	std::shared_ptr<Ship> attacker;
 	int step = 0;
 };

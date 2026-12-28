@@ -53,6 +53,10 @@ using namespace std;
 namespace {
 	// The ship that is docked to the one where the fight takes place, if it is not the player's.
 	const Ship *docked = nullptr;
+	// Whether the player only walks around in his own ship.
+	bool isWalking = false;
+	// The player's cargo in the order in which the battle got it.
+	vector<pair<string, const Outfit *>> carried;
 
 	// Write a string so that the battle can read it as JSON.
 	string Quote(const string &text)
@@ -315,7 +319,7 @@ namespace {
 		for(const weak_ptr<Ship> &pointer : scene)
 		{
 			const shared_ptr<Ship> ship = pointer.lock();
-			if(!ship || ship.get() == &victim || ship->IsDestroyed() || ship->GetSystem() != victim.GetSystem()
+			if(!ship || (ship.get() == &victim && !isWalking) || ship->IsDestroyed() || ship->GetSystem() != victim.GetSystem()
 					|| !ship->HasSprite() || ship->Zoom() < 1. || ship->Cloaking() >= 1.)
 				continue;
 			const double distance = ship->Position().Distance(victim.Position());
@@ -387,7 +391,8 @@ namespace {
 				<< ",\"calm\":" << (personality.IsUninterested() || personality.IsPacifist() ? 1 : 0)
 				<< ",\"dsb\":" << (personality.Disables() ? 1 : 0)
 				<< ",\"stay\":" << (!mayLeave || personality.IsStaying() || personality.IsLingering() ? 1 : 0)
-				<< ",\"way\":" << Number(WayOut(ship));
+				<< ",\"way\":" << Number(WayOut(ship))
+				<< ",\"pl\":" << (personality.Plunders() && !ship.CanBeCarried() && ship.Crew() ? 1 : 0);
 			if(i >= real)
 				out << ",\"tr\":1";
 			else if(i >= here)
@@ -451,7 +456,12 @@ namespace {
 
 BoardingBattle::Result::Result(const string &text)
 {
-	istringstream in(text);
+	// Everything after this line is the result of a second fight, on the other ship.
+	static const string SECOND = "\nsecond\n";
+	const size_t split = text.find(SECOND);
+	if(split != string::npos)
+		second = text.substr(split + SECOND.size());
+	istringstream in(text.substr(0, split == string::npos ? split : split + 1));
 	const DataFile file(in);
 	for(const DataNode &node : file)
 	{
@@ -461,6 +471,8 @@ BoardingBattle::Result::Result(const string &text)
 			won = true;
 		else if(key == "beaten")
 			beaten = true;
+		else if(key == "repaired")
+			repaired = true;
 		else if(key == "sabotage")
 			sabotage = true;
 		else if(key == "damage")
@@ -512,6 +524,12 @@ BoardingBattle::Result::Result(const string &text)
 		}
 		else if(key == "weapon" && node.Size() >= 3)
 			weaponsLost.emplace_back(node.Token(1), max<int>(0, node.Value(2)));
+		else if(key == "by")
+			boarder = node.Value(1);
+		else if(key == "at")
+			standing = node.Token(1);
+		else if(key == "haul" && node.Size() >= 3)
+			haul.emplace_back(node.Value(1), node.Value(2));
 		else if(key == "take" && node.Size() >= 3)
 			taken.emplace_back(node.Value(1), node.Value(2));
 	}
@@ -566,6 +584,11 @@ void BoardingBattle::Settle(const Result &result, Ship &victim)
 		if(it.index < 0 || static_cast<size_t>(it.index) >= known.size())
 			continue;
 		const shared_ptr<Ship> ship = known[it.index].lock();
+		if(ship && isWalking && ship.get() == &victim)
+		{
+			victim.SetCondition(it.shields, it.hull);
+			continue;
+		}
 		if(!ship || ship.get() == &victim || ship->IsDestroyed()
 				|| ship.get() == docked)
 			continue;
@@ -600,8 +623,33 @@ void BoardingBattle::Settle(const Result &result, Ship &victim)
 	known.clear();
 	pending.clear();
 	// After defending his ship, the player may go over to the other one right away.
-	if(!docked)
+	if(!docked && !isWalking)
 		scene.clear();
+	isWalking = false;
+}
+
+
+
+shared_ptr<Ship> BoardingBattle::Known(int index)
+{
+	return index >= 0 && static_cast<size_t>(index) < known.size() ? known[index].lock() : nullptr;
+}
+
+
+
+void BoardingBattle::Haul(const Result &result, Ship &from, Ship &to)
+{
+	for(const auto &[index, count] : result.haul)
+	{
+		if(index < 0 || static_cast<size_t>(index) >= carried.size() || count <= 0)
+			continue;
+		const auto &[commodity, outfit] = carried[index];
+		if(outfit)
+			from.Cargo().Transfer(outfit, count, to.Cargo());
+		else
+			from.Cargo().Transfer(commodity, count, to.Cargo());
+	}
+	carried.clear();
 }
 
 
@@ -618,6 +666,7 @@ void BoardingBattle::Start(const Ship &you, const Ship &victim, const Setup &set
 	const Gamerules &rules = GameData::GetGamerules();
 	// The ship in which the fight takes place, and the one that is docked to it.
 	const Ship &deck = setup.isDefense ? you : victim;
+	isWalking = setup.isWalk;
 	docked = setup.isDefense ? &victim : nullptr;
 	string yourWeapon;
 	string theirWeapon;
@@ -665,16 +714,46 @@ void BoardingBattle::Start(const Ship &you, const Ship &victim, const Setup &set
 		<< ",\"vh\":" << Number(deck.HullLevel()) << ",\"vmh\":" << Number(deck.MaxHull())
 		<< ",\"graze\":" << Number(rules.ProtectDisabledShips() ? rules.ProtectDisabledHitChance(false) : 1.)
 		<< ",\"near\":" << Neighbors(deck);
+	// The player's own ship: how damaged it is, and what is in its hold.
+	out << ",\"oname\":" << Quote(you.GivenName())
+		<< ",\"oh\":" << Number(you.HullLevel()) << ",\"omh\":" << Number(you.MaxHull())
+		<< ",\"odh\":" << Number(max(0., you.HullLevel() - you.HullLevelUntilDisabled()))
+		<< ",\"off\":" << (you.IsDisabled() ? 1 : 0)
+		<< ",\"mcar\":" << you.Cargo().MissionCargoSize()
+		<< ",\"tfree\":" << victim.Cargo().Free() << ",\"mine\":[";
+	carried.clear();
+	const auto carry = [&out](const string &name, const Outfit *outfit, int count, double mass, int64_t value) -> void {
+		out << (carried.empty() ? "[" : ",[") << Quote(name) << ',' << count << ',' << Number(mass) << ',' << value << ']';
+		carried.emplace_back(name, outfit);
+	};
+	for(const auto &[commodity, count] : you.Cargo().Commodities())
+		if(count > 0)
+			carry(commodity, nullptr, count, 1., you.GetSystem() ? you.GetSystem()->Trade(commodity) : 0);
+	for(const auto &[outfit, count] : you.Cargo().Outfits())
+		if(count > 0)
+			carry(outfit->DisplayName(), outfit, count, outfit->Mass(), outfit->Cost());
+	out << ']';
+	if(setup.isWalk)
+		out << ",\"walk\":1,\"hold\":" << you.Cargo().Used();
 	if(setup.isDefense)
 	{
-		// Some of them stay behind to fly their own ship.
-		const int party = clamp(static_cast<int>(lround(victim.Crew() * .6)), 1, max(1, min(48, victim.Crew() - 1)));
+		// Most of them stay behind to fly their own ship. Only those who get a weapon come
+		// along, but if the ship has none at all, they fight with their bare hands.
+		int party = clamp(static_cast<int>(lround(victim.Crew() * .4)), 1, max(1, min(48, victim.Crew() - 1)));
+		if(theirWeapons > 0)
+			party = min(party, theirWeapons);
+		double theirReactor = 0.;
+		for(const auto &[outfit, count] : victim.Outfits())
+			if(count > 0 && outfit->Get("energy generation") > 0.)
+				theirReactor += outfit->Mass() * count;
 		out << ",\"def\":1,\"foe\":" << Quote(victim.TrueModelName()) << ",\"party\":" << party
 			<< ",\"hold\":" << (you.Cargo().CommoditiesSize() + (you.Cargo().HasOutfits() ? 1 : 0))
-			<< ",\"nogo\":" << Quote(setup.noReturn);
+			<< ",\"nogo\":" << Quote(setup.noReturn)
+			<< ",\"ftst\":" << ListOutfits(victim, IsStation)
+			<< ",\"freactor\":" << Number(theirReactor);
+		if(!setup.standing.empty())
+			out << ",\"at\":" << Quote(setup.standing);
 	}
-	if(setup.isCounterattack)
-		out << ",\"via\":1";
 	out << ",\"parts\":[";
 	bool isFirst = true;
 	for(const Item &item : setup.items)
@@ -722,6 +801,32 @@ BoardingBattle::Split BoardingBattle::ShareCrew(const Ship &you, const Ship &vic
 	moved = min(joined, max(0, yourBunks - split.yours));
 	split.yours += moved;
 	split.left = joined - moved;
+	return split;
+}
+
+
+
+BoardingBattle::Split BoardingBattle::ShareCrewSwitch(const Ship &you, const Ship &victim, int people)
+{
+	const int need = max(1, victim.RequiredCrew());
+	const int bunks = max<int>(need, victim.Attributes().Get("bunks"));
+	const int oldNeed = max(1, you.RequiredCrew());
+	Split split;
+	split.captured = min(people, need);
+	int rest = people - split.captured;
+	split.isEnough = split.captured >= need;
+	// If there are not enough people to fly the old ship too, it waits without a crew.
+	if(rest >= oldNeed)
+	{
+		split.yours = oldNeed;
+		rest -= oldNeed;
+	}
+	int moved = min(rest, bunks - split.captured);
+	split.captured += moved;
+	rest -= moved;
+	moved = min(rest, max(0, static_cast<int>(you.Attributes().Get("bunks")) - split.yours));
+	split.yours += moved;
+	split.left = rest - moved;
 	return split;
 }
 

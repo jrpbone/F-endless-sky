@@ -1177,6 +1177,25 @@ void MainPanel::StepEvents()
 			}
 		}
 
+		// Somebody boards the player's disabled ship: defend it.
+		if(isActive && event.Type() == ShipEvent::BOARD && !actor->IsPlayer() && flagship
+				&& event.Target().get() == flagship && event.Actor() && !event.Actor()->IsDestroyed()
+				&& BoardingBattle::IsDefended(*flagship, *event.Actor()))
+		{
+			if(!flagship->IsDisabled() || flagship->IsDestroyed())
+			{
+				// Too late: the ship is flying again.
+			}
+			else if(BoardingBattle::HasRooms(*flagship))
+			{
+				BoardingBattle::SetScene(engine.Ships());
+				GetUI().Push(new DefensePanel(player, event.Actor()));
+				isActive = false;
+			}
+			else
+				event.Actor()->Plunder(event.Target());
+		}
+
 		// Handle scan events of or by the player.
 		if(event.Type() & (ShipEvent::SCAN_CARGO | ShipEvent::SCAN_OUTFITS))
 		{

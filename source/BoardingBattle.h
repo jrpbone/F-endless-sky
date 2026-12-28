@@ -52,6 +52,8 @@ public:
 		// How many of the enemies who surrendered want to join the player, and how
 		// many were shot after they had surrendered.
 		int joined = 0;
+		// How many of them refused, and only come along to the next port.
+		int refused = 0;
 		int shot = 0;
 		// Whether the captain was beaten, so that nobody aboard fights anymore.
 		bool beaten = false;
@@ -84,6 +86,10 @@ public:
 		// Whether the player's ship was destroyed in the meantime, and if so, how many
 		// people, including the player, were on the other ship.
 		bool lostShip = false;
+		// When the player defended his own ship: how many attackers surrendered, and how much
+		// of the cargo they got away with, in percent.
+		int gave = 0;
+		int stolen = 0;
 		int aboard = 1;
 	};
 
@@ -109,6 +115,14 @@ public:
 		// Whether the crew has fought the player before.
 		bool isAlert = false;
 		std::string veterans;
+		// The player's own ship is being boarded. The "victim" is the ship that attacks.
+		bool isDefense = false;
+		// The player goes through the hole that the attackers made.
+		bool isCounterattack = false;
+		// Why the player cannot go over to the ship that attacks, if so.
+		std::string noReturn;
+		// Passengers of the player who take bunks.
+		int guests = 0;
 	};
 
 	// How the people are shared between two ships after one was captured.
@@ -132,6 +146,10 @@ public:
 	// Check if there can be a battle inside the given ship. Drones, creatures,
 	// and ships from plugins do not have any rooms.
 	static bool IsAvailable(const Ship &victim);
+	// Check if there are rooms for a battle in the given ship.
+	static bool HasRooms(const Ship &ship);
+	// Check if the player fights when the given ship boards his own.
+	static bool IsDefended(const Ship &you, const Ship &attacker);
 	// Remember which ships are around, so that the player can see them from the ship that he boards.
 	static void SetScene(const std::list<std::shared_ptr<Ship>> &ships);
 	// Bring the ships around into the state in which the battle left them.
@@ -142,7 +160,7 @@ public:
 	static void Start(const Ship &you, const Ship &victim, const Setup &setup);
 	// Share the crew: first the player's ship gets what it needs, then the captured
 	// one. The people who joined go there first, and then the player's extra crew.
-	static Split ShareCrew(const Ship &you, const Ship &victim, int yourCrew, int joined);
+	static Split ShareCrew(const Ship &you, const Ship &victim, int yourCrew, int joined, int guests = 0);
 	// Get what the battle handed over, or an empty string if it is not over yet.
 	static std::string Poll();
 	// Stop waiting for the battle.

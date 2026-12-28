@@ -57,8 +57,8 @@ using namespace std;
 
 
 // Constructor.
-BoardingPanel::BoardingPanel(PlayerInfo &player, const shared_ptr<Ship> &victim)
-	: player(player), you(player.FlagshipPtr()), victim(victim),
+BoardingPanel::BoardingPanel(PlayerInfo &player, const shared_ptr<Ship> &victim, bool isCounterattack)
+	: player(player), you(player.FlagshipPtr()), victim(victim), isCounterattack(isCounterattack),
 	tooltip(300, Alignment::LEFT, Tooltip::Direction::DOWN_RIGHT, Tooltip::Corner::BOTTOM_LEFT,
 		GameData::Colors().Get("tooltip background"), GameData::Colors().Get("medium"), true),
 	attackOdds(*you, *victim), defenseOdds(*victim, *you), pastCasualties(player.GetBoardingCasualties(victim))
@@ -498,7 +498,8 @@ bool BoardingPanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &command,
 		int joined = 0;
 		for(int i = 0; i < victim->Crew(); ++i)
 			joined += Random::Real() < .75;
-		if(!BoardingBattle::ShareCrew(*you, *victim, you->Crew(), joined).isEnough)
+		const int refused = victim->Crew() - joined;
+		if(!BoardingBattle::ShareCrew(*you, *victim, you->Crew(), joined, player.Guests()).isEnough)
 		{
 			canCapture = false;
 			GetUI().Push(DialogPanel::Info("Only " + Format::Number(joined) + " of them want to join you. "
@@ -506,6 +507,7 @@ bool BoardingPanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &command,
 			return true;
 		}
 		TakeOver(joined);
+		TakeGuests(refused);
 	}
 	else if(key == 'c' && CanCapture())
 	{
@@ -1048,6 +1050,8 @@ void BoardingPanel::StartBattle()
 		setup.noCapture = whyNoCapture;
 	setup.isAlert = boardingState & BoardingBattle::ALERT;
 	setup.veterans = player.BoardingVeterans();
+	setup.isCounterattack = isCounterattack;
+	setup.guests = player.Guests();
 	BoardingBattle::Start(*you, *victim, setup);
 }
 
@@ -1156,9 +1160,9 @@ void BoardingPanel::FinishCapture()
 void BoardingPanel::TakeOver(int joined)
 {
 	const int yourCrew = you->Crew();
-	// Whoever does not want to join goes free.
+	// Whoever does not want to join is only a passenger.
 	victim->AddCrew(-victim->Crew());
-	const BoardingBattle::Split split = BoardingBattle::ShareCrew(*you, *victim, yourCrew, joined);
+	const BoardingBattle::Split split = BoardingBattle::ShareCrew(*you, *victim, yourCrew, joined, player.Guests());
 	FinishCapture();
 	you->AddCrew(split.yours - you->Crew());
 	victim->AddCrew(split.captured - victim->Crew());
@@ -1204,12 +1208,38 @@ void BoardingPanel::MoveOver(int aboard, int joined)
 
 
 
+void BoardingPanel::TakeGuests(int refused)
+{
+	if(refused <= 0)
+		return;
+	int room = max(0., you->Attributes().Get("bunks") - you->Crew() - player.Guests());
+	if(victim->IsYours() && !victim->IsDestroyed())
+		room += max(0., victim->Attributes().Get("bunks") - victim->Crew());
+	const int stay = min(room, refused);
+	player.AddGuests(stay);
+	if(stay)
+		report.push_back(Format::Number(stay) + " refused to join and will leave at the next port. You carry "
+			+ Format::Number(you->Crew() + (victim->IsYours() ? victim->Crew() : 0) + player.Guests()) + " people until then.");
+	if(refused > stay)
+		report.push_back(Format::Number(refused - stay) + " more refused to join, and left in the escape pods because "
+			"you have no bunks for them.");
+}
+
+
+
 void BoardingPanel::EndBattle(const string &text)
 {
 	battle = BattleState::NONE;
 	const BoardingBattle::Result result(text);
 	if(result.outcome == "error")
 	{
+		if(isCounterattack)
+		{
+			// There is nothing to plunder in a ship that nobody has beaten.
+			report.push_back("The " + victim->GivenName() + " cut loose before you could get aboard.");
+			Close();
+			return;
+		}
 		AddMessage("The battle could not be opened" + (result.why.empty() ? "." : ": " + result.why + "."));
 		return;
 	}
@@ -1295,9 +1325,15 @@ void BoardingPanel::EndBattle(const string &text)
 		}
 	}
 	else if(result.outcome == "capture" && canCapture && result.lostShip)
+	{
 		MoveOver(result.aboard, result.joined);
+		TakeGuests(result.refused);
+	}
 	else if(result.outcome == "capture" && canCapture)
+	{
 		TakeOver(result.joined);
+		TakeGuests(result.refused);
+	}
 	else if(result.outcome == "steal")
 	{
 		int count = 0;
@@ -1337,4 +1373,176 @@ void BoardingPanel::AddMessage(const string &message)
 	messageDisplay->Validate(false);
 	// Always scroll to the bottom to bring the newest message into focus.
 	messageDisplay->SnapToBottom();
+}
+
+
+
+DefensePanel::DefensePanel(PlayerInfo &player, const shared_ptr<Ship> &attacker)
+	: player(player), you(player.FlagshipPtr()), attacker(attacker)
+{
+	Audio::Pause();
+	SetInterruptible(false);
+}
+
+
+
+DefensePanel::~DefensePanel()
+{
+	Audio::Resume();
+}
+
+
+
+void DefensePanel::Step()
+{
+	// Let the empty screen be drawn first.
+	if(++step < 3)
+		return;
+	if(step == 3)
+	{
+		BoardingBattle::Setup setup;
+		setup.isDefense = true;
+		setup.veterans = player.BoardingVeterans();
+		setup.guests = player.Guests();
+		if(!BoardingBattle::HasRooms(*attacker))
+			setup.noReturn = "There is no way into their ship.";
+		BoardingBattle::Start(*you, *attacker, setup);
+		return;
+	}
+	const string result = BoardingBattle::Poll();
+	if(!result.empty())
+		End(result);
+}
+
+
+
+void DefensePanel::Draw()
+{
+	FillShader::Fill(Point(), Screen::Dimensions(), Color(0.f, 1.f));
+	const Font &font = FontSet::Get(18);
+	const string text = "The " + attacker->GivenName() + " is boarding your ship...";
+	font.Draw(text, Point(-.5 * font.Width(text), -.5 * font.Height()), *GameData::Colors().Get("medium"));
+}
+
+
+
+bool DefensePanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &command, bool isNewPress)
+{
+	// The battle covers the game, so this only happens if it did not open.
+	if(step > 3 && (key == SDLK_ESCAPE || key == SDLK_AC_BACK))
+	{
+		BoardingBattle::Cancel();
+		End("result cancel\n");
+	}
+	return true;
+}
+
+
+
+void DefensePanel::End(const string &text)
+{
+	const auto report = [](const string &message) -> void {
+		Messages::Add({message, GameData::MessageCategories().Get("normal")});
+	};
+	const BoardingBattle::Result result(text);
+	if(result.outcome != "error")
+		BoardingBattle::Settle(result, *you);
+	if(result.outcome == "error" || result.outcome == "cancel")
+	{
+		// Without a fight, they take what they want.
+		if(!result.why.empty())
+			report("The battle could not be opened: " + result.why + ".");
+		attacker->Plunder(you);
+		GetUI().Pop(this);
+		return;
+	}
+	if(result.hasVeterans)
+		player.SetBoardingVeterans(result.veterans);
+
+	const int lost = clamp(result.lost, 0, max(0, you->Crew() - 1));
+	if(lost)
+	{
+		you->AddCrew(-lost);
+		player.AddBoardingCasualties(attacker, lost);
+		player.LoseCrewPay(lost);
+		report("You lost " + Format::Number(lost) + (lost == 1 ? " man" : " men") + " on your own deck.");
+	}
+	for(const auto &[name, amount] : result.weaponsLost)
+	{
+		const Outfit *outfit = GameData::Outfits().Find(name);
+		const int count = outfit ? min(amount, you->OutfitCount(outfit)) : 0;
+		if(count > 0)
+			you->AddOutfit(outfit, -count);
+	}
+	attacker->AddCrew(-clamp(result.fallen + result.gave, 0, attacker->Crew()));
+	const Government *government = attacker->GetGovernment();
+	if(result.shot && government)
+	{
+		government->AddReputation(-result.shot);
+		report("You lost " + Format::Number(result.shot) + " reputation with the "
+			+ government->DisplayName() + " for shooting people who had surrendered.");
+	}
+
+	// What they carried through their hole is on their ship now.
+	if(result.stolen)
+	{
+		CargoHold &cargo = you->Cargo();
+		int64_t tons = 0;
+		const auto share = [&result](int count) -> int { return (count * result.stolen + 99) / 100; };
+		const map<string, int> commodities = cargo.Commodities();
+		for(const auto &[commodity, count] : commodities)
+			if(count > 0)
+			{
+				const int64_t basis = player.GetBasis(commodity, share(count));
+				const int taken = cargo.Transfer(commodity, share(count), attacker->Cargo());
+				if(taken == share(count))
+					player.AdjustBasis(commodity, -basis);
+				tons += taken;
+			}
+		const map<const Outfit *, int> outfits = cargo.Outfits();
+		for(const auto &[outfit, count] : outfits)
+			if(count > 0)
+				tons += llround(cargo.Transfer(outfit, share(count), attacker->Cargo()) * outfit->Mass());
+		if(tons)
+			report("They got away with " + Format::MassString(tons) + " of your cargo.");
+	}
+
+	if(result.outcome == "dead")
+	{
+		report("You have been killed. Your ship is lost.");
+		you->WasCaptured(attacker);
+		GetUI().Pop(this);
+		player.Die();
+		return;
+	}
+
+	// The people who surrendered: some join, and the others stay until the next port.
+	const auto bunksFree = [this]() -> int {
+		return max(0., you->Attributes().Get("bunks") - you->Crew() - player.Guests());
+	};
+	const int joined = min(result.joined, bunksFree());
+	you->AddCrew(joined);
+	const int refused = min(result.refused, bunksFree());
+	player.AddGuests(refused);
+	if(joined)
+		report(Format::Number(joined) + (joined == 1 ? " person" : " people") + " joined your crew.");
+	if(refused)
+		report(Format::Number(refused) + " refused to join and will leave at the next port. You carry "
+			+ Format::Number(you->Crew() + player.Guests()) + " people until then.");
+	const int away = result.joined - joined + result.refused - refused;
+	if(away > 0)
+		report(Format::Number(away) + " more left in the escape pods, because you have no bunks for them.");
+
+	// Whatever happens next, this ship does not try it again.
+	attacker->SetTargetShip(nullptr);
+	attacker->SetPersonality(Personality::Runaway());
+	player.SetBoardingState(attacker, player.GetBoardingState(attacker) | BoardingBattle::ALERT);
+	if(result.won)
+		report("You drove the crew of the " + attacker->GivenName() + " off your ship.");
+
+	UI &ui = GetUI();
+	const bool isGoing = result.outcome == "go" && BoardingBattle::IsAvailable(*attacker);
+	ui.Pop(this);
+	if(isGoing)
+		ui.Push(new BoardingPanel(player, attacker, true));
 }

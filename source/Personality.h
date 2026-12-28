@@ -93,6 +93,8 @@ public:
 	// Personality to use for ships defending a planet from domination:
 	static Personality Defender();
 	static Personality DefenderFighter();
+	// Personality of a ship whose crew has had enough: it only wants to get away.
+	static Personality Runaway();
 
 
 private:

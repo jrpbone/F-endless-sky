@@ -419,6 +419,10 @@ public:
 	void DamageByDockedShip(double hullFraction);
 	// This ship jumped away while nobody was looking, so take it out of the game.
 	void Leave();
+	// If this ship just docked to the given one to plunder it, stop before anything is taken.
+	bool HoldBoarding(const Ship *victim);
+	// Plunder the given ship now, the usual way.
+	void Plunder(const std::shared_ptr<Ship> &victim);
 	// Set the shields and the hull after a fight that was fought somewhere else.
 	void SetCondition(double shields, double hull);
 	void Restore();

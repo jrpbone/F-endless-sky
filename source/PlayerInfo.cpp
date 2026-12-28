@@ -369,6 +369,8 @@ void PlayerInfo::Load(const filesystem::path &path, const shared_ptr<PilotProfil
 			playTime = child.Value(1);
 		else if(key == "boarding veterans" && hasValue)
 			boardingVeterans = child.Token(1);
+		else if(key == "guests" && hasValue)
+			guests = max<int>(0, child.Value(1));
 		else if(key == "idle time" && hasValue)
 			idleTime = child.Value(1);
 		else if(key == "travel" && hasValue)
@@ -1790,6 +1792,16 @@ void PlayerInfo::Land(UI &ui)
 		Audio::Play(Audio::Get("landing"), SoundCategory::ENGINE);
 	}
 	Audio::PlayMusic(planet->MusicName());
+
+	// Whoever did not want to join your crew walks away now.
+	if(guests && !freshlyLoaded)
+	{
+		Messages::Add({Format::Number(guests) + (guests == 1 ? " person who" : " people who")
+			+ " did not want to join you left your ship. You now carry "
+			+ Format::Number(flagship ? flagship->Crew() : 0) + ".",
+			GameData::MessageCategories().Get("normal")});
+		guests = 0;
+	}
 
 	// Mark this planet as visited.
 	Visit(*planet);
@@ -5181,6 +5193,20 @@ void PlayerInfo::SetBoardingVeterans(const string &veterans)
 
 
 
+int PlayerInfo::Guests() const
+{
+	return guests;
+}
+
+
+
+void PlayerInfo::AddGuests(int count)
+{
+	guests = max(0, guests + count);
+}
+
+
+
 void PlayerInfo::Autosave() const
 {
 	if(!CanBeSaved() || filePath.length() < 4 || pilot->GetGamerules().SingleSaveFile())
@@ -5230,6 +5256,8 @@ void PlayerInfo::Save(DataWriter &out) const
 	out.Write("playtime", playTime);
 	if(!boardingVeterans.empty())
 		out.Write("boarding veterans", boardingVeterans);
+	if(guests)
+		out.Write("guests", guests);
 	out.Write("idle time", idleTime);
 	// This flag is set if the player must leave the planet immediately upon
 	// entering their ship (i.e. because a mission forced them to take off).

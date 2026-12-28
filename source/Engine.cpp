@@ -16,6 +16,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "Engine.h"
 
 #include "AlertLabel.h"
+#include "BoardingBattle.h"
 #include "audio/Audio.h"
 #include "ButtonLayout.h"
 #include "CategoryList.h"
@@ -2247,6 +2248,12 @@ void Engine::MoveShip(const shared_ptr<Ship> &ship)
 	}
 
 	// Boarding:
+	// Whoever boards the ship of the player has to fight its crew first.
+	if(!ship->IsYours() && flagship && BoardingBattle::IsDefended(*flagship, *ship) && ship->HoldBoarding(flagship))
+	{
+		eventQueue.emplace_back(ship, player.FlagshipPtr(), ShipEvent::BOARD);
+		return;
+	}
 	bool autoPlunder = !ship->IsYours();
 	// The player should not become a docked passenger on some other ship, but AI ships may.
 	shared_ptr<Ship> victim = ship->Board(autoPlunder, isFlagship);

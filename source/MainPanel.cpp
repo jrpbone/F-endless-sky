@@ -25,6 +25,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "CrashState.h"
 #include "RadialSelectionPanel.h"
 #include "Weapon.h"
+#include "shader/FillShader.h"
 #include "shader/RingShader.h"
 #include "comparators/ByGivenOrder.h"
 #include "CategoryList.h"
@@ -232,6 +233,19 @@ void MainPanel::Draw()
 		else
 			isDragging = false;
 	}
+
+#ifndef __ANDROID__
+	if(GetUI().Top().get() == this && IsOnShipPicture(UI::GetMouse()) && WalkPanel::IsPossible(player))
+	{
+		const Rectangle box = GameData::Interfaces().Get("hud")->GetBox("player ship");
+		const Font &font = FontSet::Get(14);
+		const string label = "Walk my ship";
+		RingShader::Draw(box.Center(), 48.f, 1.5f, 1.f, *GameData::Colors().Get("bright"));
+		FillShader::Fill(box.Center(), Point(font.Width(label) + 10., 20.), *GameData::Colors().Get("panel background"));
+		font.Draw(label, box.Center() + Point(-.5 * font.Width(label), -.5 * font.Height()),
+			*GameData::Colors().Get("bright"));
+	}
+#endif
 
 	// Show that the ship is being held, and how long until the wheel opens.
 	if(shipFinger != -1)
@@ -476,6 +490,15 @@ bool MainPanel::Click(int x, int y, MouseButton button, int clicks)
 	if(!canClick)
 		return true;
 
+#ifndef __ANDROID__
+	// The picture of the player's ship takes him out of his seat.
+	if(IsOnShipPicture(Point(x, y)) && WalkPanel::IsPossible(player))
+	{
+		WalkShip();
+		return true;
+	}
+#endif
+
 	// Only allow drags that start when clicking was possible.
 	canDrag = true;
 
@@ -556,6 +579,14 @@ bool MainPanel::FingerDown(int x, int y, int fid)
 	if (isActive)
 	{
 		engine.Wait();
+#ifndef __ANDROID__
+		// On a computer the mouse counts as a finger.
+		if(IsOnShipPicture(Point(x, y)) && WalkPanel::IsPossible(player))
+		{
+			WalkShip();
+			return true;
+		}
+#endif
 		// The joystick comes first, so that steering with one finger and touching
 		// the screen with another is not mistaken for a pinch.
 		if(engine.JoystickDown(Point(x, y), fid))
@@ -816,7 +847,28 @@ void MainPanel::ShowShipMenu()
 	add(Command::INFO, "Player info");
 	add(Command::HAIL_PLANET, "Talk to " + (hasPlanet ? stellar->DisplayName() : "planet"), hasPlanet);
 
+	menu->AddOption("ui/icon_walk", "Walk my ship", [this]() { WalkShip(); }, WalkPanel::IsPossible(player));
+
 	GetUI().Push(menu);
+}
+
+
+
+void MainPanel::WalkShip()
+{
+	engine.Wait();
+	if(!WalkPanel::IsPossible(player))
+		return;
+	BoardingBattle::SetScene(engine.Ships());
+	GetUI().Push(new WalkPanel(player));
+}
+
+
+
+bool MainPanel::IsOnShipPicture(const Point &point) const
+{
+	const Interface *hud = GameData::Interfaces().Get("hud");
+	return hud->HasPoint("player ship") && hud->GetBox("player ship").Contains(point);
 }
 
 

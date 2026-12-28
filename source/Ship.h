@@ -425,6 +425,8 @@ public:
 	void Plunder(const std::shared_ptr<Ship> &victim);
 	// Set the shields and the hull after a fight that was fought somewhere else.
 	void SetCondition(double shields, double hull);
+	// Somebody aboard fixed the main power: the ship flies again, with at least this share of its hull.
+	void Repair(double share);
 	void Restore();
 	bool IsDamaged() const;
 	// Recharge and repair this ship (e.g. because it has landed).

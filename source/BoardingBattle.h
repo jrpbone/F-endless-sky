@@ -40,6 +40,7 @@ public:
 		explicit Result(const std::string &text);
 
 		// The ways a battle can end: "capture", "steal", "left", "blown", "dead", "cancel", or "error".
+		// "switch" is a capture after which the player flies the other ship himself.
 		std::string outcome = "error";
 		// If something went wrong, what it was.
 		std::string why;
@@ -91,6 +92,17 @@ public:
 		int gave = 0;
 		int stolen = 0;
 		int aboard = 1;
+		// Whether the player fixed his own ship at the reactor.
+		bool repaired = false;
+		// The cargo that goes along when the player changes to the captured ship: the index in
+		// the list that the battle got, and how many.
+		std::vector<std::pair<int, int>> haul;
+		// When a ship docked while the player walked around in his own: which one of the ships
+		// around it was, and where the player stood.
+		int boarder = -1;
+		std::string standing;
+		// The player went over to the ship that attacked, and this is how that ended.
+		std::string second;
 	};
 
 	// Something that can be taken from the ship.
@@ -117,8 +129,10 @@ public:
 		std::string veterans;
 		// The player's own ship is being boarded. The "victim" is the ship that attacks.
 		bool isDefense = false;
-		// The player goes through the hole that the attackers made.
-		bool isCounterattack = false;
+		// The player only walks around in his own ship.
+		bool isWalk = false;
+		// Where the player already stands, if he walked around when the attackers came.
+		std::string standing;
 		// Why the player cannot go over to the ship that attacks, if so.
 		std::string noReturn;
 		// Passengers of the player who take bunks.
@@ -154,6 +168,10 @@ public:
 	static void SetScene(const std::list<std::shared_ptr<Ship>> &ships);
 	// Bring the ships around into the state in which the battle left them.
 	static void Settle(const Result &result, Ship &victim);
+	// Get one of the ships that the battle knows about. This only works until they are settled.
+	static std::shared_ptr<Ship> Known(int index);
+	// Move the cargo that the player chose to his new ship.
+	static void Haul(const Result &result, Ship &from, Ship &to);
 	// Get the ships that arrived in the meantime, and forget them.
 	static std::list<std::shared_ptr<Ship>> TakeArrivals();
 	// Open the battle.
@@ -161,6 +179,8 @@ public:
 	// Share the crew: first the player's ship gets what it needs, then the captured
 	// one. The people who joined go there first, and then the player's extra crew.
 	static Split ShareCrew(const Ship &you, const Ship &victim, int yourCrew, int joined, int guests = 0);
+	// The same if the player goes on in the captured ship: that one gets what it needs first.
+	static Split ShareCrewSwitch(const Ship &you, const Ship &victim, int people);
 	// Get what the battle handed over, or an empty string if it is not over yet.
 	static std::string Poll();
 	// Stop waiting for the battle.

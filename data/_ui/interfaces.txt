@@ -1541,6 +1541,11 @@ interface "hud"
 		color "medium"
 		align right
 	
+	# On a computer, a click on this lets the player walk around in the ship.
+	box "player ship"
+		center -75 155
+		dimensions 96 96
+	
 	visible if "!fast hud sprites"
 	outline "player sprite"
 		center -75 155

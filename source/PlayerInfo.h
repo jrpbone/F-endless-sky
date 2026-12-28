@@ -445,6 +445,9 @@ public:
 	// The men who survived the most battles. Only the battle itself understands this text.
 	const std::string &BoardingVeterans() const;
 	void SetBoardingVeterans(const std::string &veterans);
+	// People who surrendered but did not want to join. They leave at the next port.
+	int Guests() const;
+	void AddGuests(int count);
 
 
 private:
@@ -660,4 +663,5 @@ private:
 	std::map<std::weak_ptr<Ship>, int, Comp> boardingCasualties;
 	std::map<std::weak_ptr<Ship>, int, Comp> boardingStates;
 	std::string boardingVeterans;
+	int guests = 0;
 };

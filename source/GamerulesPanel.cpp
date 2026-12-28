@@ -425,6 +425,7 @@ void GamerulesPanel::DrawGamerules()
 		Gamerules::BOARDING_LOCKED_DOOR,
 		Gamerules::BOARDING_BATTLE_SPEED,
 		Gamerules::BOARDING_LOSE_SHIP,
+		Gamerules::BOARDING_DEFENSE,
 		Gamerules::BOARDING_SUBTITLES,
 		Gamerules::LOUD_MUSIC,
 		Gamerules::STEALTH_MUSIC,

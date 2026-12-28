@@ -51,6 +51,9 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 using namespace std;
 
 namespace {
+	// The ship that is docked to the one where the fight takes place, if it is not the player's.
+	const Ship *docked = nullptr;
+
 	// Write a string so that the battle can read it as JSON.
 	string Quote(const string &text)
 	{
@@ -366,7 +369,8 @@ namespace {
 				<< ",\"a\":" << Number(ship.Facing().Degrees())
 				<< ",\"g\":" << index(sides, ship.GetGovernment())
 				<< ",\"mine\":" << (ship.IsYours() ? 1 : 0)
-				<< ",\"dock\":" << (ship.IsYours() && ship.GetParent() == nullptr && near[i].first < 200. ? 1 : 0)
+				<< ",\"dock\":" << (ship.IsYours() && ship.GetParent() == nullptr && near[i].first < 200.
+					|| &ship == docked ? 1 : 0)
 				<< ",\"off\":" << (ship.IsDisabled() ? 1 : 0)
 				<< ",\"aim\":" << aim
 				<< ",\"s\":" << Number(ship.ShieldLevel()) << ",\"ms\":" << Number(ship.MaxShields())
@@ -475,6 +479,12 @@ BoardingBattle::Result::Result(const string &text)
 			seconds = node.Value(1);
 		else if(key == "join")
 			joined = max<int>(0, node.Value(1));
+		else if(key == "refused")
+			refused = max<int>(0, node.Value(1));
+		else if(key == "gave")
+			gave = max<int>(0, node.Value(1));
+		else if(key == "stolen")
+			stolen = clamp<int>(node.Value(1), 0, 100);
 		else if(key == "shot")
 			shot = max<int>(0, node.Value(1));
 		else if(key == "vets")
@@ -512,10 +522,28 @@ BoardingBattle::Result::Result(const string &text)
 bool BoardingBattle::IsAvailable(const Ship &victim)
 {
 	// There must be somebody to fight.
-	if(!victim.Crew() || victim.IsYours() || GameData::GetGamerules().QuickBoarding())
-		return false;
+	return victim.Crew() && !victim.IsYours() && !GameData::GetGamerules().QuickBoarding() && HasRooms(victim);
+}
+
+
+
+bool BoardingBattle::HasRooms(const Ship &ship)
+{
 #ifdef ES_BATTLES
-	return ES_BATTLES.HasShip(victim.TrueModelName());
+	return ES_BATTLES.HasShip(ship.TrueModelName());
+#else
+	return false;
+#endif
+}
+
+
+
+bool BoardingBattle::IsDefended(const Ship &you, const Ship &attacker)
+{
+#ifdef ES_BATTLES
+	const Gamerules &rules = GameData::GetGamerules();
+	// A pilot alone in a small ship has nobody to fight with, and no room for it.
+	return rules.BoardingDefense() && !rules.QuickBoarding() && you.Crew() > 1 && attacker.Crew() > 1;
 #else
 	return false;
 #endif
@@ -538,7 +566,8 @@ void BoardingBattle::Settle(const Result &result, Ship &victim)
 		if(it.index < 0 || static_cast<size_t>(it.index) >= known.size())
 			continue;
 		const shared_ptr<Ship> ship = known[it.index].lock();
-		if(!ship || ship.get() == &victim || ship->IsDestroyed())
+		if(!ship || ship.get() == &victim || ship->IsDestroyed()
+				|| ship.get() == docked)
 			continue;
 		const bool isNew = static_cast<size_t>(it.index) >= here;
 		if(it.state == Result::Neighbor::State::GONE)
@@ -570,7 +599,9 @@ void BoardingBattle::Settle(const Result &result, Ship &victim)
 		victim.SetCondition(victim.ShieldLevel(), min(victim.HullLevel(), result.victimHull));
 	known.clear();
 	pending.clear();
-	scene.clear();
+	// After defending his ship, the player may go over to the other one right away.
+	if(!docked)
+		scene.clear();
 }
 
 
@@ -585,6 +616,9 @@ list<shared_ptr<Ship>> BoardingBattle::TakeArrivals()
 void BoardingBattle::Start(const Ship &you, const Ship &victim, const Setup &setup)
 {
 	const Gamerules &rules = GameData::GetGamerules();
+	// The ship in which the fight takes place, and the one that is docked to it.
+	const Ship &deck = setup.isDefense ? you : victim;
+	docked = setup.isDefense ? &victim : nullptr;
 	string yourWeapon;
 	string theirWeapon;
 	const int yourWeapons = CountWeapons(you, yourWeapon);
@@ -593,7 +627,7 @@ void BoardingBattle::Start(const Ship &you, const Ship &victim, const Setup &set
 	const int men = max(0, min(you.Crew() - 1, yourWeapons));
 	// Heavier reactors take longer until they blow up.
 	double reactor = 0.;
-	for(const auto &[outfit, count] : victim.Outfits())
+	for(const auto &[outfit, count] : deck.Outfits())
 		if(count > 0 && outfit->Get("energy generation") > 0.)
 			reactor += outfit->Mass() * count;
 
@@ -602,18 +636,18 @@ void BoardingBattle::Start(const Ship &you, const Ship &victim, const Setup &set
 	out << "{\"me\":" << Quote(you.TrueModelName())
 		<< ",\"need\":" << max(1, you.RequiredCrew())
 		<< ",\"crew\":" << you.Crew()
-		<< ",\"bunks\":" << static_cast<int>(you.Attributes().Get("bunks"))
+		<< ",\"bunks\":" << max<int>(1, you.Attributes().Get("bunks") - setup.guests)
 		<< ",\"men\":" << men
 		<< ",\"hand\":" << ListOutfits(you, IsWeapon)
 		<< ",\"cargo\":" << you.Cargo().Free()
-		<< ",\"target\":" << Quote(victim.TrueModelName())
+		<< ",\"target\":" << Quote(deck.TrueModelName())
 		<< ",\"name\":" << Quote(victim.GivenName())
 		<< ",\"tcrew\":" << victim.Crew()
 		<< ",\"tneed\":" << victim.RequiredCrew()
 		<< ",\"tbunks\":" << static_cast<int>(victim.Attributes().Get("bunks"))
 		<< ",\"tguns\":" << theirWeapons
 		<< ",\"tgun\":" << Quote(theirWeapon)
-		<< ",\"tst\":" << ListOutfits(victim, IsStation)
+		<< ",\"tst\":" << ListOutfits(deck, IsStation)
 		<< ",\"worth\":" << victim.Cost()
 		<< ",\"reactor\":" << Number(reactor)
 		<< ",\"sd\":" << (IsFanatic(victim.GetGovernment()) ? 1 : 0)
@@ -624,14 +658,24 @@ void BoardingBattle::Start(const Ship &you, const Ship &victim, const Setup &set
 		<< ",\"lock\":" << Number(rules.BoardingLockedDoor())
 		<< ",\"subs\":" << (rules.BoardingSubtitles() ? 1 : 0)
 		<< ",\"vets\":" << Quote(setup.veterans)
-		<< ",\"place\":" << Surroundings(victim)
+		<< ",\"place\":" << Surroundings(deck)
 		<< ",\"speed\":" << Number(rules.BoardingBattleSpeed())
 		// The other ship must be able to take the player home.
-		<< ",\"lose\":" << (rules.BoardingLoseShip() && setup.noCapture.empty() ? 1 : 0)
-		<< ",\"vh\":" << Number(victim.HullLevel()) << ",\"vmh\":" << Number(victim.MaxHull())
+		<< ",\"lose\":" << (rules.BoardingLoseShip() && setup.noCapture.empty() && !setup.isDefense ? 1 : 0)
+		<< ",\"vh\":" << Number(deck.HullLevel()) << ",\"vmh\":" << Number(deck.MaxHull())
 		<< ",\"graze\":" << Number(rules.ProtectDisabledShips() ? rules.ProtectDisabledHitChance(false) : 1.)
-		<< ",\"near\":" << Neighbors(victim)
-		<< ",\"parts\":[";
+		<< ",\"near\":" << Neighbors(deck);
+	if(setup.isDefense)
+	{
+		// Some of them stay behind to fly their own ship.
+		const int party = clamp(static_cast<int>(lround(victim.Crew() * .6)), 1, max(1, min(48, victim.Crew() - 1)));
+		out << ",\"def\":1,\"foe\":" << Quote(victim.TrueModelName()) << ",\"party\":" << party
+			<< ",\"hold\":" << (you.Cargo().CommoditiesSize() + (you.Cargo().HasOutfits() ? 1 : 0))
+			<< ",\"nogo\":" << Quote(setup.noReturn);
+	}
+	if(setup.isCounterattack)
+		out << ",\"via\":1";
+	out << ",\"parts\":[";
 	bool isFirst = true;
 	for(const Item &item : setup.items)
 	{
@@ -649,11 +693,11 @@ void BoardingBattle::Start(const Ship &you, const Ship &victim, const Setup &set
 
 
 
-BoardingBattle::Split BoardingBattle::ShareCrew(const Ship &you, const Ship &victim, int yourCrew, int joined)
+BoardingBattle::Split BoardingBattle::ShareCrew(const Ship &you, const Ship &victim, int yourCrew, int joined, int guests)
 {
 	const int yourNeed = max(1, you.RequiredCrew());
 	const int theirNeed = victim.RequiredCrew();
-	const int yourBunks = you.Attributes().Get("bunks");
+	const int yourBunks = you.Attributes().Get("bunks") - guests;
 	const int theirBunks = victim.Attributes().Get("bunks");
 
 	Split split;

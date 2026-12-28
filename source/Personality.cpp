@@ -489,6 +489,16 @@ Personality Personality::DefenderFighter()
 
 
 
+// Personality of a ship whose crew has had enough: it only wants to get away.
+Personality Personality::Runaway()
+{
+	Personality runaway;
+	runaway.flags = bitset<PERSONALITY_COUNT>((1LL << FLEEING) | (1LL << PACIFIST) | (1LL << UNINTERESTED));
+	return runaway;
+}
+
+
+
 void Personality::Parse(const DataNode &node, int index, bool remove)
 {
 	const string &token = node.Token(index);

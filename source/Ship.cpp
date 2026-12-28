@@ -3431,6 +3431,29 @@ void Ship::Leave()
 
 
 
+bool Ship::HoldBoarding(const Ship *victim)
+{
+	if(!hasBoarded || !victim || GetTargetShip().get() != victim || victim->IsDestroyed()
+			|| !victim->IsDisabled() || victim->GetSystem() != GetSystem()
+			|| CannotAct(Ship::ActionType::BOARD) || CanBeCarried()
+			|| !government->IsEnemy(victim->GetGovernment()))
+		return false;
+	hasBoarded = false;
+	pilotError = 120;
+	return true;
+}
+
+
+
+void Ship::Plunder(const shared_ptr<Ship> &victim)
+{
+	SetTargetShip(victim);
+	hasBoarded = true;
+	Board(true, false);
+}
+
+
+
 void Ship::SetCondition(double shields, double hull)
 {
 	if(IsDestroyed())

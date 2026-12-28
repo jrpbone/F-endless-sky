@@ -40,7 +40,7 @@ class TextArea;
 // capture is "turn-based" combat where each "turn" one or both ships lose crew.
 class BoardingPanel : public Panel {
 public:
-	BoardingPanel(PlayerInfo &player, const std::shared_ptr<Ship> &victim);
+	BoardingPanel(PlayerInfo &player, const std::shared_ptr<Ship> &victim, bool isCounterattack = false);
 	virtual ~BoardingPanel() override;
 
 	virtual void Step() override;
@@ -148,6 +148,8 @@ private:
 	void TakeOver(int joined);
 	// The player's ship is gone. Continue in the captured one.
 	void MoveOver(int aboard, int joined);
+	// Whoever refused to join comes along to the next port, if there is a bunk.
+	void TakeGuests(int refused);
 	// Go back to space, and pay what is due.
 	void Close();
 
@@ -156,6 +158,8 @@ private:
 	PlayerInfo &player;
 	std::shared_ptr<Ship> you;
 	std::shared_ptr<Ship> victim;
+	// The player goes over to a ship that boarded his own.
+	bool isCounterattack = false;
 
 	// List of items you can plunder.
 	std::vector<Plunder> plunder;
@@ -201,4 +205,31 @@ private:
 	// occurred on previous boardings.
 	int pastCasualties = 0;
 	int remainingCrew = 0;
+};
+
+
+
+// Somebody boards the disabled ship of the player. The fight on its deck covers the game.
+class DefensePanel : public Panel {
+public:
+	DefensePanel(PlayerInfo &player, const std::shared_ptr<Ship> &attacker);
+	virtual ~DefensePanel() override;
+
+	virtual void Step() override;
+	virtual void Draw() override;
+
+
+protected:
+	virtual bool KeyDown(SDL_Keycode key, Uint16 mod, const Command &command, bool isNewPress) override;
+
+
+private:
+	void End(const std::string &text);
+
+
+private:
+	PlayerInfo &player;
+	std::shared_ptr<Ship> you;
+	std::shared_ptr<Ship> attacker;
+	int step = 0;
 };

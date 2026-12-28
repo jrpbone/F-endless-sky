@@ -122,6 +122,7 @@ const string Gamerules::BOARDING_LOCKED_DOOR = "boarding locked door";
 const string Gamerules::BOARDING_SUBTITLES = "boarding subtitles";
 const string Gamerules::BOARDING_BATTLE_SPEED = "boarding battle speed";
 const string Gamerules::BOARDING_LOSE_SHIP = "boarding lose ship";
+const string Gamerules::BOARDING_DEFENSE = "boarding defense";
 const string Gamerules::LOUD_MUSIC = "loud music";
 const string Gamerules::STEALTH_MUSIC = "stealth music";
 
@@ -1293,6 +1294,15 @@ Gamerules::Gamerules()
 		return storage.boardingLoseShip;
 	});
 
+	settings[BOARDING_DEFENSE] = Setting::TrueFalse("Defend my ship when boarded");
+	settings[BOARDING_DEFENSE].SetOnToggleFunc([this](UI *) -> void {
+		storage.boardingDefense = !storage.boardingDefense;
+	});
+	settings[BOARDING_DEFENSE].SetResetRuleFunc([this](const Gamerules &preset) -> optional<int> {
+		storage.boardingDefense = preset.storage.boardingDefense;
+		return storage.boardingDefense;
+	});
+
 	// The songs belong to the device, and not to the pilot. They are not saved here.
 	for(const bool isLoud : {true, false})
 	{
@@ -1605,6 +1615,8 @@ void Gamerules::Load(const DataNode &node)
 			storage.boardingBattleSpeed = clamp(child.Value(1), 0., 1.);
 		else if(key == BOARDING_LOSE_SHIP)
 			storage.boardingLoseShip = child.BoolValue(1);
+		else if(key == BOARDING_DEFENSE)
+			storage.boardingDefense = child.BoolValue(1);
 		else
 			storage.miscRules[key] = child.IsNumber(1) ? child.Value(1) : child.BoolValue(1);
 	}
@@ -1807,6 +1819,8 @@ void Gamerules::Save(DataWriter &out, const Gamerules &preset) const
 			out.Write(BOARDING_BATTLE_SPEED, storage.boardingBattleSpeed);
 		if(storage.boardingLoseShip != preset.storage.boardingLoseShip)
 			out.Write(BOARDING_LOSE_SHIP, storage.boardingLoseShip ? 1 : 0);
+		if(storage.boardingDefense != preset.storage.boardingDefense)
+			out.Write(BOARDING_DEFENSE, storage.boardingDefense ? 1 : 0);
 		if(storage.takeOffProtection != preset.storage.takeOffProtection)
 		{
 			if(storage.takeOffProtection == TakeOffProtection::OFF)
@@ -2400,6 +2414,13 @@ bool Gamerules::BoardingLoseShip() const
 
 
 
+bool Gamerules::BoardingDefense() const
+{
+	return storage.boardingDefense;
+}
+
+
+
 bool Gamerules::operator==(const Gamerules &other) const
 {
 	return name == other.name && storage == other.storage;
@@ -2422,6 +2443,7 @@ void Gamerules::SyncSettings()
 	settings[QUICK_BOARDING].SetIndex(QuickBoarding());
 	settings[BOARDING_SUBTITLES].SetIndex(BoardingSubtitles());
 	settings[BOARDING_LOSE_SHIP].SetIndex(BoardingLoseShip());
+	settings[BOARDING_DEFENSE].SetIndex(BoardingDefense());
 	settings[BOARDING_DIFFICULTY].SetIndex(static_cast<int>(GetBoardingDifficulty()));
 	settings[FRIENDLY_FIRE_CARRIER_EXCEPTION].SetIndex(FriendlyFireCarrierException());
 	settings[CROSSFIRE_DISABLED_ONLY].SetIndex(CrossfireDisabledOnly(false));

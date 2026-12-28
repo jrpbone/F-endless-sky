@@ -118,6 +118,10 @@ public:
 	bool JoystickMove(const Point &p, int fid);
 	// Let go of the joystick. If it was only tapped, isTap is set to true.
 	bool JoystickUp(int fid, bool &isTap);
+	// The list of escorts can be scrolled.
+	bool IsOnEscortList(const Point &p) const;
+	bool CanScrollEscorts() const;
+	void ScrollEscorts(double distance);
 	int JoystickFinger() const;
 	// The flagship was tapped. Three taps in a row will end the formation.
 	void TapFlagship();
@@ -134,6 +138,10 @@ public:
 	void BreakTargeting(const Government *gov);
 
 	void DisengageAutopilot();
+
+	// Get all ships in the player's system. Only use this while the engine is waiting.
+	const std::list<std::shared_ptr<Ship>> &Ships() const;
+	void AddShips(std::list<std::shared_ptr<Ship>> &&added);
 
 
 private:

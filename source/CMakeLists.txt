@@ -532,6 +532,8 @@ target_sources(EndlessSkyLib PRIVATE
 )
 
 if(WIN32)
+	# Without this MinGW does not know the number pi.
+	target_compile_definitions(EndlessSkyLib PUBLIC _USE_MATH_DEFINES)
 	target_sources(EndlessSkyLib PRIVATE
 		windows/TimerResolutionGuard.cpp
 		windows/TimerResolutionGuard.h
@@ -542,4 +544,14 @@ if(WIN32)
 		windows/WinWindow.cpp
 		windows/WinWindow.h
 	)
+endif()
+
+# The battles inside ships are a web page, which WebView2 shows in the window of the game.
+if(WIN32 AND CMAKE_SIZEOF_VOID_P EQUAL 8)
+	target_sources(EndlessSkyLib PRIVATE
+		windows/WinBattle.cpp
+		windows/WinBattle.h
+	)
+	# The objects of WebView2 come from Windows, so the compiler must not guess what they are.
+	set_source_files_properties(windows/WinBattle.cpp PROPERTIES COMPILE_OPTIONS "-fno-devirtualize;-fno-lto")
 endif()

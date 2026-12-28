@@ -87,8 +87,20 @@ bool ZipFile::Exists(const filesystem::path &filePath) const
 	filesystem::path relative = GetPathInZip(filePath);
 	string name = relative.generic_string();
 
-	return unzLocateFile(zipFile, name.c_str(), 0) == UNZ_OK ||
-			unzLocateFile(zipFile, (name + "/").c_str(), 0) == UNZ_OK;
+	if(unzLocateFile(zipFile, name.c_str(), 0) == UNZ_OK ||
+			unzLocateFile(zipFile, (name + "/").c_str(), 0) == UNZ_OK)
+		return true;
+
+	// Some programs do not write entries for folders, so look for a file inside of it.
+	if(unzGoToFirstFile(zipFile) != UNZ_OK)
+		return false;
+	do {
+		char filename[256];
+		unzGetCurrentFileInfo(zipFile, nullptr, filename, sizeof(filename), nullptr, 0, nullptr, 0);
+		if(string(filename).starts_with(name + "/"))
+			return true;
+	} while(unzGoToNextFile(zipFile) == UNZ_OK);
+	return false;
 }
 
 

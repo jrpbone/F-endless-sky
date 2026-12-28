@@ -120,6 +120,8 @@ const string Gamerules::QUICK_BOARDING = "quick boarding";
 const string Gamerules::BOARDING_DIFFICULTY = "boarding difficulty";
 const string Gamerules::BOARDING_LOCKED_DOOR = "boarding locked door";
 const string Gamerules::BOARDING_SUBTITLES = "boarding subtitles";
+const string Gamerules::BOARDING_BATTLE_SPEED = "boarding battle speed";
+const string Gamerules::BOARDING_LOSE_SHIP = "boarding lose ship";
 const string Gamerules::LOUD_MUSIC = "loud music";
 const string Gamerules::STEALTH_MUSIC = "stealth music";
 
@@ -1260,6 +1262,37 @@ Gamerules::Gamerules()
 		return storage.boardingSubtitles;
 	});
 
+	settings[BOARDING_BATTLE_SPEED] = Setting::Unique("Battle speed while boarding");
+	settings[BOARDING_BATTLE_SPEED].SetDisplayFunc([this]() -> pair<string, bool> {
+		return make_pair(Format::Percentage(storage.boardingBattleSpeed, 2), !QuickBoarding());
+	});
+	settings[BOARDING_BATTLE_SPEED].SetOnToggleFunc([this](UI *ui) -> void {
+		if(!ui)
+			return;
+		string message = "How fast do the ships around you keep fighting while you board one? "
+			"(0 to 100 percent of their real speed. At 0 they wait, and 5 looks right from inside a ship.)";
+		auto validate = [](double value) -> bool { return value >= 0. && value <= 100.; };
+		ui->Push(DialogPanel::RequestDoubleWithValidation(
+			[this](double value) -> void { storage.boardingBattleSpeed = value * .01; },
+			validate, message, storage.boardingBattleSpeed * 100.));
+	});
+	settings[BOARDING_BATTLE_SPEED].SetConditionFunc([this]() -> int {
+		return storage.boardingBattleSpeed * 1000;
+	});
+	settings[BOARDING_BATTLE_SPEED].SetResetRuleFunc([this](const Gamerules &preset) -> optional<int> {
+		storage.boardingBattleSpeed = preset.storage.boardingBattleSpeed;
+		return std::nullopt;
+	});
+
+	settings[BOARDING_LOSE_SHIP] = Setting::TrueFalse("Lose my ship while boarding");
+	settings[BOARDING_LOSE_SHIP].SetOnToggleFunc([this](UI *) -> void {
+		storage.boardingLoseShip = !storage.boardingLoseShip;
+	});
+	settings[BOARDING_LOSE_SHIP].SetResetRuleFunc([this](const Gamerules &preset) -> optional<int> {
+		storage.boardingLoseShip = preset.storage.boardingLoseShip;
+		return storage.boardingLoseShip;
+	});
+
 	// The songs belong to the device, and not to the pilot. They are not saved here.
 	for(const bool isLoud : {true, false})
 	{
@@ -1568,6 +1601,10 @@ void Gamerules::Load(const DataNode &node)
 			storage.boardingLockedDoor = clamp(child.Value(1), 0., 1.);
 		else if(key == BOARDING_SUBTITLES)
 			storage.boardingSubtitles = child.BoolValue(1);
+		else if(key == BOARDING_BATTLE_SPEED)
+			storage.boardingBattleSpeed = clamp(child.Value(1), 0., 1.);
+		else if(key == BOARDING_LOSE_SHIP)
+			storage.boardingLoseShip = child.BoolValue(1);
 		else
 			storage.miscRules[key] = child.IsNumber(1) ? child.Value(1) : child.BoolValue(1);
 	}
@@ -1766,6 +1803,10 @@ void Gamerules::Save(DataWriter &out, const Gamerules &preset) const
 			out.Write(BOARDING_LOCKED_DOOR, storage.boardingLockedDoor);
 		if(storage.boardingSubtitles != preset.storage.boardingSubtitles)
 			out.Write(BOARDING_SUBTITLES, storage.boardingSubtitles ? 1 : 0);
+		if(storage.boardingBattleSpeed != preset.storage.boardingBattleSpeed)
+			out.Write(BOARDING_BATTLE_SPEED, storage.boardingBattleSpeed);
+		if(storage.boardingLoseShip != preset.storage.boardingLoseShip)
+			out.Write(BOARDING_LOSE_SHIP, storage.boardingLoseShip ? 1 : 0);
 		if(storage.takeOffProtection != preset.storage.takeOffProtection)
 		{
 			if(storage.takeOffProtection == TakeOffProtection::OFF)
@@ -2345,6 +2386,20 @@ bool Gamerules::BoardingSubtitles() const
 
 
 
+double Gamerules::BoardingBattleSpeed() const
+{
+	return storage.boardingBattleSpeed;
+}
+
+
+
+bool Gamerules::BoardingLoseShip() const
+{
+	return storage.boardingLoseShip;
+}
+
+
+
 bool Gamerules::operator==(const Gamerules &other) const
 {
 	return name == other.name && storage == other.storage;
@@ -2366,6 +2421,7 @@ void Gamerules::SyncSettings()
 	settings[MONTHLY_CREW_PAY].SetIndex(MonthlyCrewPay());
 	settings[QUICK_BOARDING].SetIndex(QuickBoarding());
 	settings[BOARDING_SUBTITLES].SetIndex(BoardingSubtitles());
+	settings[BOARDING_LOSE_SHIP].SetIndex(BoardingLoseShip());
 	settings[BOARDING_DIFFICULTY].SetIndex(static_cast<int>(GetBoardingDifficulty()));
 	settings[FRIENDLY_FIRE_CARRIER_EXCEPTION].SetIndex(FriendlyFireCarrierException());
 	settings[CROSSFIRE_DISABLED_ONLY].SetIndex(CrossfireDisabledOnly(false));

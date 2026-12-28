@@ -417,6 +417,10 @@ public:
 	// A ship that is docked to this one blew up. This ship is damaged, but it
 	// is neither destroyed nor disabled by that.
 	void DamageByDockedShip(double hullFraction);
+	// This ship jumped away while nobody was looking, so take it out of the game.
+	void Leave();
+	// Set the shields and the hull after a fight that was fought somewhere else.
+	void SetCondition(double shields, double hull);
 	void Restore();
 	bool IsDamaged() const;
 	// Recharge and repair this ship (e.g. because it has landed).

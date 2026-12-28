@@ -1178,6 +1178,32 @@ void BoardingPanel::TakeOver(int joined)
 
 
 
+void BoardingPanel::MoveOver(int aboard, int joined)
+{
+	// Everybody who stayed on the old ship is gone with it.
+	const int bunks = victim->Attributes().Get("bunks");
+	const int left = max(0, you->Crew() - aboard);
+	if(left)
+	{
+		player.AddBoardingCasualties(victim, left);
+		player.LoseCrewPay(left);
+	}
+	victim->AddCrew(-victim->Crew());
+	FinishCapture();
+	const int crew = max(1, min(aboard + joined, max(1, bunks)));
+	victim->AddCrew(crew - victim->Crew());
+	remainingCrew = crew - 1;
+	victim->SetLock(false);
+	player.SetFlagship(*victim);
+	report.push_back("Your ship was destroyed while you were away"
+		+ (left ? ", with " + Format::Number(left) + (left == 1 ? " man" : " men") + " aboard" : string()) + ".");
+	report.push_back("The " + victim->GivenName() + " is your flagship now, with a crew of "
+		+ Format::Number(crew) + ".");
+	you->SelfDestruct();
+}
+
+
+
 void BoardingPanel::EndBattle(const string &text)
 {
 	battle = BattleState::NONE;
@@ -1187,6 +1213,7 @@ void BoardingPanel::EndBattle(const string &text)
 		AddMessage("The battle could not be opened" + (result.why.empty() ? "." : ": " + result.why + "."));
 		return;
 	}
+	BoardingBattle::Settle(result, *victim);
 	if(result.outcome == "cancel")
 	{
 		Close();
@@ -1231,6 +1258,16 @@ void BoardingPanel::EndBattle(const string &text)
 	if(result.beaten)
 		boardingState |= BoardingBattle::BEATEN;
 
+	// Without a ship of your own, the other one is the only way out.
+	if(result.lostShip && result.outcome != "capture" && result.outcome != "dead")
+	{
+		report.push_back("Your ship was destroyed, and you had no way to leave the " + victim->GivenName() + ".");
+		you->SelfDestruct();
+		playerDied = true;
+		Close();
+		return;
+	}
+
 	if(result.outcome == "dead")
 	{
 		report.push_back("You have been killed. Your ship is lost.");
@@ -1257,6 +1294,8 @@ void BoardingPanel::EndBattle(const string &text)
 			report.push_back("Your ship was still docked, and the explosion damaged it.");
 		}
 	}
+	else if(result.outcome == "capture" && canCapture && result.lostShip)
+		MoveOver(result.aboard, result.joined);
 	else if(result.outcome == "capture" && canCapture)
 		TakeOver(result.joined);
 	else if(result.outcome == "steal")

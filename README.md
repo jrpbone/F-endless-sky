@@ -26,6 +26,7 @@ Endless Sky is a 2D space trading and combat game. Start with a small ship, then
 - **Jettison while boarding.** Drop cargo from the boarding screen to make space for loot.
 - **Monthly crew pay.** Salaries add up daily and are paid on the first day of the month.
 - **Boarding battles.** Board a disabled ship and fight your way to its captain in first person, loud or in stealth. Then take its parts or capture it. The old boarding screen is a game rule away.
+- **The fight goes on outside.** Every ship around you keeps fighting in slow motion while you board, with its real place, colors and guns. Watch it on the way over and through the windows. Stray shots hit the ship you are in, ships flee or jump away, and what happens there counts when you return to space. Your own ship can be lost too, and then the captured ship becomes your flagship. Both the speed and the loss are game rules.
 - **Boarding crew.** Plan the attack on the screen in your hatch room and choose who comes along. Every hand weapon your flagship owns hangs on the rack, and everybody needs one.
 
 ## Controls
@@ -106,6 +107,8 @@ You need Android 5.0 or newer on an ARM device.
 2. Open the latest **CI** run that has an **Artifacts** section at the bottom.
 3. Download `endless-mobile-debug-latest.apk` and unzip it to get `app-debug.apk`.
 4. Open `app-debug.apk` on your device and allow the install.
+
+**On a Windows PC:** download `EndlessSky-BoardingBattles-Setup` from the same page, unzip it, and run the installer. It has its own saved games in `%APPDATA%\endless-sky-battles`, so it does not touch the original Endless Sky. The boarding battles need Microsoft Edge WebView2, which is part of Windows 10 and 11. Press **K** in a battle to see the keys.
 
 > **Back up your saves first.** This fork uses the same app ID as the original port but a different signing key. You must uninstall the F-Droid version before installing this one, and uninstalling can delete your saves. Later builds may need the same steps.
 

@@ -146,6 +146,8 @@ private:
 	void FinishCapture();
 	// Capture a ship whose crew was beaten, and share the people between the ships.
 	void TakeOver(int joined);
+	// The player's ship is gone. Continue in the captured one.
+	void MoveOver(int aboard, int joined);
 	// Go back to space, and pay what is due.
 	void Close();
 

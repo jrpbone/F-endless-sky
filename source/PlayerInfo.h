@@ -191,6 +191,8 @@ public:
 	std::map<const std::shared_ptr<Ship>, std::vector<std::string>> FlightCheck() const;
 	// Add a captured ship to your fleet.
 	void CaptureShip(const std::shared_ptr<Ship> &ship);
+	// Make another one of your ships the one that you fly.
+	void SetFlagship(Ship &other);
 	// Add a plundered outfit to the depreciation record.
 	void PlunderOutfit(const Outfit *outfit, int count);
 	// Buy, receive or sell a ship.
@@ -481,9 +483,6 @@ private:
 
 	// Check for and apply any punitive actions from planetary security.
 	void Fine(UI &ui);
-
-	// Set the flagship (on departure or during flight).
-	void SetFlagship(Ship &other);
 
 	void HandleFlagshipParking(Ship *oldFirstShip, Ship *newFirstShip);
 

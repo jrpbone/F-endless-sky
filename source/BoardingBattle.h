@@ -15,7 +15,11 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 
 #pragma once
 
+#include "Point.h"
+
 #include <cstdint>
+#include <list>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -25,8 +29,8 @@ class Ship;
 
 
 // The battle that is fought inside a ship when the player boards it. It is a
-// separate screen of the Android app that covers the game, and the game waits
-// until it is over. On other platforms there is no battle.
+// separate screen that covers the game, and the game waits until it is over.
+// There are battles on Android and on Windows.
 class BoardingBattle {
 public:
 	// How a battle ended.
@@ -61,6 +65,26 @@ public:
 		std::string veterans;
 		// Weapons of the player's fallen men that stayed behind: the name, and how many.
 		std::vector<std::pair<std::string, int>> weaponsLost;
+		// What became of the ships around, in the order in which the battle got them.
+		class Neighbor {
+		public:
+			enum class State { HERE = 0, DESTROYED = 1, GONE = 2 };
+			int index = 0;
+			State state = State::HERE;
+			double shields = 0.;
+			double hull = 0.;
+			// Relative to the ship that was boarded.
+			Point position;
+			Point velocity;
+			double angle = 0.;
+		};
+		std::vector<Neighbor> neighbors;
+		// The hull that the boarded ship has left, or a negative number if nothing hit it.
+		double victimHull = -1.;
+		// Whether the player's ship was destroyed in the meantime, and if so, how many
+		// people, including the player, were on the other ship.
+		bool lostShip = false;
+		int aboard = 1;
 	};
 
 	// Something that can be taken from the ship.
@@ -108,6 +132,12 @@ public:
 	// Check if there can be a battle inside the given ship. Drones, creatures,
 	// and ships from plugins do not have any rooms.
 	static bool IsAvailable(const Ship &victim);
+	// Remember which ships are around, so that the player can see them from the ship that he boards.
+	static void SetScene(const std::list<std::shared_ptr<Ship>> &ships);
+	// Bring the ships around into the state in which the battle left them.
+	static void Settle(const Result &result, Ship &victim);
+	// Get the ships that arrived in the meantime, and forget them.
+	static std::list<std::shared_ptr<Ship>> TakeArrivals();
 	// Open the battle.
 	static void Start(const Ship &you, const Ship &victim, const Setup &setup);
 	// Share the crew: first the player's ship gets what it needs, then the captured

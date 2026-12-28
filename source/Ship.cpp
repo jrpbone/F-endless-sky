@@ -3424,6 +3424,23 @@ void Ship::DamageByDockedShip(double hullFraction)
 
 
 
+void Ship::Leave()
+{
+	MarkForRemoval();
+}
+
+
+
+void Ship::SetCondition(double shields, double hull)
+{
+	if(IsDestroyed())
+		return;
+	levels.shields = clamp(shields, 0., MaxShields());
+	levels.hull = clamp(hull, min(1., MaxHull()), MaxHull());
+}
+
+
+
 void Ship::Restore()
 {
 	levels.hull = 0.;

@@ -18,6 +18,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "AI.h"
 #include "Screen.h"
 #include "TouchScreen.h"
+#include "BoardingBattle.h"
 #include "BoardingPanel.h"
 #include "ButtonLayout.h"
 #include "Command.h"
@@ -95,6 +96,7 @@ void MainPanel::SetUI(UI *ui)
 void MainPanel::Step()
 {
 	engine.Wait();
+	engine.AddShips(BoardingBattle::TakeArrivals());
 
 	// Depending on what UI element is on top, the game is "paused." This
 	// checks only already-drawn panels.
@@ -524,6 +526,13 @@ bool MainPanel::Release(int x, int y, MouseButton button)
 
 bool MainPanel::Scroll(double dx, double dy)
 {
+	if(engine.CanScrollEscorts() && engine.IsOnEscortList(UI::GetMouse()))
+	{
+		engine.Wait();
+		engine.ScrollEscorts(-25. * dy);
+		return true;
+	}
+
 	if(dy < 0)
 		Preferences::ZoomViewOut();
 	else if(dy > 0)
@@ -551,6 +560,15 @@ bool MainPanel::FingerDown(int x, int y, int fid)
 		// the screen with another is not mistaken for a pinch.
 		if(engine.JoystickDown(Point(x, y), fid))
 			return true;
+		// A finger on the list of escorts may scroll it.
+		if(escortFinger == -1 && engine.CanScrollEscorts() && engine.IsOnEscortList(Point(x, y)))
+		{
+			escortFinger = fid;
+			escortFingerStart = Point(x, y);
+			escortFingerPosition = escortFingerStart;
+			isScrollingEscorts = false;
+			return true;
+		}
 		// Check for zoom events
 		if(zoomGesture.FingerDown(Point(x, y), fid))
 		{
@@ -588,6 +606,19 @@ bool MainPanel::FingerMove(int x, int y, int fid)
 	if(engine.JoystickMove(Point(x, y), fid))
 		return true;
 
+	if(fid == escortFinger)
+	{
+		const Point p(x, y);
+		if(!isScrollingEscorts && abs(p.Y() - escortFingerStart.Y()) > 10.)
+			isScrollingEscorts = true;
+		if(isScrollingEscorts)
+		{
+			engine.ScrollEscorts(escortFingerPosition.Y() - p.Y());
+			escortFingerPosition = p;
+		}
+		return true;
+	}
+
 	if(zoomGesture.FingerMove(Point(x, y), fid))
 	{
 		Preferences::ZoomView(zoomGesture.Zoom());
@@ -615,6 +646,17 @@ bool MainPanel::FingerUp(int x, int y, int fid)
 	{
 		// A quick tap in the joystick's area can still select a ship or planet.
 		if(isTap)
+		{
+			engine.FingerDown(Point(x, y), fid);
+			engine.FingerUp(Point(x, y), fid);
+		}
+		return true;
+	}
+
+	if(fid == escortFinger)
+	{
+		escortFinger = -1;
+		if(!isScrollingEscorts)
 		{
 			engine.FingerDown(Point(x, y), fid);
 			engine.FingerUp(Point(x, y), fid);
@@ -1129,6 +1171,7 @@ void MainPanel::StepEvents()
 					&& boardedShip->GetGovernment()->IsEnemy())
 			{
 				// Either no mission activated, or the one that did was "silent."
+				BoardingBattle::SetScene(engine.Ships());
 				GetUI().Push(new BoardingPanel(player, boardedShip));
 				isActive = false;
 			}

@@ -112,4 +112,10 @@ private:
 	Point shipFingerStart;
 	Point shipFingerPosition;
 	Uint32 shipFingerTime = 0;
+
+	// A finger on the list of escorts scrolls it, or selects a ship if it does not move.
+	int escortFinger = -1;
+	Point escortFingerStart;
+	Point escortFingerPosition;
+	bool isScrollingEscorts = false;
 };

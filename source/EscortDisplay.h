@@ -36,12 +36,17 @@ public:
 	void Clear();
 	void Add(const std::shared_ptr<Ship> &ship, bool isHere, bool systemNameKnown, bool fleetIsJumping, bool isSelected);
 
-	// Draw as many escort icons as will fit in the given bounding box.
+	// Draw the escorts in a single column in the given bounding box.
 	void Draw(const Rectangle &bounds) const;
 
 	// Check if the given point is a click on an escort icon. If so, return the
 	// stack of ships represented by the icon. Otherwise, return an empty stack.
 	const std::vector<std::weak_ptr<Ship>> &Click(const Point &point) const;
+
+	// The list can be scrolled if it is too long for its box.
+	bool Contains(const Point &point) const;
+	bool CanScroll() const;
+	void Scroll(double distance);
 
 
 private:
@@ -73,13 +78,16 @@ private:
 
 
 private:
-	void MergeStacks(int columns, int maxHeight) const;
+	void MergeStacks() const;
 
 
 private:
 	mutable std::list<Icon> icons;
 	mutable std::vector<std::vector<std::weak_ptr<Ship>>> stacks;
 	mutable std::vector<Rectangle> zones;
+	mutable Rectangle area;
+	mutable double scroll = 0.;
+	mutable double maxScroll = 0.;
 
 	const Interface *element = nullptr;
 	int basicHeight = 0;

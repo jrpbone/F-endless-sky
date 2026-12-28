@@ -18,6 +18,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "AI.h"
 #include "Screen.h"
 #include "TouchScreen.h"
+#include "BoardingBattle.h"
 #include "BoardingPanel.h"
 #include "ButtonLayout.h"
 #include "Command.h"
@@ -95,6 +96,7 @@ void MainPanel::SetUI(UI *ui)
 void MainPanel::Step()
 {
 	engine.Wait();
+	engine.AddShips(BoardingBattle::TakeArrivals());
 
 	// Depending on what UI element is on top, the game is "paused." This
 	// checks only already-drawn panels.
@@ -1169,6 +1171,7 @@ void MainPanel::StepEvents()
 					&& boardedShip->GetGovernment()->IsEnemy())
 			{
 				// Either no mission activated, or the one that did was "silent."
+				BoardingBattle::SetScene(engine.Ships());
 				GetUI().Push(new BoardingPanel(player, boardedShip));
 				isActive = false;
 			}

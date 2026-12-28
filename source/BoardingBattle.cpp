@@ -15,16 +15,24 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "BoardingBattle.h"
 
+#include "audio/Sound.h"
 #include "DataFile.h"
 #include "DataNode.h"
+#include "Effect.h"
+#include "Fleet.h"
 #include "GameData.h"
 #include "Gamerules.h"
 #include "Government.h"
 #include "Outfit.h"
+#include "Personality.h"
+#include "Planet.h"
+#include "Random.h"
 #include "Ship.h"
 #include "image/Sprite.h"
 #include "StellarObject.h"
+#include "Swizzle.h"
 #include "System.h"
+#include "Weapon.h"
 
 #ifdef __ANDROID__
 #include "AndroidBattle.h"
@@ -36,6 +44,8 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include <algorithm>
 #include <cmath>
+#include <list>
+#include <map>
 #include <sstream>
 
 using namespace std;
@@ -147,7 +157,288 @@ namespace {
 		out << "{\"planet\":" << Quote(closest ? closest->GetSprite()->Name() : "")
 			<< ",\"star\":" << Quote(star ? star->GetSprite()->Name() : "")
 			<< ",\"d\":" << Number(round(distance))
-			<< ",\"r\":" << Number(closest ? round(closest->Radius()) : 0.) << '}';
+			<< ",\"r\":" << Number(closest ? round(closest->Radius()) : 0.);
+		if(closest)
+			out << ",\"px\":" << Number(round(closest->Position().X() - ship.Position().X()))
+				<< ",\"py\":" << Number(round(closest->Position().Y() - ship.Position().Y()));
+		// Whether there are lights at night, and whether this is a place where people get robbed.
+		out << ",\"pop\":" << (closest && closest->HasValidPlanet() && closest->GetPlanet()->IsInhabited() ? 1 : 0)
+			<< ",\"danger\":" << Number(ship.GetSystem()->Danger());
+		if(star)
+			out << ",\"sx\":" << Number(round(star->Position().X() - ship.Position().X()))
+				<< ",\"sy\":" << Number(round(star->Position().Y() - ship.Position().Y()));
+		out << '}';
+		return out.str();
+	}
+
+	// The ships that were around when the player boarded.
+	vector<weak_ptr<Ship>> scene;
+	// The ships that the battle knows about, in order. Those that only arrive later belong to
+	// nobody else yet, so they are kept here.
+	vector<weak_ptr<Ship>> known;
+	vector<shared_ptr<Ship>> pending;
+	list<shared_ptr<Ship>> arrivals;
+
+	// Choose which fleets show up while the player is busy, and after how many seconds of the battle.
+	vector<pair<double, shared_ptr<Ship>>> LaterShips(const Ship &victim)
+	{
+		// Nobody boards a ship for longer than this.
+		static constexpr double LONGEST = 1500.;
+		static constexpr size_t FLEETS = 2;
+		static constexpr size_t MOST = 8;
+		vector<pair<double, shared_ptr<Ship>>> result;
+		const Gamerules &rules = GameData::GetGamerules();
+		const double speed = rules.BoardingBattleSpeed();
+		const double multiplier = rules.FleetMultiplier();
+		if(speed <= 0. || multiplier <= 0. || !victim.GetSystem())
+			return result;
+		vector<pair<double, const Fleet *>> next;
+		for(const auto &fleet : victim.GetSystem()->Fleets())
+		{
+			if(!fleet.Get()->GetGovernment() || !fleet.CanTrigger())
+				continue;
+			// The game rolls the dice for this in each frame.
+			const double frames = -log(1. - Random::Real()) * fleet.Period() / multiplier;
+			const double seconds = 10. + frames / (60. * speed);
+			if(seconds < LONGEST)
+				next.emplace_back(seconds, fleet.Get());
+		}
+		sort(next.begin(), next.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+		if(next.size() > FLEETS)
+			next.resize(FLEETS);
+		for(const auto &[seconds, fleet] : next)
+		{
+			list<shared_ptr<Ship>> ships;
+			fleet->Enter(*victim.GetSystem(), ships);
+			int count = 0;
+			for(const shared_ptr<Ship> &ship : ships)
+				if(!ship->CanBeCarried() && ship->HasSprite() && result.size() < MOST)
+					result.emplace_back(seconds + 2.5 * count++, ship);
+		}
+		return result;
+	}
+
+	// Some of the ships that usually fly around here. They only pass by in the distance.
+	vector<shared_ptr<Ship>> Traffic(const Ship &victim)
+	{
+		static constexpr size_t MOST = 6;
+		vector<shared_ptr<Ship>> result;
+		if(!victim.GetSystem() || victim.GetSystem()->Fleets().empty())
+			return result;
+		const auto &fleets = victim.GetSystem()->Fleets();
+		for(int i = 0; i < 4; ++i)
+		{
+			const Fleet *fleet = fleets[Random::Int(fleets.size())].Get();
+			if(!fleet->GetGovernment() || fleet->GetGovernment()->IsEnemy())
+				continue;
+			list<shared_ptr<Ship>> ships;
+			fleet->Enter(*victim.GetSystem(), ships);
+			for(const shared_ptr<Ship> &ship : ships)
+				if(result.size() < MOST && ship->HasSprite() && ranges::none_of(result,
+						[&ship](const shared_ptr<Ship> &it) { return it->TrueModelName() == ship->TrueModelName(); }))
+					result.push_back(ship);
+		}
+		return result;
+	}
+
+	// The direction in which this ship leaves the system, or a negative number if it stays.
+	double WayOut(const Ship &ship)
+	{
+		const System *system = ship.GetSystem();
+		if(!system || ship.IsYours() || ship.IsSpecial() || !ship.JumpsRemaining())
+			return -1.;
+		const System *target = ship.GetTargetSystem();
+		if(!target && !system->Links().empty())
+			target = *next(system->Links().begin(), Random::Int(system->Links().size()));
+		if(!target)
+			return -1.;
+		return Angle(target->Position() - system->Position()).AbsDegrees();
+	}
+
+	// Get the picture of the first of these effects that has one.
+	string FirstSprite(const map<const Effect *, int> &effects)
+	{
+		for(const auto &[effect, count] : effects)
+			if(effect->HasSprite())
+				return effect->GetSprite()->Name();
+		return "";
+	}
+
+	// Describe a weapon: how it flies, what it does, and how it looks and sounds.
+	string Describe(const Outfit &outfit)
+	{
+		const Weapon &weapon = *outfit.GetWeapon();
+		// Some weapons only carry the projectiles that do the damage.
+		const Weapon *part = &weapon;
+		while(!part->ProjectileSprite().HasSprite() && !part->Submunitions().empty())
+			part = part->Submunitions().front().weapon.get();
+		const Drawable &shot = part->ProjectileSprite();
+		ostringstream out;
+		out << "{\"n\":" << Quote(outfit.TrueName())
+			<< ",\"v\":" << Number(weapon.WeightedVelocity())
+			<< ",\"life\":" << Number(weapon.TotalLifetime())
+			<< ",\"range\":" << Number(weapon.Range())
+			<< ",\"re\":" << Number(weapon.Reload())
+			<< ",\"bc\":" << weapon.BurstCount()
+			<< ",\"br\":" << Number(weapon.BurstReload())
+			<< ",\"sd\":" << Number(weapon.ShieldDamage())
+			<< ",\"hd\":" << Number(weapon.HullDamage())
+			<< ",\"ion\":" << Number(weapon.IonDamage())
+			<< ",\"slow\":" << Number(weapon.SlowingDamage())
+			<< ",\"am\":" << weapon.AntiMissile()
+			<< ",\"ms\":" << weapon.MissileStrength()
+			<< ",\"turn\":" << Number(weapon.Turn())
+			<< ",\"tt\":" << Number(weapon.TurretTurn())
+			<< ",\"inacc\":" << Number(weapon.Inaccuracy())
+			<< ",\"blast\":" << Number(weapon.BlastRadius())
+			<< ",\"sp\":" << Quote(shot.HasSprite() ? shot.GetSprite()->Name() : "")
+			<< ",\"w\":" << Number(shot.Width())
+			<< ",\"h\":" << Number(shot.Height())
+			<< ",\"hit\":" << Quote(part->HitEffects().empty() ? FirstSprite(weapon.HitEffects())
+				: FirstSprite(part->HitEffects()))
+			<< ",\"fire\":" << Quote(FirstSprite(weapon.FireEffects()))
+			<< ",\"snd\":" << Quote(weapon.WeaponSound() ? weapon.WeaponSound()->Name() : "") << '}';
+		return out.str();
+	}
+
+	// Describe all ships that can be seen from the given one, so that the fight around it
+	// can go on. Positions are relative to it, and angles are in degrees.
+	string Neighbors(const Ship &victim)
+	{
+		// Farther away, a ship is only a dot.
+		static constexpr double RANGE = 4000.;
+		static constexpr size_t MOST = 40;
+		vector<pair<double, shared_ptr<Ship>>> near;
+		for(const weak_ptr<Ship> &pointer : scene)
+		{
+			const shared_ptr<Ship> ship = pointer.lock();
+			if(!ship || ship.get() == &victim || ship->IsDestroyed() || ship->GetSystem() != victim.GetSystem()
+					|| !ship->HasSprite() || ship->Zoom() < 1. || ship->Cloaking() >= 1.)
+				continue;
+			const double distance = ship->Position().Distance(victim.Position());
+			if(distance < RANGE)
+				near.emplace_back(distance, ship);
+		}
+		sort(near.begin(), near.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+		if(near.size() > MOST)
+			near.resize(MOST);
+		const size_t here = near.size();
+		pending.clear();
+		arrivals.clear();
+		for(auto &it : LaterShips(victim))
+		{
+			pending.push_back(it.second);
+			near.push_back(std::move(it));
+		}
+		known.clear();
+		for(const auto &it : near)
+			known.push_back(it.second);
+		const size_t real = near.size();
+		for(const shared_ptr<Ship> &ship : Traffic(victim))
+			near.emplace_back(0., ship);
+
+		vector<const Government *> sides{victim.GetGovernment()};
+		vector<const Outfit *> arms;
+		const auto index = [](auto &list, const auto *item) -> size_t {
+			const auto it = find(list.begin(), list.end(), item);
+			if(it != list.end())
+				return it - list.begin();
+			list.push_back(item);
+			return list.size() - 1;
+		};
+		ostringstream out;
+		out << "{\"a\":" << Number(victim.Facing().Degrees()) << ",\"ships\":[";
+		for(size_t i = 0; i < near.size(); ++i)
+		{
+			const Ship &ship = *near[i].second;
+			const Point offset = ship.Position() - victim.Position();
+			const shared_ptr<Ship> target = ship.GetTargetShip();
+			int aim = -1;
+			for(size_t j = 0; target && j < here; ++j)
+				if(near[j].second == target)
+					aim = j;
+			out << (i ? "," : "") << "{\"m\":" << Quote(ship.TrueModelName())
+				<< ",\"n\":" << Quote(ship.GivenName())
+				<< ",\"sp\":" << Quote(ship.GetSprite()->Name())
+				<< ",\"w\":" << Number(ship.Width()) << ",\"h\":" << Number(ship.Height())
+				<< ",\"x\":" << Number(offset.X()) << ",\"y\":" << Number(offset.Y())
+				<< ",\"vx\":" << Number(ship.Velocity().X()) << ",\"vy\":" << Number(ship.Velocity().Y())
+				<< ",\"a\":" << Number(ship.Facing().Degrees())
+				<< ",\"g\":" << index(sides, ship.GetGovernment())
+				<< ",\"mine\":" << (ship.IsYours() ? 1 : 0)
+				<< ",\"dock\":" << (ship.IsYours() && ship.GetParent() == nullptr && near[i].first < 200. ? 1 : 0)
+				<< ",\"off\":" << (ship.IsDisabled() ? 1 : 0)
+				<< ",\"aim\":" << aim
+				<< ",\"s\":" << Number(ship.ShieldLevel()) << ",\"ms\":" << Number(ship.MaxShields())
+				<< ",\"hu\":" << Number(ship.HullLevel()) << ",\"mh\":" << Number(ship.MaxHull())
+				<< ",\"reg\":" << Number(ship.Attributes().Get("shield generation"))
+				<< ",\"v\":" << Number(ship.MaxVelocity()) << ",\"acc\":" << Number(ship.Acceleration())
+				<< ",\"turn\":" << Number(ship.TurnRate());
+			// When it gives up, how it behaves then, and where it jumps to.
+			const Personality &personality = ship.GetPersonality();
+			const bool mayLeave = !ship.IsYours() && !ship.IsSpecial();
+			out << ",\"dh\":" << Number(ship.HullLevel() - ship.HullLevelUntilDisabled())
+				<< ",\"run\":" << (!mayLeave || personality.IsStaying() ? 0. : personality.IsFleeing() ? 2.
+					: personality.IsDaring() ? 0. : personality.IsCoward() ? .5 : .25)
+				<< ",\"calm\":" << (personality.IsUninterested() || personality.IsPacifist() ? 1 : 0)
+				<< ",\"dsb\":" << (personality.Disables() ? 1 : 0)
+				<< ",\"stay\":" << (!mayLeave || personality.IsStaying() || personality.IsLingering() ? 1 : 0)
+				<< ",\"way\":" << Number(WayOut(ship));
+			if(i >= real)
+				out << ",\"tr\":1";
+			else if(i >= here)
+				out << ",\"late\":" << Number(near[i].first);
+			else if(ship.IsHyperspacing())
+				out << ",\"hyp\":" << Number(ship.GetHyperspaceFraction())
+					<< ",\"out\":" << (ship.IsEnteringHyperspace() ? 1 : 0);
+			const Swizzle *swizzle = ship.GetSwizzle();
+			if(swizzle && !swizzle->IsIdentity())
+			{
+				out << ",\"swz\":[";
+				for(int k = 0; k < 16; ++k)
+					out << (k ? "," : "") << Number(swizzle->MatrixPtr()[k]);
+				out << ']';
+			}
+			// The engines, and the picture of their flames.
+			const auto &flares = ship.Attributes().FlareSprites();
+			out << ",\"fl\":" << Quote(flares.empty() || !flares.front().first.HasSprite() ? ""
+				: flares.front().first.GetSprite()->Name()) << ",\"eng\":[";
+			for(size_t k = 0; k < ship.EnginePoints().size(); ++k)
+			{
+				const Ship::EnginePoint &point = ship.EnginePoints()[k];
+				out << (k ? ",[" : "[") << Number(point.X()) << ',' << Number(point.Y()) << ',' << Number(point.zoom) << ']';
+			}
+			out << ']';
+			// The guns: which one, where it sits, where it points, and whether it is a turret.
+			out << ",\"guns\":[";
+			bool isFirst = true;
+			for(const Hardpoint &hardpoint : ship.Weapons())
+			{
+				if(!hardpoint.GetOutfit())
+					continue;
+				const Point &point = hardpoint.GetPoint();
+				out << (isFirst ? "[" : ",[") << index(arms, hardpoint.GetOutfit())
+					<< ',' << Number(point.X()) << ',' << Number(point.Y())
+					<< ',' << Number(hardpoint.GetAngle().Degrees())
+					<< ',' << (hardpoint.IsTurret() ? 1 : 0) << ']';
+				isFirst = false;
+			}
+			out << "]}";
+		}
+		out << "],\"arms\":[";
+		for(size_t i = 0; i < arms.size(); ++i)
+			out << (i ? "," : "") << Describe(*arms[i]);
+		// Which side fights which.
+		out << "],\"foes\":[";
+		bool isFirst = true;
+		for(size_t i = 0; i < sides.size(); ++i)
+			for(size_t j = i + 1; j < sides.size(); ++j)
+				if(sides[i]->IsEnemy(sides[j]))
+				{
+					out << (isFirst ? "[" : ",[") << i << ',' << j << ']';
+					isFirst = false;
+				}
+		out << "]}";
 		return out.str();
 	}
 }
@@ -191,6 +482,24 @@ BoardingBattle::Result::Result(const string &text)
 			hasVeterans = true;
 			veterans = node.Token(1);
 		}
+		else if(key == "lostship")
+		{
+			lostShip = true;
+			aboard = max<int>(1, node.Value(1));
+		}
+		else if(key == "victim")
+			victimHull = node.Value(1);
+		else if(key == "ship" && node.Size() >= 10)
+		{
+			Neighbor &it = neighbors.emplace_back();
+			it.index = node.Value(1);
+			it.state = static_cast<Neighbor::State>(clamp<int>(node.Value(2), 0, 2));
+			it.shields = node.Value(3);
+			it.hull = node.Value(4);
+			it.position = Point(node.Value(5), node.Value(6));
+			it.velocity = Point(node.Value(7), node.Value(8));
+			it.angle = node.Value(9);
+		}
 		else if(key == "weapon" && node.Size() >= 3)
 			weaponsLost.emplace_back(node.Token(1), max<int>(0, node.Value(2)));
 		else if(key == "take" && node.Size() >= 3)
@@ -210,6 +519,65 @@ bool BoardingBattle::IsAvailable(const Ship &victim)
 #else
 	return false;
 #endif
+}
+
+
+
+void BoardingBattle::SetScene(const list<shared_ptr<Ship>> &ships)
+{
+	scene.assign(ships.begin(), ships.end());
+}
+
+
+
+void BoardingBattle::Settle(const Result &result, Ship &victim)
+{
+	const size_t here = known.size() - min(known.size(), pending.size());
+	for(const Result::Neighbor &it : result.neighbors)
+	{
+		if(it.index < 0 || static_cast<size_t>(it.index) >= known.size())
+			continue;
+		const shared_ptr<Ship> ship = known[it.index].lock();
+		if(!ship || ship.get() == &victim || ship->IsDestroyed())
+			continue;
+		const bool isNew = static_cast<size_t>(it.index) >= here;
+		if(it.state == Result::Neighbor::State::GONE)
+		{
+			// The ships of the player and of missions never leave on their own.
+			if(!isNew && !ship->IsYours() && !ship->IsSpecial())
+				ship->Leave();
+			continue;
+		}
+		if(isNew)
+		{
+			ship->SetSystem(victim.GetSystem());
+			ship->SetPlanet(nullptr);
+			ship->SetTargetSystem(nullptr);
+			arrivals.push_back(ship);
+		}
+		// The ship that is docked to the other one stays where it is.
+		if(isNew || !ship->IsYours() || ship->GetParent())
+			ship->Place(victim.Position() + it.position, it.velocity, Angle(it.angle), false);
+		if(it.state == Result::Neighbor::State::DESTROYED)
+		{
+			if(!ship->IsYours() || ship->GetParent())
+				ship->Destroy();
+		}
+		else
+			ship->SetCondition(it.shields, it.hull);
+	}
+	if(result.victimHull >= 0. && !victim.IsDestroyed())
+		victim.SetCondition(victim.ShieldLevel(), min(victim.HullLevel(), result.victimHull));
+	known.clear();
+	pending.clear();
+	scene.clear();
+}
+
+
+
+list<shared_ptr<Ship>> BoardingBattle::TakeArrivals()
+{
+	return std::move(arrivals);
 }
 
 
@@ -257,6 +625,12 @@ void BoardingBattle::Start(const Ship &you, const Ship &victim, const Setup &set
 		<< ",\"subs\":" << (rules.BoardingSubtitles() ? 1 : 0)
 		<< ",\"vets\":" << Quote(setup.veterans)
 		<< ",\"place\":" << Surroundings(victim)
+		<< ",\"speed\":" << Number(rules.BoardingBattleSpeed())
+		// The other ship must be able to take the player home.
+		<< ",\"lose\":" << (rules.BoardingLoseShip() && setup.noCapture.empty() ? 1 : 0)
+		<< ",\"vh\":" << Number(victim.HullLevel()) << ",\"vmh\":" << Number(victim.MaxHull())
+		<< ",\"graze\":" << Number(rules.ProtectDisabledShips() ? rules.ProtectDisabledHitChance(false) : 1.)
+		<< ",\"near\":" << Neighbors(victim)
 		<< ",\"parts\":[";
 	bool isFirst = true;
 	for(const Item &item : setup.items)

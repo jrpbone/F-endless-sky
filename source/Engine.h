@@ -139,6 +139,10 @@ public:
 
 	void DisengageAutopilot();
 
+	// Get all ships in the player's system. Only use this while the engine is waiting.
+	const std::list<std::shared_ptr<Ship>> &Ships() const;
+	void AddShips(std::list<std::shared_ptr<Ship>> &&added);
+
 
 private:
 	class Outline {

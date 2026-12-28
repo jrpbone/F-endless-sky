@@ -173,6 +173,8 @@ public:
 	static const std::string BOARDING_DIFFICULTY;
 	static const std::string BOARDING_LOCKED_DOOR;
 	static const std::string BOARDING_SUBTITLES;
+	static const std::string BOARDING_BATTLE_SPEED;
+	static const std::string BOARDING_LOSE_SHIP;
 	static const std::string LOUD_MUSIC;
 	static const std::string STEALTH_MUSIC;
 
@@ -280,6 +282,10 @@ public:
 	BoardingDifficulty GetBoardingDifficulty() const;
 	double BoardingLockedDoor() const;
 	bool BoardingSubtitles() const;
+	// While the player boards a ship, the fight around it goes on this fast. At zero it waits.
+	double BoardingBattleSpeed() const;
+	// Whether the player's ship can be destroyed in the meantime.
+	bool BoardingLoseShip() const;
 
 	bool operator==(const Gamerules &other) const;
 
@@ -367,6 +373,8 @@ private:
 		BoardingDifficulty boardingDifficulty = BoardingDifficulty::HARD;
 		double boardingLockedDoor = .35;
 		bool boardingSubtitles = true;
+		double boardingBattleSpeed = .05;
+		bool boardingLoseShip = true;
 
 		// Miscellaneous rules that are only used by the game data and not by the engine.
 		std::map<std::string, int> miscRules;

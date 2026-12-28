@@ -1645,6 +1645,20 @@ void Engine::DisengageAutopilot()
 
 
 
+const list<shared_ptr<Ship>> &Engine::Ships() const
+{
+	return ships;
+}
+
+
+
+void Engine::AddShips(list<shared_ptr<Ship>> &&added)
+{
+	newShips.splice(newShips.end(), added);
+}
+
+
+
 void Engine::LocateClick(const Point &point)
 {
 	isRadarClick = false;

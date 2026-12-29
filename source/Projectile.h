@@ -108,6 +108,8 @@ public:
 	double DistanceTraveled() const;
 	// Get the number of objects this projectile can still collide with.
 	uint16_t HitsRemaining() const;
+	// Check if a guided projectile sees its target right now.
+	bool HasLock() const;
 	// Get whether this projectile should explode the next time collision
 	// detection is run.
 	bool ShouldExplode() const;

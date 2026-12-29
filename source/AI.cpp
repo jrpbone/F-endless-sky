@@ -5688,8 +5688,9 @@ void AI::MovePlayer(Ship &ship, Command &activeCommands, Command &command)
 				Glide(ship, command, ship.Position().Unit() * (departure + 2. * SAFETY_OFFSET), Point(), 0., 2.);
 			else
 			{
+				// One after the other: stop, turn to the next system, and launch.
 				Helm::Glide(Point());
-				if(!isJumpDrive)
+				if(!isJumpDrive && ship.Velocity().Length() < .15)
 					command.SetTurn(TurnToward(ship, ship.GetTargetSystem()->Position() - from.Position()));
 			}
 			command |= Command::JUMP;

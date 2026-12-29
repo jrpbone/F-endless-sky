@@ -64,6 +64,8 @@ using namespace std;
 namespace {
 	// Where the player stood on his deck when his ship landed.
 	string landedAt;
+	// The deck that the player is on.
+	WalkPanel *active = nullptr;
 }
 
 
@@ -1484,19 +1486,10 @@ void DefensePanel::Step()
 		return;
 	if(step == 3)
 	{
-		BoardingBattle::Setup setup;
 		if(BoardingBattle::IsAvailable(*attacker))
-		{
 			other = make_shared<BoardingPanel>(player, attacker, true);
-			setup = other->Describe();
-		}
-		setup.isDefense = true;
+		BoardingBattle::Setup setup = Describe(player, other);
 		setup.standing = standing;
-		setup.veterans = player.BoardingVeterans();
-		setup.day = player.GetDate().DaysSinceEpoch();
-		setup.guests = player.Guests();
-		if(!other)
-			setup.noReturn = "There is no way into their ship.";
 		BoardingBattle::Start(*you, *attacker, setup);
 		return;
 	}
@@ -1555,10 +1548,49 @@ bool DefensePanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &command, 
 
 void DefensePanel::End(const string &text)
 {
+	const BoardingBattle::Result result(text);
+	const bool isOver = result.outcome == "error" || result.outcome == "cancel";
+	const bool isAlive = Settle(player, you, attacker, result);
+	const shared_ptr<BoardingPanel> next = isOver || result.second.empty() ? nullptr : other;
+	UI &ui = GetUI();
+	ui.Pop(this);
+	if(!isAlive)
+	{
+		player.Die();
+		return;
+	}
+	// The player also went over to their ship.
+	if(next)
+	{
+		next->Finish(result.second);
+		ui.Push(next);
+	}
+}
+
+
+
+BoardingBattle::Setup DefensePanel::Describe(const PlayerInfo &player, const shared_ptr<BoardingPanel> &other)
+{
+	BoardingBattle::Setup setup;
+	if(other)
+		setup = other->Describe();
+	else
+		setup.noReturn = "There is no way into their ship.";
+	setup.isDefense = true;
+	setup.veterans = player.BoardingVeterans();
+	setup.day = player.GetDate().DaysSinceEpoch();
+	setup.guests = player.Guests();
+	return setup;
+}
+
+
+
+bool DefensePanel::Settle(PlayerInfo &player, const shared_ptr<Ship> &you, const shared_ptr<Ship> &attacker,
+	const BoardingBattle::Result &result)
+{
 	const auto report = [](const string &message) -> void {
 		Messages::Add({message, GameData::MessageCategories().Get("normal")});
 	};
-	const BoardingBattle::Result result(text);
 	if(result.outcome != "error")
 	{
 		if(result.repaired)
@@ -1571,8 +1603,7 @@ void DefensePanel::End(const string &text)
 		if(!result.why.empty())
 			report("The battle could not be opened: " + result.why + ".");
 		attacker->Plunder(you);
-		GetUI().Pop(this);
-		return;
+		return true;
 	}
 	if(result.hasVeterans)
 		player.SetBoardingVeterans(result.veterans);
@@ -1629,13 +1660,11 @@ void DefensePanel::End(const string &text)
 	{
 		report("You have been killed. Your ship is lost.");
 		you->WasCaptured(attacker);
-		GetUI().Pop(this);
-		player.Die();
-		return;
+		return false;
 	}
 
 	// The people who surrendered: some join, and the others stay until the next port.
-	const auto bunksFree = [this]() -> int {
+	const auto bunksFree = [&player, &you]() -> int {
 		return max(0., you->Attributes().Get("bunks") - you->Crew() - player.Guests());
 	};
 	const int joined = min(result.joined, bunksFree());
@@ -1658,17 +1687,9 @@ void DefensePanel::End(const string &text)
 	if(result.won)
 		report("You drove the crew of the " + attacker->GivenName() + " off your ship.");
 
-	UI &ui = GetUI();
-	const shared_ptr<BoardingPanel> next = result.second.empty() ? nullptr : other;
 	if(result.repaired)
 		report("You fixed the main power, and your ship flies again.");
-	ui.Pop(this);
-	// The player also went over to their ship.
-	if(next)
-	{
-		next->Finish(result.second);
-		ui.Push(next);
-	}
+	return true;
 }
 
 
@@ -1677,6 +1698,7 @@ WalkPanel::WalkPanel(PlayerInfo &player, Engine &engine,
 	const function<void(const Government *)> &bribeCallback, const string &standing)
 	: player(player), engine(engine), you(player.FlagshipPtr()), bribeCallback(bribeCallback), standing(standing)
 {
+	active = this;
 	Audio::Pause();
 	SetInterruptible(false);
 	SetIsFullScreen(true);
@@ -1686,6 +1708,8 @@ WalkPanel::WalkPanel(PlayerInfo &player, Engine &engine,
 
 WalkPanel::~WalkPanel()
 {
+	if(active == this)
+		active = nullptr;
 	if(Helm::Seat() == this)
 	{
 		engine.Wait();
@@ -1737,16 +1761,7 @@ void WalkPanel::Step()
 		return;
 	if(step == 3)
 	{
-		BoardingBattle::Setup setup;
-		setup.isWalk = true;
-		setup.guests = player.Guests();
-		setup.veterans = player.BoardingVeterans();
-		setup.day = player.GetDate().DaysSinceEpoch();
-		setup.salaries = player.Salaries();
-		setup.owed = player.Accounts().CrewSalariesOwed();
-		setup.standing = standing;
-		setup.noCapture = "This is your own ship.";
-		BoardingBattle::Start(*you, *you, setup);
+		BoardingBattle::Start(*you, *you, DescribeDeck());
 		return;
 	}
 	const string result = BoardingBattle::Poll();
@@ -1779,25 +1794,41 @@ void WalkPanel::Talk()
 	istringstream in(text);
 	for(string line; getline(in, line); )
 	{
-		if(isSitting)
+		if(!reading.empty())
 		{
 			if(line != "end")
+			{
 				message += line + '\n';
+				continue;
+			}
+			const string kind = exchange(reading, "");
+			if(kind == "drive 1")
+				SitDown(message);
+			else if(kind == "sync")
+				Attack();
 			else
 			{
-				isSitting = false;
-				SitDown(message);
+				shared_ptr<Panel> next;
+				if(!EndFight(message, next))
+					return;
+				if(next)
+					GetUI().Push(next);
 			}
 		}
-		else if(line == "drive 1")
+		else if(line == "drive 1" || line == "sync" || line == "fight")
 		{
-			isSitting = true;
-			message = "result drive\n";
+			reading = line;
+			message = line == "drive 1" ? "result drive\n" : "";
 		}
 		else if(line == "drive 0")
 			GetUp();
 		else if(line == "repair")
+		{
 			you->Repair(.5);
+			isCharging = true;
+			charged = lastHit = chrono::steady_clock::now();
+			lastShields = you->ShieldLevel();
+		}
 		else if(line == "map")
 			BoardingBattle::Send(BoardingBattle::StarMap(player));
 		else
@@ -1806,7 +1837,34 @@ void WalkPanel::Talk()
 	if(!Helm::IsOn())
 		return;
 
-	if(GetUI().Top().get() != this)
+	if(isCharging)
+		ChargeShields();
+	const bool isTop = GetUI().Top().get() == this;
+	if(foe && !foe->IsDestroyed())
+	{
+		foe->StayDocked(*you, foeOffset);
+		foe->KeepHull(foeHull);
+		you->KeepHull(yourHull);
+	}
+	else if(settling && (isTop || ++settling > 90))
+	{
+		settling = 0;
+		if(isTop && you == player.FlagshipPtr())
+			BoardingBattle::Send("{\"deck\":" + BoardingBattle::Request(*you, *you, DescribeDeck()) + "}");
+	}
+	if(!isTop && (foe || settling))
+	{
+		// Whoever wants to talk to him has to wait until the fight is over.
+		if(you->IsDestroyed() || player.IsDead())
+			Close("dead");
+		else if(engine.GetStep() != liveStep)
+		{
+			liveStep = engine.GetStep();
+			BoardingBattle::Send(BoardingBattle::Snapshot(player, engine.Ships(), engine.Projectiles(), liveStep,
+				engine.FloatingCargo()));
+		}
+	}
+	else if(!isTop)
 	{
 		// Somebody wants to talk to the player, or he boards another ship.
 		willReturn = true;
@@ -1824,6 +1882,148 @@ void WalkPanel::Talk()
 		liveStep = engine.GetStep();
 		BoardingBattle::Send(BoardingBattle::Snapshot(player, engine.Ships(), engine.Projectiles(), liveStep,
 			engine.FloatingCargo()));
+	}
+}
+
+
+
+BoardingBattle::Setup WalkPanel::DescribeDeck() const
+{
+	BoardingBattle::Setup setup;
+	setup.isWalk = true;
+	setup.guests = player.Guests();
+	setup.veterans = player.BoardingVeterans();
+	setup.day = player.GetDate().DaysSinceEpoch();
+	setup.salaries = player.Salaries();
+	setup.owed = player.Accounts().CrewSalariesOwed();
+	setup.standing = standing;
+	setup.noCapture = "This is your own ship.";
+	return setup;
+}
+
+
+
+bool WalkPanel::Fight(const shared_ptr<Ship> &ship, bool isRaid)
+{
+	WalkPanel *deck = Helm::Seat() ? active : nullptr;
+	if(!deck || deck->closing || deck->isAway || !BoardingBattle::IsAvailable(*ship))
+		return false;
+	if(deck->foe || deck->settling)
+	{
+		// One fight at a time. They try again later.
+		ship->HoldBoarding(deck->you.get());
+		return true;
+	}
+	deck->Knock(ship, isRaid);
+	return true;
+}
+
+
+
+void WalkPanel::Knock(const shared_ptr<Ship> &ship, bool isRaid)
+{
+	foe = ship;
+	this->isRaid = isRaid;
+	foeHull = max(1., ship->HullLevel());
+	// A ship that is boarded cannot be lost to somebody outside. While he boards others, it can still be damaged.
+	yourHull = max(1., isRaid ? you->HullLevel() : min(you->HullLevel(), .3 * you->MaxHull()));
+	foeOffset = isRaid ? Point(0., 20.) : ship->Position() - you->Position();
+	Helm::SetFighting(true);
+	// First the deck tells what the player changed there, because the cargo is counted again now.
+	BoardingBattle::Send("{\"knock\":\"" + string(isRaid ? "raid" : "dock") + "\",\"id\":" + to_string(Helm::Id(ship)) + "}");
+}
+
+
+
+void WalkPanel::Attack()
+{
+	SettleWalk(BoardingBattle::Result(message));
+	if(!foe)
+		return;
+	other = make_shared<BoardingPanel>(player, foe, isRaid);
+	const string request = isRaid ? BoardingBattle::Request(*you, *foe, DefensePanel::Describe(player, other))
+		: BoardingBattle::Request(*you, *foe, other->Describe());
+	BoardingBattle::Send(string("{\"") + (isRaid ? "raid" : "dock") + "\":" + request + "}");
+}
+
+
+
+bool WalkPanel::EndFight(const string &text, shared_ptr<Panel> &next)
+{
+	const BoardingBattle::Result result(text);
+	const shared_ptr<Ship> ship = exchange(foe, nullptr);
+	you->KeepHull(0.);
+	if(ship)
+		ship->KeepHull(0.);
+	const shared_ptr<BoardingPanel> panel = exchange(other, nullptr);
+	Helm::SetFighting(false);
+	if(!ship || !panel)
+		return true;
+	settling = 1;
+	if(!isRaid)
+	{
+		panel->Finish(text);
+		next = panel;
+		return true;
+	}
+	if(!DefensePanel::Settle(player, you, ship, result))
+	{
+		BoardingBattle::Cancel();
+		Helm::Stop(engine.Ships());
+		GetUI().Pop(this);
+		player.Die();
+		return false;
+	}
+	if(!result.second.empty() && result.outcome != "error" && result.outcome != "cancel")
+	{
+		panel->Finish(result.second);
+		next = panel;
+	}
+	return true;
+}
+
+
+
+void WalkPanel::ChargeShields()
+{
+	// Half a percent per second, in real time, because the space outside is slow.
+	static constexpr double RATE = .005;
+	const auto now = chrono::steady_clock::now();
+	const double seconds = min(.1, chrono::duration<double>(now - charged).count());
+	charged = now;
+	const double most = you->MaxShields();
+	const double shields = you->ShieldLevel();
+	if(shields < lastShields - .01)
+		lastHit = now;
+	lastShields = shields;
+	if(you->IsDisabled() || you->IsDestroyed() || shields >= most)
+		isCharging = false;
+	else if(now - lastHit >= chrono::seconds(3))
+	{
+		lastShields = min(most, shields + most * RATE * seconds);
+		you->SetCondition(lastShields, you->HullLevel());
+	}
+}
+
+
+
+void WalkPanel::SettleWalk(const BoardingBattle::Result &result)
+{
+	if(result.hasVeterans)
+		player.SetBoardingVeterans(result.veterans);
+	BoardingBattle::Jettison(result, *you);
+	for(const auto &[name, count] : result.ammoUsed)
+	{
+		const Outfit *ammo = GameData::Outfits().Get(name);
+		you->AddOutfit(ammo, -min(count, you->OutfitCount(ammo)));
+	}
+	const int enlisted = min(result.enlisted, player.Guests());
+	if(enlisted)
+	{
+		player.AddGuests(-enlisted);
+		you->AddCrew(enlisted);
+		Messages::Add({Format::Number(enlisted) + (enlisted == 1 ? " prisoner" : " prisoners") + " joined your crew.",
+			GameData::MessageCategories().Get("normal")});
 	}
 }
 
@@ -1905,6 +2105,25 @@ void WalkPanel::End(const string &text)
 	}
 	closing = 0;
 	const BoardingBattle::Result result(text);
+	if(foe && result.outcome != "back")
+	{
+		// The fight ended the hard way, or the player flies another ship now.
+		shared_ptr<Panel> next;
+		if(!EndFight(text, next))
+			return;
+		UI &ui = GetUI();
+		ui.Pop(this);
+		if(result.outcome != "dead" && result.outcome != "error")
+			ui.Push(new WalkPanel(player, engine, bribeCallback));
+		if(next)
+			ui.Push(next);
+		return;
+	}
+	you->KeepHull(0.);
+	if(foe)
+		foe->KeepHull(0.);
+	foe.reset();
+	other.reset();
 	const shared_ptr<Ship> boarder = BoardingBattle::Known(result.boarder);
 	const shared_ptr<Ship> hailed = wasLive ? Helm::Find(result.hail) : BoardingBattle::Known(result.hail);
 	if(result.repaired)
@@ -1915,21 +2134,7 @@ void WalkPanel::End(const string &text)
 	if(!result.why.empty())
 		report("You could not get up: " + result.why + ".");
 	BoardingBattle::Settle(result, *you);
-	if(result.hasVeterans)
-		player.SetBoardingVeterans(result.veterans);
-	BoardingBattle::Jettison(result, *you);
-	for(const auto &[name, count] : result.ammoUsed)
-	{
-		const Outfit *ammo = GameData::Outfits().Get(name);
-		you->AddOutfit(ammo, -min(count, you->OutfitCount(ammo)));
-	}
-	const int enlisted = min(result.enlisted, player.Guests());
-	if(enlisted)
-	{
-		player.AddGuests(-enlisted);
-		you->AddCrew(enlisted);
-		report(Format::Number(enlisted) + (enlisted == 1 ? " prisoner" : " prisoners") + " joined your crew.");
-	}
+	SettleWalk(result);
 
 	UI &ui = GetUI();
 	if(willReturn)

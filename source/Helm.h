@@ -54,6 +54,8 @@ public:
 
 	// Handle one line that the deck sent. This may only happen while the engine waits.
 	static void Handle(PlayerInfo &player, const std::list<std::shared_ptr<Ship>> &ships, const std::string &line);
+	// While they fight on the deck, everything outside is as slow as during any other boarding battle.
+	static void SetFighting(bool isFighting);
 	// How many steps of the game to calculate now.
 	static int Steps();
 

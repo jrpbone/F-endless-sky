@@ -786,6 +786,17 @@ list<shared_ptr<Ship>> BoardingBattle::TakeArrivals()
 
 void BoardingBattle::Start(const Ship &you, const Ship &victim, const Setup &setup)
 {
+	const string request = Request(you, victim, setup);
+#ifdef ES_BATTLES
+	opened = chrono::steady_clock::now();
+	ES_BATTLES.Start(request);
+#endif
+}
+
+
+
+string BoardingBattle::Request(const Ship &you, const Ship &victim, const Setup &setup)
+{
 	const Gamerules &rules = GameData::GetGamerules();
 	// The ship in which the fight takes place, and the one that is docked to it.
 	const Ship &deck = setup.isDefense ? you : victim;
@@ -916,10 +927,7 @@ void BoardingBattle::Start(const Ship &you, const Ship &victim, const Setup &set
 			<< ',' << Quote(item.category) << ',' << (item.isEssential ? 1 : 0) << ',' << (item.inCargo ? 1 : 0) << ']';
 	}
 	out << "]}";
-#ifdef ES_BATTLES
-	opened = chrono::steady_clock::now();
-	ES_BATTLES.Start(out.str());
-#endif
+	return out.str();
 }
 
 
@@ -1127,7 +1135,11 @@ string BoardingBattle::Snapshot(PlayerInfo &player, const list<shared_ptr<Ship>>
 			<< ',' << (it == ships.end() ? -1 : Helm::Id(*it))
 			<< ',' << number(shot.Position().X()) << ',' << number(shot.Position().Y()) << ',' << number(shot.Altitude())
 			<< ',' << number(shot.Velocity().X()) << ',' << number(shot.Velocity().Y()) << ',' << number(shot.Climb())
-			<< ',' << number(shot.Clip()) << ']';
+			<< ',' << number(shot.Clip());
+		// This one is meant for the player, but its target got lost in the noise.
+		if(shot.GetWeapon().Homing() && !shot.HasLock() && shot.Target() == you.get())
+			out << ",1";
+		out << ']';
 		isFirst = false;
 	}
 	out << ']';

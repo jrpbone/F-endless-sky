@@ -42,6 +42,7 @@ namespace {
 	constexpr double TO_RADIANS = 3.14159265358979 / 180.;
 
 	bool isOn = false;
+	bool hasFight = false;
 	const Panel *seat = nullptr;
 	// How long the deck has been silent. If it is paused, the game waits too.
 	int silence = 0;
@@ -122,6 +123,7 @@ const Panel *Helm::Seat()
 void Helm::Start(const Panel *panel)
 {
 	isOn = true;
+	hasFight = false;
 	seat = panel;
 	silence = 0;
 	held = Command();
@@ -321,11 +323,19 @@ void Helm::Handle(PlayerInfo &player, const list<shared_ptr<Ship>> &ships, const
 
 
 
+void Helm::SetFighting(bool isFighting)
+{
+	hasFight = isFighting;
+}
+
+
+
 int Helm::Steps()
 {
 	if(++silence > 45)
 		return 0;
-	wait += GameData::GetGamerules().DeckSpeed() * pace;
+	const Gamerules &rules = GameData::GetGamerules();
+	wait += hasFight ? min(rules.DeckSpeed(), rules.BoardingBattleSpeed()) : rules.DeckSpeed() * pace;
 	const int steps = min(3, static_cast<int>(wait));
 	wait = min(1., wait - steps);
 	return steps;

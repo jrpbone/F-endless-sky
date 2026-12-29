@@ -1257,8 +1257,11 @@ void MainPanel::StepEvents()
 			{
 				// Either no mission activated, or the one that did was "silent."
 				BoardingBattle::SetScene(engine.Ships());
-				GetUI().Push(new BoardingPanel(player, boardedShip));
-				isActive = false;
+				if(!WalkPanel::Fight(boardedShip, false))
+				{
+					GetUI().Push(new BoardingPanel(player, boardedShip));
+					isActive = false;
+				}
 			}
 		}
 
@@ -1270,6 +1273,10 @@ void MainPanel::StepEvents()
 			if(!flagship->IsDisabled() || flagship->IsDestroyed())
 			{
 				// Too late: the ship is flying again.
+			}
+			else if(WalkPanel::Fight(event.Actor(), true))
+			{
+				// The player is on his deck already.
 			}
 			else if(BoardingBattle::HasRooms(*flagship))
 			{

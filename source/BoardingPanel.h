@@ -22,6 +22,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "ScrollBar.h"
 #include "Tooltip.h"
 
+#include <chrono>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -226,6 +227,12 @@ public:
 	DefensePanel(PlayerInfo &player, const std::shared_ptr<Ship> &attacker, const std::string &standing = "");
 	virtual ~DefensePanel() override;
 
+	// What the fight on the player's own ship means for the game. Returns false if he is dead.
+	static bool Settle(PlayerInfo &player, const std::shared_ptr<Ship> &you, const std::shared_ptr<Ship> &attacker,
+		const BoardingBattle::Result &result);
+	// Everything that the page has to know before the attackers come.
+	static BoardingBattle::Setup Describe(const PlayerInfo &player, const std::shared_ptr<BoardingPanel> &other);
+
 	virtual void Step() override;
 	virtual void Draw() override;
 
@@ -263,6 +270,9 @@ public:
 
 	// Check if the player can leave his seat now.
 	static bool IsPossible(const PlayerInfo &player);
+	// Another ship docked while the player is on his deck: they board him, or he boards them.
+	// He fights without leaving the deck. Returns false if that is not possible.
+	static bool Fight(const std::shared_ptr<Ship> &ship, bool isRaid);
 	// If the player landed while he was on the deck, get the place where he stood, once.
 	static std::string TakeLanded();
 
@@ -282,6 +292,14 @@ private:
 	// Ask the deck to close, because the player has to look at something else.
 	void Close(const std::string &reason);
 	void End(const std::string &text);
+	// What the player did with his cargo, his ammunition and his prisoners.
+	void SettleWalk(const BoardingBattle::Result &result);
+	// Two ships are docked, and people fight in one of them.
+	void Knock(const std::shared_ptr<Ship> &ship, bool isRaid);
+	void Attack();
+	// The fight is over. Returns false if this panel is gone.
+	bool EndFight(const std::string &text, std::shared_ptr<Panel> &next);
+	BoardingBattle::Setup DescribeDeck() const;
 
 
 private:
@@ -292,7 +310,7 @@ private:
 	std::string standing;
 	int step = 0;
 	// Everything that belongs to the message that is being received.
-	bool isSitting = false;
+	std::string reading;
 	std::string message;
 	// The deck closes for a moment, and opens again when the other panel is gone.
 	int closing = 0;
@@ -301,4 +319,19 @@ private:
 	bool hasLanded = false;
 	// The last step of the game that the deck knows.
 	int liveStep = 0;
+	// The ship that is docked, and whether its crew came aboard or the player goes over.
+	std::shared_ptr<Ship> foe;
+	bool isRaid = false;
+	double foeHull = 0.;
+	double yourHull = 0.;
+	Point foeOffset;
+	std::shared_ptr<BoardingPanel> other;
+	// Since the player fixed the main power, the shields come back slowly, unless something hits them.
+	void ChargeShields();
+	bool isCharging = false;
+	std::chrono::steady_clock::time_point charged;
+	std::chrono::steady_clock::time_point lastHit;
+	double lastShields = 0.;
+	// How long the game has been working on the result of the last fight.
+	int settling = 0;
 };

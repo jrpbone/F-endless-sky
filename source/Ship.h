@@ -421,6 +421,10 @@ public:
 	void Leave();
 	// If this ship just docked to the given one to plunder it, stop before anything is taken.
 	bool HoldBoarding(const Ship *victim);
+	// Stay beside this ship while people fight in one of the two.
+	void StayDocked(const Ship &host, const Point &offset);
+	// Meanwhile nothing can take away more of the hull than this. Zero ends it.
+	void KeepHull(double least);
 	// Plunder the given ship now, the usual way.
 	void Plunder(const std::shared_ptr<Ship> &victim);
 	// Set the shields and the hull after a fight that was fought somewhere else.
@@ -893,6 +897,8 @@ private:
 	const Planet *landingPlanet = nullptr;
 
 	int hyperspaceCount = 0;
+	// The hull that remains while people fight on board.
+	double leastHull = 0.;
 	const System *hyperspaceSystem = nullptr;
 	bool isUsingJumpDrive = false;
 	double hyperspaceFuelCost = 0.;

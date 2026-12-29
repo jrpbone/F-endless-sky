@@ -3449,6 +3449,28 @@ bool Ship::HoldBoarding(const Ship *victim)
 
 
 
+void Ship::StayDocked(const Ship &host, const Point &offset)
+{
+	position = host.position + offset;
+	velocity = host.velocity;
+	altitude = host.altitude;
+	climb = host.climb;
+	hyperspaceCount = 0;
+	pilotError = 120;
+	targetShip.reset();
+}
+
+
+
+void Ship::KeepHull(double least)
+{
+	leastHull = least;
+	if(least > 0.)
+		levels.hull = max(levels.hull, least);
+}
+
+
+
 void Ship::Plunder(const shared_ptr<Ship> &victim)
 {
 	SetTargetShip(victim);
@@ -4998,6 +5020,8 @@ int Ship::DoTakeDamage(const DamageDealt &damage, const Government *hitBy, bool 
 	if(hitBy)
 		lastHitBy = hitBy;
 	damageOverlayTimer = TOTAL_DAMAGE_FRAMES;
+	if(leastHull > 0.)
+		levels.hull = max(levels.hull, leastHull);
 
 	if(damage.Levels().shields > 0. && !isDisabled)
 	{

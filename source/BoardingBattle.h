@@ -197,6 +197,8 @@ public:
 	static std::list<std::shared_ptr<Ship>> TakeArrivals();
 	// Open the battle.
 	static void Start(const Ship &you, const Ship &victim, const Setup &setup);
+	// Everything that the page has to know about a battle, in one line. The deck gets it while it is open.
+	static std::string Request(const Ship &you, const Ship &victim, const Setup &setup);
 	// Share the crew: first the player's ship gets what it needs, then the captured
 	// one. The people who joined go there first, and then the player's extra crew.
 	static Split ShareCrew(const Ship &you, const Ship &victim, int yourCrew, int joined, int guests = 0);

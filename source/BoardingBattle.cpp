@@ -15,7 +15,9 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "BoardingBattle.h"
 
-#include "audio/Sound.h"
+#include "AI.h"
+#include "Color.h"
+#include "Command.h"
 #include "DataFile.h"
 #include "DataNode.h"
 #include "Effect.h"
@@ -23,11 +25,17 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "GameData.h"
 #include "Gamerules.h"
 #include "Government.h"
+#include "Helm.h"
+#include "Messages.h"
+#include "Mission.h"
 #include "Outfit.h"
 #include "Personality.h"
 #include "Planet.h"
+#include "PlayerInfo.h"
+#include "Projectile.h"
 #include "Random.h"
 #include "Ship.h"
+#include "audio/Sound.h"
 #include "image/Sprite.h"
 #include "StellarObject.h"
 #include "Swizzle.h"
@@ -43,9 +51,13 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #endif
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <list>
 #include <map>
+#include <optional>
+#include <set>
 #include <sstream>
 
 using namespace std;
@@ -55,6 +67,8 @@ namespace {
 	const Ship *docked = nullptr;
 	// Whether the player only walks around in his own ship.
 	bool isWalking = false;
+	// Since when the battle is open.
+	optional<chrono::steady_clock::time_point> opened;
 	// He only stopped to talk to somebody or to look at the map.
 	bool isResuming = false;
 	// The player's cargo in the order in which the battle got it.
@@ -80,6 +94,14 @@ namespace {
 		out.precision(12);
 		out << value;
 		return out.str();
+	}
+
+	string HexColor(const Color &color)
+	{
+		char text[8];
+		const auto part = [&color](int i) -> int { return clamp(static_cast<int>(color.Get()[i] * 255.f), 0, 255); };
+		snprintf(text, sizeof(text), "#%02x%02x%02x", part(0), part(1), part(2));
+		return text;
 	}
 
 	// Check if this is a weapon that somebody can carry. A mug is not one.
@@ -274,16 +296,15 @@ namespace {
 	}
 
 	// Describe a weapon: how it flies, what it does, and how it looks and sounds.
-	string Describe(const Outfit &outfit)
+	string Describe(const Weapon &weapon, const string &name)
 	{
-		const Weapon &weapon = *outfit.GetWeapon();
 		// Some weapons only carry the projectiles that do the damage.
 		const Weapon *part = &weapon;
 		while(!part->ProjectileSprite().HasSprite() && !part->Submunitions().empty())
 			part = part->Submunitions().front().weapon.get();
 		const Drawable &shot = part->ProjectileSprite();
 		ostringstream out;
-		out << "{\"n\":" << Quote(outfit.TrueName())
+		out << "{\"n\":" << Quote(name)
 			<< ",\"v\":" << Number(weapon.WeightedVelocity())
 			<< ",\"life\":" << Number(weapon.TotalLifetime())
 			<< ",\"range\":" << Number(weapon.Range())
@@ -312,6 +333,85 @@ namespace {
 			out << ",\"ao\":" << Quote(weapon.Ammo()->TrueName()) << ",\"an\":" << max(1, weapon.AmmoUsage());
 		out << '}';
 		return out.str();
+	}
+
+	// Get the place of something in a list, and add it if it is new.
+	template<class Item>
+	size_t Index(vector<const Item *> &list, const Item *item)
+	{
+		const auto it = find(list.begin(), list.end(), item);
+		if(it != list.end())
+			return it - list.begin();
+		list.push_back(item);
+		return list.size() - 1;
+	}
+
+	// Describe one ship. Its place is relative to the one from which it is seen.
+	void Describe(ostream &out, const Ship &ship, const Point &offset, bool isDock, int aim, const string &extra,
+		vector<const Government *> &sides, vector<const Outfit *> &arms)
+	{
+		out << "{\"m\":" << Quote(ship.TrueModelName())
+			<< ",\"n\":" << Quote(ship.GivenName())
+			<< ",\"sp\":" << Quote(ship.GetSprite()->Name())
+			<< ",\"w\":" << Number(ship.Width()) << ",\"h\":" << Number(ship.Height())
+			<< ",\"x\":" << Number(offset.X()) << ",\"y\":" << Number(offset.Y())
+			<< ",\"vx\":" << Number(ship.Velocity().X()) << ",\"vy\":" << Number(ship.Velocity().Y())
+			<< ",\"a\":" << Number(ship.Facing().Degrees())
+			<< ",\"g\":" << Index(sides, ship.GetGovernment())
+			<< ",\"mine\":" << (ship.IsYours() ? 1 : 0)
+			<< ",\"dock\":" << (isDock ? 1 : 0)
+			<< ",\"off\":" << (ship.IsDisabled() ? 1 : 0)
+			<< ",\"aim\":" << aim
+			<< ",\"s\":" << Number(ship.ShieldLevel()) << ",\"ms\":" << Number(ship.MaxShields())
+			<< ",\"hu\":" << Number(ship.HullLevel()) << ",\"mh\":" << Number(ship.MaxHull())
+			<< ",\"reg\":" << Number(ship.Attributes().Get("shield generation"))
+			<< ",\"v\":" << Number(ship.MaxVelocity()) << ",\"acc\":" << Number(ship.Acceleration())
+			<< ",\"turn\":" << Number(ship.TurnRate());
+		// When it gives up, how it behaves then, and where it jumps to.
+		const Personality &personality = ship.GetPersonality();
+		const bool mayLeave = !ship.IsYours() && !ship.IsSpecial();
+		out << ",\"dh\":" << Number(ship.HullLevel() - ship.HullLevelUntilDisabled())
+			<< ",\"run\":" << (!mayLeave || personality.IsStaying() ? 0. : personality.IsFleeing() ? 2.
+				: personality.IsDaring() ? 0. : personality.IsCoward() ? .5 : .25)
+			<< ",\"calm\":" << (personality.IsUninterested() || personality.IsPacifist() ? 1 : 0)
+			<< ",\"dsb\":" << (personality.Disables() ? 1 : 0)
+			<< ",\"stay\":" << (!mayLeave || personality.IsStaying() || personality.IsLingering() ? 1 : 0)
+			<< ",\"way\":" << Number(WayOut(ship))
+			<< ",\"pl\":" << (personality.Plunders() && !ship.CanBeCarried() && ship.Crew() ? 1 : 0);
+		out << extra;
+		const Swizzle *swizzle = ship.GetSwizzle();
+		if(swizzle && !swizzle->IsIdentity())
+		{
+			out << ",\"swz\":[";
+			for(int k = 0; k < 16; ++k)
+				out << (k ? "," : "") << Number(swizzle->MatrixPtr()[k]);
+			out << ']';
+		}
+		// The engines, and the picture of their flames.
+		const auto &flares = ship.Attributes().FlareSprites();
+		out << ",\"fl\":" << Quote(flares.empty() || !flares.front().first.HasSprite() ? ""
+			: flares.front().first.GetSprite()->Name()) << ",\"eng\":[";
+		for(size_t k = 0; k < ship.EnginePoints().size(); ++k)
+		{
+			const Ship::EnginePoint &point = ship.EnginePoints()[k];
+			out << (k ? ",[" : "[") << Number(point.X()) << ',' << Number(point.Y()) << ',' << Number(point.zoom) << ']';
+		}
+		out << ']';
+		// The guns: which one, where it sits, where it points, and whether it is a turret.
+		out << ",\"guns\":[";
+		bool isFirst = true;
+		for(const Hardpoint &hardpoint : ship.Weapons())
+		{
+			if(!hardpoint.GetOutfit())
+				continue;
+			const Point &point = hardpoint.GetPoint();
+			out << (isFirst ? "[" : ",[") << Index(arms, hardpoint.GetOutfit())
+				<< ',' << Number(point.X()) << ',' << Number(point.Y())
+				<< ',' << Number(hardpoint.GetAngle().Degrees())
+				<< ',' << (hardpoint.IsTurret() ? 1 : 0) << ']';
+			isFirst = false;
+		}
+		out << "]}";
 	}
 
 	// Describe all ships that can be seen from the given one, so that the fight around it
@@ -355,13 +455,6 @@ namespace {
 
 		vector<const Government *> sides{victim.GetGovernment()};
 		vector<const Outfit *> arms;
-		const auto index = [](auto &list, const auto *item) -> size_t {
-			const auto it = find(list.begin(), list.end(), item);
-			if(it != list.end())
-				return it - list.begin();
-			list.push_back(item);
-			return list.size() - 1;
-		};
 		ostringstream out;
 		out << "{\"a\":" << Number(victim.Facing().Degrees()) << ",\"ships\":[";
 		for(size_t i = 0; i < near.size(); ++i)
@@ -373,79 +466,21 @@ namespace {
 			for(size_t j = 0; target && j < here; ++j)
 				if(near[j].second == target)
 					aim = j;
-			out << (i ? "," : "") << "{\"m\":" << Quote(ship.TrueModelName())
-				<< ",\"n\":" << Quote(ship.GivenName())
-				<< ",\"sp\":" << Quote(ship.GetSprite()->Name())
-				<< ",\"w\":" << Number(ship.Width()) << ",\"h\":" << Number(ship.Height())
-				<< ",\"x\":" << Number(offset.X()) << ",\"y\":" << Number(offset.Y())
-				<< ",\"vx\":" << Number(ship.Velocity().X()) << ",\"vy\":" << Number(ship.Velocity().Y())
-				<< ",\"a\":" << Number(ship.Facing().Degrees())
-				<< ",\"g\":" << index(sides, ship.GetGovernment())
-				<< ",\"mine\":" << (ship.IsYours() ? 1 : 0)
-				<< ",\"dock\":" << (ship.IsYours() && ship.GetParent() == nullptr && near[i].first < 200.
-					|| &ship == docked ? 1 : 0)
-				<< ",\"off\":" << (ship.IsDisabled() ? 1 : 0)
-				<< ",\"aim\":" << aim
-				<< ",\"s\":" << Number(ship.ShieldLevel()) << ",\"ms\":" << Number(ship.MaxShields())
-				<< ",\"hu\":" << Number(ship.HullLevel()) << ",\"mh\":" << Number(ship.MaxHull())
-				<< ",\"reg\":" << Number(ship.Attributes().Get("shield generation"))
-				<< ",\"v\":" << Number(ship.MaxVelocity()) << ",\"acc\":" << Number(ship.Acceleration())
-				<< ",\"turn\":" << Number(ship.TurnRate());
-			// When it gives up, how it behaves then, and where it jumps to.
-			const Personality &personality = ship.GetPersonality();
-			const bool mayLeave = !ship.IsYours() && !ship.IsSpecial();
-			out << ",\"dh\":" << Number(ship.HullLevel() - ship.HullLevelUntilDisabled())
-				<< ",\"run\":" << (!mayLeave || personality.IsStaying() ? 0. : personality.IsFleeing() ? 2.
-					: personality.IsDaring() ? 0. : personality.IsCoward() ? .5 : .25)
-				<< ",\"calm\":" << (personality.IsUninterested() || personality.IsPacifist() ? 1 : 0)
-				<< ",\"dsb\":" << (personality.Disables() ? 1 : 0)
-				<< ",\"stay\":" << (!mayLeave || personality.IsStaying() || personality.IsLingering() ? 1 : 0)
-				<< ",\"way\":" << Number(WayOut(ship))
-				<< ",\"pl\":" << (personality.Plunders() && !ship.CanBeCarried() && ship.Crew() ? 1 : 0);
+			ostringstream extra;
 			if(i >= real)
-				out << ",\"tr\":1";
+				extra << ",\"tr\":1";
 			else if(i >= here)
-				out << ",\"late\":" << Number(near[i].first);
+				extra << ",\"late\":" << Number(near[i].first);
 			else if(ship.IsHyperspacing())
-				out << ",\"hyp\":" << Number(ship.GetHyperspaceFraction())
+				extra << ",\"hyp\":" << Number(ship.GetHyperspaceFraction())
 					<< ",\"out\":" << (ship.IsEnteringHyperspace() ? 1 : 0);
-			const Swizzle *swizzle = ship.GetSwizzle();
-			if(swizzle && !swizzle->IsIdentity())
-			{
-				out << ",\"swz\":[";
-				for(int k = 0; k < 16; ++k)
-					out << (k ? "," : "") << Number(swizzle->MatrixPtr()[k]);
-				out << ']';
-			}
-			// The engines, and the picture of their flames.
-			const auto &flares = ship.Attributes().FlareSprites();
-			out << ",\"fl\":" << Quote(flares.empty() || !flares.front().first.HasSprite() ? ""
-				: flares.front().first.GetSprite()->Name()) << ",\"eng\":[";
-			for(size_t k = 0; k < ship.EnginePoints().size(); ++k)
-			{
-				const Ship::EnginePoint &point = ship.EnginePoints()[k];
-				out << (k ? ",[" : "[") << Number(point.X()) << ',' << Number(point.Y()) << ',' << Number(point.zoom) << ']';
-			}
-			out << ']';
-			// The guns: which one, where it sits, where it points, and whether it is a turret.
-			out << ",\"guns\":[";
-			bool isFirst = true;
-			for(const Hardpoint &hardpoint : ship.Weapons())
-			{
-				if(!hardpoint.GetOutfit())
-					continue;
-				const Point &point = hardpoint.GetPoint();
-				out << (isFirst ? "[" : ",[") << index(arms, hardpoint.GetOutfit())
-					<< ',' << Number(point.X()) << ',' << Number(point.Y())
-					<< ',' << Number(hardpoint.GetAngle().Degrees())
-					<< ',' << (hardpoint.IsTurret() ? 1 : 0) << ']';
-				isFirst = false;
-			}
-			out << "]}";
+			out << (i ? "," : "");
+			Describe(out, ship, offset, (ship.IsYours() && ship.GetParent() == nullptr && near[i].first < 200.)
+				|| &ship == docked, aim, extra.str(), sides, arms);
 		}
 		out << "],\"arms\":[";
 		for(size_t i = 0; i < arms.size(); ++i)
-			out << (i ? "," : "") << Describe(*arms[i]);
+			out << (i ? "," : "") << Describe(*arms[i]->GetWeapon(), arms[i]->TrueName());
 		// Which side fights which.
 		out << "],\"foes\":[";
 		bool isFirst = true;
@@ -458,6 +493,47 @@ namespace {
 				}
 		out << "]}";
 		return out.str();
+	}
+
+	// While the player flies from the deck: what the deck already knows.
+	vector<const Government *> liveSides;
+	vector<const Outfit *> liveArms;
+	vector<const Weapon *> liveShots;
+	set<int> liveShips;
+	const System *liveSystem = nullptr;
+	string liveMessage;
+
+	// Planets, moons, stations and stars, for the map and for the windows.
+	void DescribeSystem(ostream &out, const PlayerInfo &player, const Ship &flagship)
+	{
+		const System &system = *flagship.GetSystem();
+		out << "{\"n\":" << Quote(system.DisplayName()) << ",\"t\":" << Quote(system.TrueName())
+			<< ",\"place\":" << Surroundings(flagship) << ",\"o\":[";
+		bool isFirst = true;
+		for(const StellarObject &object : system.Objects())
+		{
+			if(!object.HasSprite())
+				continue;
+			const bool isPlanet = object.HasValidPlanet() && object.GetPlanet()->IsAccessible(&flagship);
+			out << (isFirst ? "[" : ",[") << Quote(object.GetSprite()->Name())
+				<< ',' << Number(round(object.Position().X())) << ',' << Number(round(object.Position().Y()))
+				<< ',' << Number(round(object.Radius()))
+				<< ',' << Quote(isPlanet ? object.DisplayName() : "")
+				<< ',' << (!isPlanet ? 0 : object.GetPlanet()->IsWormhole() ? 3 : object.GetPlanet()->CanLand(flagship) ? 1 : 2)
+				<< ',' << (object.IsStar() ? 1 : 0) << ']';
+			isFirst = false;
+		}
+		// The systems that can be reached in one jump, to show where they are.
+		out << "],\"links\":[";
+		isFirst = true;
+		for(const System *link : system.Links())
+			if(player.HasSeen(*link))
+			{
+				out << (isFirst ? "[" : ",[") << Quote(player.KnowsName(*link) ? link->DisplayName() : "?") << ','
+					<< Number(round(Angle(link->Position() - system.Position()).AbsDegrees())) << ']';
+				isFirst = false;
+			}
+		out << "]}";
 	}
 }
 
@@ -781,7 +857,7 @@ void BoardingBattle::Start(const Ship &you, const Ship &victim, const Setup &set
 	out << ",\"day\":" << setup.day << ",\"guests\":" << setup.guests;
 	if(setup.isWalk)
 	{
-		out << ",\"walk\":1,\"hold\":" << you.Cargo().Used()
+		out << ",\"walk\":1,\"dh\":" << (rules.DeckHeight() ? 1 : 0) << ",\"hold\":" << you.Cargo().Used()
 			<< ",\"pay\":" << setup.salaries << ",\"owed\":" << setup.owed
 			<< ",\"pax\":" << you.Cargo().Passengers()
 			<< ",\"jumps\":" << max(0, you.JumpsRemaining(false))
@@ -838,6 +914,7 @@ void BoardingBattle::Start(const Ship &you, const Ship &victim, const Setup &set
 	}
 	out << "]}";
 #ifdef ES_BATTLES
+	opened = chrono::steady_clock::now();
 	ES_BATTLES.Start(out.str());
 #endif
 }
@@ -915,10 +992,19 @@ BoardingBattle::Split BoardingBattle::ShareCrewSwitch(const Ship &you, const Shi
 
 
 
-string BoardingBattle::Poll()
+void BoardingBattle::Send(const string &text)
 {
 #ifdef ES_BATTLES
-	return ES_BATTLES.Poll();
+	ES_BATTLES.Send(text);
+#endif
+}
+
+
+
+string BoardingBattle::Receive()
+{
+#ifdef ES_BATTLES
+	return ES_BATTLES.Receive();
 #else
 	return {};
 #endif
@@ -926,8 +1012,266 @@ string BoardingBattle::Poll()
 
 
 
+void BoardingBattle::StartLive()
+{
+	liveSides.clear();
+	liveArms.clear();
+	liveShots.clear();
+	liveShips.clear();
+	liveSystem = nullptr;
+	liveMessage.clear();
+}
+
+
+
+string BoardingBattle::Nearby(const Ship &ship)
+{
+	isWalking = true;
+	return "{\"near\":" + Neighbors(ship) + ",\"place\":" + Surroundings(ship) + '}';
+}
+
+
+
+string BoardingBattle::Snapshot(PlayerInfo &player, const list<shared_ptr<Ship>> &ships,
+	const vector<Projectile> &projectiles, int step)
+{
+	const shared_ptr<Ship> you = player.FlagshipPtr();
+	if(!you || !you->GetSystem())
+		return {};
+	if(liveSystem != you->GetSystem())
+	{
+		// Everything around is new after a jump.
+		liveSystem = you->GetSystem();
+		liveShips.clear();
+	}
+	const size_t knownSides = liveSides.size();
+	const size_t knownArms = liveArms.size();
+	const size_t knownShots = liveShots.size();
+	const bool isNew = liveShips.empty();
+	const auto number = [](double value) -> string { return Number(round(value * 100.) / 100.); };
+
+	ostringstream out;
+	out << "{\"t\":" << step;
+	if(isNew)
+	{
+		out << ",\"sys\":";
+		DescribeSystem(out, player, *you);
+	}
+	const Command &commands = you->Commands();
+	const int autopilot = commands.Has(Command::LAND) ? 2 : commands.Has(Command::BOARD) ? 3
+		: commands.Has(Command::JUMP) ? 1 : 0;
+	const shared_ptr<Ship> target = you->GetTargetShip();
+	const System *next = player.HasTravelPlan() ? player.TravelPlan().back() : you->GetTargetSystem();
+	const StellarObject *stellar = you->GetTargetStellar();
+	out << ",\"me\":[" << number(you->EnergyLevel()) << ',' << number(you->MaxEnergy())
+		<< ',' << number(you->FuelLevel()) << ',' << number(you->MaxFuel())
+		<< ',' << number(you->HeatFraction()) << ',' << max(0, you->JumpsRemaining(false))
+		<< ',' << autopilot << ',' << number(you->GetHyperspaceFraction()) << ','
+		<< (you->IsHyperspacing() ? you->IsEnteringHyperspace() ? 1 : 2 : 0) << ',' << number(you->Zoom()) << ','
+		<< (you->IsOverheated() ? 1 : 0) << ',' << (target ? Helm::Id(target) : -1)
+		<< ',' << (target && AI::CanBoard(*you, *target) ? 1 : 0) << ',' << you->JumpNavigation().HasAnyDrive()
+		<< ',' << number(you->MaxVelocity()) << ']'
+		<< ",\"next\":[" << Quote(!next ? "" : player.KnowsName(*next) ? next->DisplayName() : "unexplored system")
+		<< ',' << (next ? Number(round(Angle(next->Position() - you->GetSystem()->Position()).AbsDegrees())) : "0")
+		<< ',' << player.TravelPlan().size() << "],\"land\":"
+		<< Quote(stellar && stellar->HasValidPlanet() ? stellar->DisplayName() : "");
+
+	// The ships: those that are new are also described.
+	string fresh;
+	out << ",\"s\":[";
+	bool isFirst = true;
+	set<int> here;
+	for(const shared_ptr<Ship> &ship : ships)
+	{
+		if(ship->GetSystem() != you->GetSystem() || !ship->HasSprite() || ship->IsParked()
+				|| (ship != you && (ship->Cloaking() >= 1. || (ship->Zoom() <= 0. && ship->GetPlanet()))))
+			continue;
+		const int id = Helm::Id(ship);
+		here.insert(id);
+		if(!liveShips.contains(id))
+		{
+			ostringstream one;
+			Describe(one, *ship, ship->Position(), ship == you, -1, ",\"id\":" + to_string(id), liveSides, liveArms);
+			fresh += (fresh.empty() ? "" : ",") + one.str();
+		}
+		const shared_ptr<Ship> aim = ship->GetTargetShip();
+		const int flags = (ship->IsDisabled() ? 1 : 0) | (ship->IsDestroyed() ? 2 : 0)
+			| (ship->IsThrusting() ? 4 : 0) | (ship->IsHyperspacing() ? ship->IsEnteringHyperspace() ? 8 : 16 : 0)
+			| (ship->GetGovernment()->IsEnemy() ? 32 : 0) | (aim == you ? 64 : 0) | (ship->IsReversing() ? 128 : 0)
+			| (ship->IsCloaked() ? 256 : 0);
+		out << (isFirst ? "[" : ",[") << id << ',' << number(ship->Position().X()) << ',' << number(ship->Position().Y())
+			<< ',' << number(ship->Altitude()) << ',' << number(ship->Facing().Degrees())
+			<< ',' << number(ship->Velocity().X()) << ',' << number(ship->Velocity().Y())
+			<< ',' << number(ship->Climb()) << ',' << number(ship->ShieldLevel()) << ',' << number(ship->HullLevel())
+			<< ',' << flags << ',' << number(ship->Zoom());
+		if(ship->IsHyperspacing())
+			out << ',' << number(ship->GetHyperspaceFraction());
+		out << ']';
+		isFirst = false;
+	}
+	liveShips = std::move(here);
+	out << "],\"p\":[";
+	isFirst = true;
+	for(const Projectile &shot : projectiles)
+	{
+		const shared_ptr<const Ship> parent = shot.ParentShip().lock();
+		if(!shot.HasSprite() || !parent)
+			continue;
+		const auto it = find_if(ships.begin(), ships.end(), [&parent](const shared_ptr<Ship> &ship) { return ship == parent; });
+		out << (isFirst ? "[" : ",[") << shot.Id() << ',' << Index(liveShots, &shot.GetWeapon())
+			<< ',' << (it == ships.end() ? -1 : Helm::Id(*it))
+			<< ',' << number(shot.Position().X()) << ',' << number(shot.Position().Y()) << ',' << number(shot.Altitude())
+			<< ',' << number(shot.Velocity().X()) << ',' << number(shot.Velocity().Y()) << ',' << number(shot.Climb())
+			<< ',' << number(shot.Clip()) << ']';
+		isFirst = false;
+	}
+	out << ']';
+	if(!fresh.empty())
+		out << ",\"new\":[" << fresh << ']';
+	if(liveArms.size() > knownArms || isNew)
+	{
+		out << ",\"arms\":[";
+		for(size_t i = 0; i < liveArms.size(); ++i)
+			out << (i ? "," : "") << Describe(*liveArms[i]->GetWeapon(), liveArms[i]->TrueName());
+		out << ']';
+	}
+	if(liveShots.size() > knownShots || isNew)
+	{
+		out << ",\"shots\":[";
+		for(size_t i = 0; i < liveShots.size(); ++i)
+			out << (i ? "," : "") << Describe(*liveShots[i], "");
+		out << ']';
+	}
+	if(liveSides.size() > knownSides || isNew || !(step % 60))
+	{
+		out << ",\"foes\":[";
+		isFirst = true;
+		for(size_t i = 0; i < liveSides.size(); ++i)
+			for(size_t j = i + 1; j < liveSides.size(); ++j)
+				if(liveSides[i]->IsEnemy(liveSides[j]))
+				{
+					out << (isFirst ? "[" : ",[") << i << ',' << j << ']';
+					isFirst = false;
+				}
+		out << ']';
+	}
+	// What the player may load into his launchers, and how much is left.
+	if(isNew || !(step % 15))
+	{
+		map<const Outfit *, int> launchers;
+		for(const Hardpoint &hardpoint : you->Weapons())
+			if(hardpoint.GetOutfit() && hardpoint.GetOutfit()->GetWeapon()->Icon())
+				++launchers[hardpoint.GetOutfit()];
+		out << ",\"ammo\":[";
+		isFirst = true;
+		for(const auto &[outfit, count] : launchers)
+		{
+			const Outfit *ammo = outfit->GetWeapon()->Ammo();
+			out << (isFirst ? "[" : ",[") << Quote(outfit->TrueName()) << ',' << Quote(outfit->DisplayName())
+				<< ',' << (ammo ? you->OutfitCount(ammo) : -1)
+				<< ',' << (player.SelectedSecondaryWeapons().contains(outfit) ? 1 : 0) << ']';
+			isFirst = false;
+		}
+		out << ']';
+	}
+	// What the game says.
+	const auto &log = Messages::GetLog();
+	if(!log.empty() && log.front().first != liveMessage)
+	{
+		if(!liveMessage.empty() || !isNew)
+			out << ",\"say\":" << Quote(log.front().first);
+		liveMessage = log.front().first;
+	}
+	out << '}';
+	return out.str();
+}
+
+
+
+string BoardingBattle::StarMap(const PlayerInfo &player)
+{
+	ostringstream out;
+	out << "{\"map\":[";
+	const Ship *flagship = player.Flagship();
+	vector<const System *> systems;
+	for(const auto &[name, system] : GameData::Systems())
+		if(system.IsValid() && !system.Inaccessible() && player.HasSeen(system))
+			systems.push_back(&system);
+	for(size_t i = 0; i < systems.size(); ++i)
+	{
+		const System &system = *systems[i];
+		const Government *government = system.GetGovernment();
+		const bool isKnown = player.KnowsName(system);
+		const Color &color = government ? government->GetColor() : *GameData::Colors().Get("medium");
+		bool isPort = false;
+		if(player.HasVisited(system))
+			for(const StellarObject &object : system.Objects())
+				isPort |= object.HasValidPlanet() && object.GetPlanet()->IsInhabited();
+		out << (i ? ",[" : "[") << Quote(system.TrueName()) << ',' << Quote(isKnown ? system.DisplayName() : "")
+			<< ',' << Number(round(system.Position().X())) << ',' << Number(round(system.Position().Y()))
+			<< ",\"" << HexColor(color) << "\"," << (player.HasVisited(system) ? 1 : 0) << ',' << (isPort ? 1 : 0)
+			<< ',' << Quote(isKnown && government ? government->DisplayName() : "") << ",[";
+		bool isFirst = true;
+		if(player.HasVisited(system))
+			for(const System *link : system.Links())
+			{
+				const auto it = find(systems.begin(), systems.end(), link);
+				if(it == systems.end())
+					continue;
+				out << (isFirst ? "" : ",") << it - systems.begin();
+				isFirst = false;
+			}
+		out << "]]";
+	}
+	const auto place = [&systems](const System *system) -> int {
+		const auto it = find(systems.begin(), systems.end(), system);
+		return it == systems.end() ? -1 : it - systems.begin();
+	};
+	out << "],\"here\":" << place(player.GetSystem()) << ",\"plan\":[";
+	const vector<const System *> &plan = player.TravelPlan();
+	for(size_t i = plan.size(); i-- > 0; )
+		out << (i + 1 < plan.size() ? "," : "") << place(plan[i]);
+	out << "],\"jumps\":" << (flagship ? max(0, flagship->JumpsRemaining(false)) : 0) << ",\"goals\":[";
+	// Where the missions of the player lead.
+	bool isFirst = true;
+	for(const Mission &mission : player.Missions())
+		if(mission.IsVisible() && mission.Destination() && mission.Destination()->GetSystem())
+		{
+			const int goal = place(mission.Destination()->GetSystem());
+			if(goal >= 0)
+				out << (isFirst ? "" : ",") << goal;
+			isFirst &= goal < 0;
+		}
+	out << "]}";
+	return out.str();
+}
+
+
+
+string BoardingBattle::Poll()
+{
+#ifdef ES_BATTLES
+	string result = ES_BATTLES.Poll();
+	if(!result.empty())
+		opened.reset();
+	return result;
+#else
+	return {};
+#endif
+}
+
+
+
+bool BoardingBattle::IsCovering()
+{
+	return opened && chrono::steady_clock::now() - *opened > chrono::seconds(8);
+}
+
+
+
 void BoardingBattle::Cancel()
 {
+	opened.reset();
 #ifdef ES_BATTLES
 	ES_BATTLES.Cancel();
 #endif

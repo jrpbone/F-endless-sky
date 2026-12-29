@@ -158,6 +158,8 @@ namespace {
 	string result;
 	// A checkpoint. If the page crashes, the next one goes on from there.
 	string save;
+	// What the page sent while the player flies from his deck.
+	string received;
 	bool isRunning = false;
 	bool isReady = false;
 	int crashes = 0;
@@ -397,6 +399,8 @@ namespace {
 		}
 		else if(text[0] == 's')
 			save = text.substr(1);
+		else if(text[0] == 'd')
+			(received += text.substr(1)) += '\n';
 		else if(text[0] == 'f')
 		{
 			// The page cannot be closed while it is still talking. Poll does it.
@@ -419,7 +423,8 @@ namespace {
 		}
 		return "(()=>{const p=t=>chrome.webview.postMessage(t);let s=" + Quote(save) + ";const r=" + Quote(request)
 			+ ";window.ESDesktop=true;window.ESSongs={" + songs + "};window.ESGame={request:()=>r,ready:()=>p('r'),"
-			"save:t=>{s=t||'';p('s'+s)},load:()=>s,finish:t=>p('f'+t)}})()";
+			"save:t=>{s=t||'';p('s'+s)},load:()=>s,finish:t=>p('f'+t),send:t=>p('d'+t),poll:()=>q.splice(0)};const q=[];"
+			"chrome.webview.addEventListener('message',e=>{if(q.length<900)q.push(e.data)})})()";
 	}
 
 	void OnController(ICoreWebView2Controller *created)
@@ -649,6 +654,7 @@ void WinBattle::Start(const string &text)
 	request = text;
 	result.clear();
 	save.clear();
+	received.clear();
 	crashes = 0;
 	isRunning = true;
 	if(!window)
@@ -696,6 +702,26 @@ string WinBattle::Poll()
 	if(controller && GetForegroundWindow() == Holder() && GetFocus() == Holder())
 		controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
 	return {};
+}
+
+
+
+void WinBattle::Send(const string &text)
+{
+	ICoreWebView2 *view = nullptr;
+	if(!isRunning || !isReady || !controller || FAILED(controller->get_CoreWebView2(&view)) || !view)
+		return;
+	view->PostWebMessageAsString(Wide(text).c_str());
+	view->Release();
+}
+
+
+
+string WinBattle::Receive()
+{
+	string text;
+	swap(text, received);
+	return text;
 }
 
 

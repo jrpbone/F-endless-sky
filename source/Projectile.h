@@ -73,6 +73,8 @@ public:
 	// This projectile directly impacted something or exploded. Create hit effect visuals, if any.
 	// This also marks the projectile as needing deletion if it has run out of penetrations.
 	void Collide(std::vector<Visual> &visuals, const Collision &collision);
+	// Every projectile has its own number.
+	unsigned Id() const noexcept { return id; }
 	// Get the amount of clipping that should be applied when drawing this projectile.
 	double Clip() const;
 	// Get whether the lifetime on this projectile has run out.
@@ -129,6 +131,9 @@ private:
 
 
 private:
+	// Submunitions get a new number, but a copy is still the same projectile.
+	static unsigned lastId;
+	unsigned id = ++lastId;
 	const Weapon *weapon = nullptr;
 	bool isShipExplosion = false;
 

@@ -29,6 +29,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include <vector>
 
 class Outfit;
+class Engine;
 class Government;
 class PlayerInfo;
 class Ship;
@@ -256,7 +257,7 @@ private:
 class WalkPanel : public Panel {
 public:
 	// If he only stopped to hail somebody, this is where the player stood.
-	WalkPanel(PlayerInfo &player, const std::function<void(const Government *)> &bribeCallback,
+	WalkPanel(PlayerInfo &player, Engine &engine, const std::function<void(const Government *)> &bribeCallback,
 		const std::string &standing = "");
 	virtual ~WalkPanel() override;
 
@@ -272,13 +273,29 @@ protected:
 
 
 private:
+	// Talk to the deck. The player may sit down there and fly the ship.
+	void Talk();
+	void SitDown(const std::string &text);
+	void GetUp();
+	// Ask the deck to close, because the player has to look at something else.
+	void Close(const std::string &reason);
 	void End(const std::string &text);
 
 
 private:
 	PlayerInfo &player;
+	Engine &engine;
 	std::shared_ptr<Ship> you;
 	std::function<void(const Government *)> bribeCallback;
 	std::string standing;
 	int step = 0;
+	// Everything that belongs to the message that is being received.
+	bool isSitting = false;
+	std::string message;
+	// The deck closes for a moment, and opens again when the other panel is gone.
+	int closing = 0;
+	bool willReturn = false;
+	bool isAway = false;
+	// The last step of the game that the deck knows.
+	int liveStep = 0;
 };

@@ -97,7 +97,8 @@
             android:configChanges="layoutDirection|locale|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|density|keyboard|keyboardHidden|navigation|fontScale"
             android:exported="false"
             android:excludeFromRecents="true"
-            android:screenOrientation="landscape"
+            android:theme="@style/BattleTheme"
+            android:screenOrientation="behind"
             />
     </application>
 

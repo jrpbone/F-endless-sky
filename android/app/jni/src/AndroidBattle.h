@@ -75,6 +75,37 @@ public:
 		return result;
 	}
 
+	/// Talk to the page while it is open.
+	void Send(const std::string &text)
+	{
+		jmethodID sendBattle = Method("sendBattle", "([B)V");
+		if (!sendBattle)
+			return;
+		// Names may contain characters that a java string wants in another form.
+		jbyteArray bytes = m_env->NewByteArray((jsize)text.size());
+		if (Failed() || !bytes)
+			return;
+		m_env->SetByteArrayRegion(bytes, 0, (jsize)text.size(), (const jbyte *)text.data());
+		m_env->CallVoidMethod(m_activity, sendBattle, bytes);
+		Failed();
+	}
+
+	/// Everything that the page sent since the last time, one message per line.
+	std::string Receive()
+	{
+		jmethodID receiveBattle = Method("receiveBattle", "()Ljava/lang/String;");
+		if (!receiveBattle)
+			return "";
+		jstring text = (jstring)m_env->CallObjectMethod(m_activity, receiveBattle);
+		if (Failed() || !text)
+			return "";
+		const char *characters = m_env->GetStringUTFChars(text, nullptr);
+		std::string result = characters ? characters : "";
+		if (characters)
+			m_env->ReleaseStringUTFChars(text, characters);
+		return result;
+	}
+
 	/// Forget the battle.
 	void Cancel()
 	{

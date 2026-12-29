@@ -61,6 +61,10 @@ namespace {
 
 
 
+unsigned Projectile::lastId = 0;
+
+
+
 Projectile::Projectile(const Ship &parent, Point position, Angle angle, const Weapon *weapon)
 	: Body(weapon->ProjectileSprite(), position, parent.Velocity(), angle),
 	weapon(weapon), parentShip(parent.weak_from_this()), lifetime(weapon->Lifetime())
@@ -110,6 +114,8 @@ Projectile::Projectile(const Projectile &parent, const Point &offset, const Angl
 	weapon(weapon), parentShip(parent.parentShip), target(parent.target), lifetime(weapon->Lifetime())
 {
 	government = parent.government;
+	altitude = parent.altitude;
+	climb = parent.climb;
 	targetGovernment = parent.targetGovernment;
 	targetDisabled = parent.targetDisabled;
 	hitsRemaining = weapon->PenetrationCount();

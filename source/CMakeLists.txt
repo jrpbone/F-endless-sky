@@ -176,6 +176,8 @@ target_sources(EndlessSkyLib PRIVATE
 	Hasher.h
 	Hazard.cpp
 	Hazard.h
+	Helm.cpp
+	Helm.h
 	HiringPanel.cpp
 	HiringPanel.h
 	HitHelper.h

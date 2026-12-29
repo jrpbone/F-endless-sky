@@ -1,0 +1,80 @@
+/* Helm.h
+Copyright (c) 2026 by John Ralph P. Bone
+
+Endless Sky is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later version.
+
+Endless Sky is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with
+this program. If not, see <https://www.gnu.org/licenses/>.
+*/
+
+#pragma once
+
+#include "Command.h"
+#include "Point.h"
+
+#include <cstddef>
+#include <list>
+#include <memory>
+#include <optional>
+#include <set>
+#include <string>
+#include <vector>
+
+class Panel;
+class PlayerInfo;
+class Projectile;
+class Ship;
+
+
+
+// The player flies his ship from the captain's seat on its deck, instead of looking at it from
+// above. This keeps what he does there, and how high everything is while he does. All heights
+// are zero as soon as he gets up.
+class Helm {
+public:
+	// What the men in the turret seats do.
+	enum class Order { FREE = 0, TARGET = 1, HOLD = 2 };
+
+
+public:
+	static bool IsOn();
+	static void Start(const Panel *panel);
+	// The panel that covers the game meanwhile.
+	static const Panel *Seat();
+	static void Stop(const std::list<std::shared_ptr<Ship>> &ships);
+	// Whether ships go up and down.
+	static bool HasHeight();
+
+	// Handle one line that the deck sent. This may only happen while the engine waits.
+	static void Handle(PlayerInfo &player, const std::list<std::shared_ptr<Ship>> &ships, const std::string &line);
+	// How many steps of the game to calculate now.
+	static int Steps();
+
+	// The keys that the player holds, or that he has just pressed.
+	static Command TakeKeys(Command &pressed);
+	// The ship slows down without turning around, as strongly as its engines can push it.
+	static void Brake(Ship &flagship);
+	// The direction in which he wants to go, if he steers with the mouse or with his finger.
+	static std::optional<Point> Steering(const Ship &flagship);
+	// Check if a man sits at this weapon of the player's ship.
+	static bool IsManned(int hardpoint);
+	static Order GetOrder();
+
+	// Every ship that the deck knows has a number.
+	static int Id(const std::shared_ptr<Ship> &ship);
+	static std::shared_ptr<Ship> Find(int id);
+
+	// Move all ships up and down.
+	static void StepHeights(const std::list<std::shared_ptr<Ship>> &ships, const Ship *flagship, int step);
+	// A new shot flies to the height of what it is meant for, and a missile follows its target.
+	static void Aim(Projectile &projectile, const std::list<std::shared_ptr<Ship>> &ships, const Ship *flagship);
+	static void Rise(Projectile &projectile);
+	// Check if something at the given height meets this ship.
+	static bool Reaches(const Ship &ship, double height, double margin = 0.);
+};

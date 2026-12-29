@@ -123,6 +123,8 @@ const string Gamerules::BOARDING_SUBTITLES = "boarding subtitles";
 const string Gamerules::BOARDING_BATTLE_SPEED = "boarding battle speed";
 const string Gamerules::BOARDING_LOSE_SHIP = "boarding lose ship";
 const string Gamerules::BOARDING_DEFENSE = "boarding defense";
+const string Gamerules::DECK_SPEED = "deck speed";
+const string Gamerules::DECK_HEIGHT = "deck height";
 const string Gamerules::LOUD_MUSIC = "loud music";
 const string Gamerules::STEALTH_MUSIC = "stealth music";
 
@@ -1285,6 +1287,37 @@ Gamerules::Gamerules()
 		return std::nullopt;
 	});
 
+	settings[DECK_SPEED] = Setting::Unique("Speed when flying from the deck");
+	settings[DECK_SPEED].SetDisplayFunc([this]() -> pair<string, bool> {
+		return make_pair(Format::Percentage(storage.deckSpeed, 2), true);
+	});
+	settings[DECK_SPEED].SetOnToggleFunc([this](UI *ui) -> void {
+		if(!ui)
+			return;
+		string message = "How fast does the game run while you fly your ship from the captain's seat on its deck? "
+			"(10 to 100 percent of its normal speed.)";
+		auto validate = [](double value) -> bool { return value >= 10. && value <= 100.; };
+		ui->Push(DialogPanel::RequestDoubleWithValidation(
+			[this](double value) -> void { storage.deckSpeed = value * .01; },
+			validate, message, storage.deckSpeed * 100.));
+	});
+	settings[DECK_SPEED].SetConditionFunc([this]() -> int {
+		return storage.deckSpeed * 1000;
+	});
+	settings[DECK_SPEED].SetResetRuleFunc([this](const Gamerules &preset) -> optional<int> {
+		storage.deckSpeed = preset.storage.deckSpeed;
+		return std::nullopt;
+	});
+
+	settings[DECK_HEIGHT] = Setting::TrueFalse("Fly up and down from the deck");
+	settings[DECK_HEIGHT].SetOnToggleFunc([this](UI *) -> void {
+		storage.deckHeight = !storage.deckHeight;
+	});
+	settings[DECK_HEIGHT].SetResetRuleFunc([this](const Gamerules &preset) -> optional<int> {
+		storage.deckHeight = preset.storage.deckHeight;
+		return storage.deckHeight;
+	});
+
 	settings[BOARDING_LOSE_SHIP] = Setting::TrueFalse("Lose my ship while boarding");
 	settings[BOARDING_LOSE_SHIP].SetOnToggleFunc([this](UI *) -> void {
 		storage.boardingLoseShip = !storage.boardingLoseShip;
@@ -1617,6 +1650,10 @@ void Gamerules::Load(const DataNode &node)
 			storage.boardingLoseShip = child.BoolValue(1);
 		else if(key == BOARDING_DEFENSE)
 			storage.boardingDefense = child.BoolValue(1);
+		else if(key == DECK_SPEED)
+			storage.deckSpeed = clamp(child.Value(1), .1, 1.);
+		else if(key == DECK_HEIGHT)
+			storage.deckHeight = child.BoolValue(1);
 		else
 			storage.miscRules[key] = child.IsNumber(1) ? child.Value(1) : child.BoolValue(1);
 	}
@@ -1821,6 +1858,10 @@ void Gamerules::Save(DataWriter &out, const Gamerules &preset) const
 			out.Write(BOARDING_LOSE_SHIP, storage.boardingLoseShip ? 1 : 0);
 		if(storage.boardingDefense != preset.storage.boardingDefense)
 			out.Write(BOARDING_DEFENSE, storage.boardingDefense ? 1 : 0);
+		if(storage.deckSpeed != preset.storage.deckSpeed)
+			out.Write(DECK_SPEED, storage.deckSpeed);
+		if(storage.deckHeight != preset.storage.deckHeight)
+			out.Write(DECK_HEIGHT, storage.deckHeight ? 1 : 0);
 		if(storage.takeOffProtection != preset.storage.takeOffProtection)
 		{
 			if(storage.takeOffProtection == TakeOffProtection::OFF)
@@ -2421,6 +2462,20 @@ bool Gamerules::BoardingDefense() const
 
 
 
+double Gamerules::DeckSpeed() const
+{
+	return storage.deckSpeed;
+}
+
+
+
+bool Gamerules::DeckHeight() const
+{
+	return storage.deckHeight;
+}
+
+
+
 bool Gamerules::operator==(const Gamerules &other) const
 {
 	return name == other.name && storage == other.storage;
@@ -2444,6 +2499,7 @@ void Gamerules::SyncSettings()
 	settings[BOARDING_SUBTITLES].SetIndex(BoardingSubtitles());
 	settings[BOARDING_LOSE_SHIP].SetIndex(BoardingLoseShip());
 	settings[BOARDING_DEFENSE].SetIndex(BoardingDefense());
+	settings[DECK_HEIGHT].SetIndex(DeckHeight());
 	settings[BOARDING_DIFFICULTY].SetIndex(static_cast<int>(GetBoardingDifficulty()));
 	settings[FRIENDLY_FIRE_CARRIER_EXCEPTION].SetIndex(FriendlyFireCarrierException());
 	settings[CROSSFIRE_DISABLED_ONLY].SetIndex(CrossfireDisabledOnly(false));

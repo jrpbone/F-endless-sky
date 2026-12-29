@@ -22,6 +22,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "DataNode.h"
 #include "Effect.h"
 #include "Fleet.h"
+#include "Flotsam.h"
 #include "GameData.h"
 #include "Gamerules.h"
 #include "Government.h"
@@ -51,6 +52,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #endif
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -857,7 +859,8 @@ void BoardingBattle::Start(const Ship &you, const Ship &victim, const Setup &set
 	out << ",\"day\":" << setup.day << ",\"guests\":" << setup.guests;
 	if(setup.isWalk)
 	{
-		out << ",\"walk\":1,\"dh\":" << (rules.DeckHeight() ? 1 : 0) << ",\"hold\":" << you.Cargo().Used()
+		out << ",\"walk\":1,\"dh\":" << (rules.DeckHeight() ? 1 : 0) << ",\"dfx\":" << (rules.DeckEffects() ? 1 : 0)
+			<< ",\"hold\":" << you.Cargo().Used()
 			<< ",\"pay\":" << setup.salaries << ",\"owed\":" << setup.owed
 			<< ",\"pax\":" << you.Cargo().Passengers()
 			<< ",\"jumps\":" << max(0, you.JumpsRemaining(false))
@@ -1033,7 +1036,7 @@ string BoardingBattle::Nearby(const Ship &ship)
 
 
 string BoardingBattle::Snapshot(PlayerInfo &player, const list<shared_ptr<Ship>> &ships,
-	const vector<Projectile> &projectiles, int step)
+	const vector<Projectile> &projectiles, int step, const list<shared_ptr<Flotsam>> &flotsam)
 {
 	const shared_ptr<Ship> you = player.FlagshipPtr();
 	if(!you || !you->GetSystem())
@@ -1070,7 +1073,9 @@ string BoardingBattle::Snapshot(PlayerInfo &player, const list<shared_ptr<Ship>>
 		<< (you->IsHyperspacing() ? you->IsEnteringHyperspace() ? 1 : 2 : 0) << ',' << number(you->Zoom()) << ','
 		<< (you->IsOverheated() ? 1 : 0) << ',' << (target ? Helm::Id(target) : -1)
 		<< ',' << (target && AI::CanBoard(*you, *target) ? 1 : 0) << ',' << you->JumpNavigation().HasAnyDrive()
-		<< ',' << number(you->MaxVelocity()) << ']'
+		<< ',' << number(you->MaxVelocity()) << ',' << (you->Attributes().Get("afterburner thrust") > 0. ? 1 : 0)
+		<< ',' << (you->CloakingSpeed() > 0. ? 1 : 0) << ',' << (player.IsCloaking() ? 1 : 0)
+		<< ',' << number(you->Cloaking()) << ',' << Number(round(you->Acceleration() * 1000.) / 1000.) << ']'
 		<< ",\"next\":[" << Quote(!next ? "" : player.KnowsName(*next) ? next->DisplayName() : "unexplored system")
 		<< ',' << (next ? Number(round(Angle(next->Position() - you->GetSystem()->Position()).AbsDegrees())) : "0")
 		<< ',' << player.TravelPlan().size() << "],\"land\":"
@@ -1126,6 +1131,42 @@ string BoardingBattle::Snapshot(PlayerInfo &player, const list<shared_ptr<Ship>>
 		isFirst = false;
 	}
 	out << ']';
+	// What is wrong with the ships, if anything.
+	out << ",\"x\":[";
+	isFirst = true;
+	for(const shared_ptr<Ship> &ship : ships)
+	{
+		if(ship->GetSystem() != you->GetSystem() || !liveShips.contains(Helm::Id(ship)))
+			continue;
+		const array<int, 9> ailments = ship->Ailments();
+		const int cloak = round(100. * ship->Cloaking());
+		bool isWell = !cloak && ailments[4] < 60;
+		for(size_t i = 0; i < ailments.size(); ++i)
+			isWell &= (i == 4 || !ailments[i]);
+		if(isWell)
+			continue;
+		out << (isFirst ? "[" : ",[") << Helm::Id(ship);
+		for(int value : ailments)
+			out << ',' << value;
+		out << ',' << cloak << ']';
+		isFirst = false;
+	}
+	out << ']';
+	const string notes = Helm::TakeNotes();
+	if(!notes.empty())
+		out << ",\"e\":[" << notes << ']';
+	// The cargo that floats around.
+	isFirst = true;
+	int crates = 0;
+	for(const shared_ptr<Flotsam> &it : flotsam)
+	{
+		if(it->Position().Distance(you->Position()) > 2000. || ++crates > 60)
+			continue;
+		out << (isFirst ? ",\"f\":[[" : ",[") << number(it->Position().X()) << ',' << number(it->Position().Y()) << ']';
+		isFirst = false;
+	}
+	if(!isFirst)
+		out << ']';
 	if(!fresh.empty())
 		out << ",\"new\":[" << fresh << ']';
 	if(liveArms.size() > knownArms || isNew)

@@ -1654,6 +1654,13 @@ const list<shared_ptr<Ship>> &Engine::Ships() const
 
 
 
+const list<shared_ptr<Flotsam>> &Engine::FloatingCargo() const
+{
+	return flotsam;
+}
+
+
+
 const vector<Projectile> &Engine::Projectiles() const
 {
 	return projectiles;
@@ -3303,6 +3310,7 @@ void Engine::FindCollisions(Projectile &projectile, map<Entity *, vector<EntityC
 			if(ship == projectile.Target() || !gov || gov->IsEnemy(ship->GetGovernment()))
 				if(ship->FireAntiMissile(projectile, visuals))
 				{
+					Helm::Note('m', ship->Position(), projectile.Position(), ship->Altitude(), projectile.Altitude());
 					projectile.Kill();
 					break;
 				}
@@ -3424,6 +3432,7 @@ void Engine::DoCollection(Flotsam &flotsam)
 			Point shipPull = ship->FireTractorBeam(flotsam, visuals);
 			if(shipPull)
 			{
+				Helm::Note('t', ship->Position(), flotsam.Position(), ship->Altitude());
 				pullVector += shipPull;
 				avgShipVelocity += ship->Velocity();
 				++count;

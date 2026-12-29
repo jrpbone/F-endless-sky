@@ -24,6 +24,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include <utility>
 #include <vector>
 
+class Flotsam;
 class PlayerInfo;
 class Projectile;
 class Ship;
@@ -209,7 +210,8 @@ public:
 	static void StartLive();
 	// Everything that moves right now.
 	static std::string Snapshot(PlayerInfo &player, const std::list<std::shared_ptr<Ship>> &ships,
-		const std::vector<Projectile> &projectiles, int step);
+		const std::vector<Projectile> &projectiles, int step,
+		const std::list<std::shared_ptr<Flotsam>> &flotsam);
 	// What is around the ship when the player gets up again.
 	static std::string Nearby(const Ship &ship);
 	// The systems that the player knows, and his route.

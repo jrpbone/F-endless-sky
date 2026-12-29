@@ -171,6 +171,16 @@ void MainPanel::StepGame()
 		isActive = false;
 	}
 
+	// If the player landed while he was on the deck, he goes on there.
+	if(string standing = WalkPanel::TakeLanded(); !standing.empty())
+		returnToDeck = std::move(standing);
+	if(isActive && !returnToDeck.empty() && !player.GetPlanet() && player.Flagship()
+			&& player.Flagship()->Zoom() >= 1. && !player.HasAvailableInflightMissions())
+	{
+		WalkShip(exchange(returnToDeck, ""));
+		isActive = IsFlying();
+	}
+
 	// Offer the next available in-flight mission.
 	if(isActive && player.HasAvailableInflightMissions() && player.Flagship())
 	{
@@ -877,13 +887,13 @@ void MainPanel::ShowShipMenu()
 
 
 
-void MainPanel::WalkShip()
+void MainPanel::WalkShip(const string &standing)
 {
 	engine.Wait();
 	if(!WalkPanel::IsPossible(player))
 		return;
 	BoardingBattle::SetScene(engine.Ships());
-	GetUI().Push(new WalkPanel(player, engine, [this](const Government *bribed) { OnBribeCallback(bribed); }));
+	GetUI().Push(new WalkPanel(player, engine, [this](const Government *bribed) { OnBribeCallback(bribed); }, standing));
 }
 
 

@@ -15,6 +15,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 
 #pragma once
 
+#include "Angle.h"
 #include "Command.h"
 #include "Point.h"
 
@@ -60,15 +61,26 @@ public:
 	static Command TakeKeys(Command &pressed);
 	// The ship slows down without turning around, as strongly as its engines can push it.
 	static void Brake(Ship &flagship);
+	// The autopilot wants to fly this fast. The ship slows down for it in the same way.
+	static void Glide(const Point &velocity);
 	// The direction in which he wants to go, if he steers with the mouse or with his finger.
 	static std::optional<Point> Steering(const Ship &flagship);
 	// Check if a man sits at this weapon of the player's ship.
 	static bool IsManned(int hardpoint);
 	static Order GetOrder();
+	// The player sits at a gun himself. Get how far it still has to turn, and whether he shoots.
+	static bool IsOwnGun(int hardpoint);
+	static bool IsShooting();
+	static Angle GunAngle();
 
 	// Every ship that the deck knows has a number.
 	static int Id(const std::shared_ptr<Ship> &ship);
 	static std::shared_ptr<Ship> Find(int id);
+
+	// Something that the deck shows: a jammed gun, a missile that was shot down, or a tractor beam.
+	static void Note(char kind, const Point &from, const Point &to, double fromHeight = 0., double toHeight = 0.);
+	// Everything that happened since the last time, as a list.
+	static std::string TakeNotes();
 
 	// Move all ships up and down.
 	static void StepHeights(const std::list<std::shared_ptr<Ship>> &ships, const Ship *flagship, int step);

@@ -178,6 +178,7 @@ public:
 	static const std::string BOARDING_DEFENSE;
 	static const std::string DECK_SPEED;
 	static const std::string DECK_HEIGHT;
+	static const std::string DECK_EFFECTS;
 	static const std::string LOUD_MUSIC;
 	static const std::string STEALTH_MUSIC;
 
@@ -293,6 +294,7 @@ public:
 	bool BoardingDefense() const;
 	double DeckSpeed() const;
 	bool DeckHeight() const;
+	bool DeckEffects() const;
 
 	bool operator==(const Gamerules &other) const;
 
@@ -383,8 +385,9 @@ private:
 		double boardingBattleSpeed = .05;
 		bool boardingLoseShip = true;
 		bool boardingDefense = true;
-		double deckSpeed = .5;
+		double deckSpeed = .1;
 		bool deckHeight = true;
+		bool deckEffects = true;
 
 		// Miscellaneous rules that are only used by the game data and not by the engine.
 		std::map<std::string, int> miscRules;

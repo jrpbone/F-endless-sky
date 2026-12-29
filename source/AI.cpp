@@ -2979,6 +2979,30 @@ bool AI::MoveTo(const Ship &ship, Command &command, const Point &targetPosition,
 
 
 
+bool AI::Glide(const Ship &ship, Command &command, const Point &targetPosition,
+	const Point &targetVelocity, double radius, double slowest)
+{
+	const Point way = targetPosition - ship.Position();
+	const double distance = way.Length();
+	const double left = max(0., distance - radius);
+	// Never fly faster than it can stop in time. Keep some reserve, because it also has to turn.
+	const double fastest = ship.MaxVelocity() * .99;
+	const double speed = min(fastest, max(slowest, sqrt(1.3 * ship.Acceleration() * left)));
+	const Point wanted = targetVelocity + way.Unit() * (left ? speed : 0.);
+	Helm::Glide(wanted);
+
+	// Close to the goal the direction changes with every step, so keep the nose still.
+	const bool isFar = left > 60. || distance > radius * 1.5;
+	if(isFar)
+		command.SetTurn(TurnToward(ship, way));
+	const Point missing = wanted - ship.Velocity();
+	if(left && ship.Facing().Unit().Dot(way.Unit()) > .95 && missing.Dot(way.Unit()) > ship.Acceleration() * .5)
+		command |= Command::FORWARD;
+	return !left && ship.Velocity().Distance(targetVelocity) < 1.;
+}
+
+
+
 bool AI::Stop(const Ship &ship, Command &command, double maxSpeed, const Point &direction)
 {
 	const Point &velocity = ship.Velocity();
@@ -5420,13 +5444,23 @@ void AI::MovePlayer(Ship &ship, Command &activeCommands, Command &command)
 		const bool canShoot = Helm::GetOrder() == Helm::Order::FREE
 			|| (Helm::GetOrder() == Helm::Order::TARGET && target && target->GetGovernment()->IsEnemy()
 				&& target->GetSystem() == ship.GetSystem());
+		for(int i = 0; i < static_cast<int>(ship.Weapons().size()); ++i)
+			if(Helm::IsOwnGun(i))
+			{
+				const Hardpoint &hardpoint = ship.Weapons()[i];
+				if(hardpoint.IsTurret() && hardpoint.TurnRate(ship) > 0.)
+					firingCommands.SetAim(i, (Helm::GunAngle() - ship.Facing() - hardpoint.GetAngle()).Degrees()
+						/ hardpoint.TurnRate(ship));
+				if(Helm::IsShooting() && hardpoint.IsReady() && !ship.IsBoarding())
+					firingCommands.SetFire(i);
+			}
 		if(canShoot && !ship.IsBoarding() && !(autoPilot | activeCommands).Has(Command::BOARD))
 		{
 			FireCommand gunners;
 			gunners.SetHardpoints(ship.Weapons().size(), ship.Decorations().size());
 			AutoFire(ship, gunners, false);
 			for(int i = 0; i < static_cast<int>(ship.Weapons().size()); ++i)
-				if(Helm::IsManned(i) && gunners.HasFire(i))
+				if(Helm::IsManned(i) && !Helm::IsOwnGun(i) && gunners.HasFire(i))
 					firingCommands.SetFire(i);
 		}
 	}
@@ -5595,14 +5629,26 @@ void AI::MovePlayer(Ship &ship, Command &activeCommands, Command &command)
 			autoPilot.Clear(Command::LAND | Command::JUMP | Command::FLEET_JUMP);
 		else
 		{
-			MoveToPlanet(ship, command);
+			if(Helm::IsOn())
+			{
+				const StellarObject &goal = *ship.GetTargetStellar();
+				Glide(ship, command, goal.Position(), Point(), goal.Radius() * .4, .7);
+			}
+			else
+				MoveToPlanet(ship, command);
 			command |= Command::LAND;
 		}
 	}
 	else if(autoPilot.Has(Command::STOP))
 	{
 		// STOP is automatically cleared once the ship has stopped.
-		if(Stop(ship, command))
+		if(Helm::IsOn())
+		{
+			Helm::Glide(Point());
+			if(ship.Velocity().Length() < .1)
+				autoPilot.Clear(Command::STOP);
+		}
+		else if(Stop(ship, command))
 			autoPilot.Clear(Command::STOP);
 	}
 	else if(autoPilot.Has(Command::JUMP | Command::FLEET_JUMP) && !ship.IsEnteringHyperspace())
@@ -5633,7 +5679,19 @@ void AI::MovePlayer(Ship &ship, Command &activeCommands, Command &command)
 		}
 		else
 		{
-			PrepareForHyperspace(ship, command);
+			const System &from = *ship.GetSystem();
+			const bool isJumpDrive = ship.JumpNavigation().GetCheapestJump(ship.GetTargetSystem()).type == JumpType::JUMP_DRIVE;
+			const double departure = isJumpDrive ? from.JumpDepartureDistance() : from.HyperDepartureDistance();
+			if(!Helm::IsOn() || (!isJumpDrive && ship.JumpNavigation().ScramThreshold()))
+				PrepareForHyperspace(ship, command);
+			else if(ship.Position().LengthSquared() < departure * departure + SAFETY_OFFSET)
+				Glide(ship, command, ship.Position().Unit() * (departure + 2. * SAFETY_OFFSET), Point(), 0., 2.);
+			else
+			{
+				Helm::Glide(Point());
+				if(!isJumpDrive)
+					command.SetTurn(TurnToward(ship, ship.GetTargetSystem()->Position() - from.Position()));
+			}
 			command |= Command::JUMP;
 
 			// Don't jump yet if the player is holding jump key or fleet jump is active and
@@ -5648,7 +5706,10 @@ void AI::MovePlayer(Ship &ship, Command &activeCommands, Command &command)
 			autoPilot.Clear(Command::BOARD);
 		else
 		{
-			MoveTo(ship, command, target->Position(), target->Velocity(), 40., .8);
+			if(Helm::IsOn())
+				Glide(ship, command, target->Position(), target->Velocity(), 20., .5);
+			else
+				MoveTo(ship, command, target->Position(), target->Velocity(), 40., .8);
 			command |= Command::BOARD;
 		}
 	}

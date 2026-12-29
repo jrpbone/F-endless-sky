@@ -28,6 +28,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "FormationPattern.h"
 #include "GameData.h"
 #include "Gamerules.h"
+#include "Helm.h"
 #include "Government.h"
 #include "JumpType.h"
 #include "Logger.h"
@@ -2884,7 +2885,10 @@ void Ship::Fire(vector<Projectile> &projectiles, vector<Visual> &visuals, vector
 				tractorBeamRange = max(tractorBeamRange, weapon->Velocity() + weaponRadius);
 			else if(firingCommands.HasFire(i))
 			{
-				armament.Fire(i, *this, projectiles, visuals, Random::Real() < jamChance);
+				const bool isJammed = Random::Real() < jamChance;
+				if(isJammed && hardpoints[i].IsReady())
+					Helm::Note('j', position, position);
+				armament.Fire(i, *this, projectiles, visuals, isJammed);
 				if(cloak)
 				{
 					double cloakingFiring = cache.cloakedFiring;
@@ -4051,6 +4055,29 @@ double Ship::CrewErrorRate() const
 double Ship::SlownessModifier() const
 {
 	return levels.slowness ? 1. / (1. + levels.slowness * .05) : 1.;
+}
+
+
+
+array<int, 9> Ship::Ailments() const
+{
+	// Whatever drains a ship fades by one percent per step, so all in all it takes a hundred times its value.
+	const auto part = [](double value, double all) -> int
+	{
+		return value > 0. ? static_cast<int>(ceil(100. * min(1., 100. * value / max(1., all)))) : 0;
+	};
+	const auto percent = [](double value) -> int { return static_cast<int>(round(100. * clamp(value, 0., 1.))); };
+	return {
+		part(levels.ionization, MaxEnergy()),
+		percent(CalculateJamChance(levels.scrambling)),
+		percent(1. - SlownessModifier()),
+		percent(levels.disruption > 0. ? 1. - 1. / (1. + levels.disruption * .01) : 0.),
+		percent(HeatFraction()),
+		part(levels.corrosion, MaxHull()),
+		part(levels.discharge, MaxShields()),
+		part(levels.burning, MaxHeat()),
+		part(levels.leakage, MaxFuel()),
+	};
 }
 
 

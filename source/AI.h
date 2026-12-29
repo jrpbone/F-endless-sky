@@ -183,6 +183,9 @@ private:
 	static bool MoveToPlanet(const Ship &ship, Command &command, double cruiseSpeed = 0.);
 	static bool MoveTo(const Ship &ship, Command &command, const Point &targetPosition,
 		const Point &targetVelocity, double radius, double slow, double cruiseSpeed = 0.);
+	// The same from the captain's seat: slow down without turning around, and stay calm at the end.
+	static bool Glide(const Ship &ship, Command &command, const Point &targetPosition,
+		const Point &targetVelocity, double radius, double slowest);
 	static bool Stop(const Ship &ship, Command &command, double maxSpeed = 0., const Point &direction = Point());
 	static void PrepareForHyperspace(const Ship &ship, Command &command);
 	static void CircleAround(const Ship &ship, Command &command, const Body &target);

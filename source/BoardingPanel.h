@@ -263,6 +263,8 @@ public:
 
 	// Check if the player can leave his seat now.
 	static bool IsPossible(const PlayerInfo &player);
+	// If the player landed while he was on the deck, get the place where he stood, once.
+	static std::string TakeLanded();
 
 	virtual void Step() override;
 	virtual void Draw() override;
@@ -296,6 +298,7 @@ private:
 	int closing = 0;
 	bool willReturn = false;
 	bool isAway = false;
+	bool hasLanded = false;
 	// The last step of the game that the deck knows.
 	int liveStep = 0;
 };

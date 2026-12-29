@@ -3471,6 +3471,13 @@ void Ship::KeepHull(double least)
 
 
 
+void Ship::Vent(double share)
+{
+	levels.heat = max(0., levels.heat - share * MaxHeat());
+}
+
+
+
 void Ship::Plunder(const shared_ptr<Ship> &victim)
 {
 	SetTargetShip(victim);

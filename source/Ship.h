@@ -425,6 +425,8 @@ public:
 	void StayDocked(const Ship &host, const Point &offset);
 	// Meanwhile nothing can take away more of the hull than this. Zero ends it.
 	void KeepHull(double least);
+	// Let some heat out. The share is a part of the maximum heat of this ship.
+	void Vent(double share);
 	// Plunder the given ship now, the usual way.
 	void Plunder(const std::shared_ptr<Ship> &victim);
 	// Set the shields and the hull after a fight that was fought somewhere else.

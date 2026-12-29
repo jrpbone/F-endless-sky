@@ -5,4 +5,12 @@
         <!-- Customize your theme here. -->
     </style>
 
+    <!-- The battle covers the game completely. It still counts as translucent, because Android would
+         stop the game behind it otherwise, and it has to go on while you fly from the deck. -->
+    <style name="BattleTheme" parent="@android:style/Theme.NoTitleBar.Fullscreen">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
 </resources>

@@ -45,6 +45,9 @@ public class ESActivity extends SDLActivity
     // Where to go on if Android closes the battle, and how often that happened.
     static volatile String battleSave = "";
     static volatile int battleCrashes = 0;
+    // What the game and the page tell each other while the player flies from his deck.
+    private static final StringBuilder toBattle = new StringBuilder();
+    private static final StringBuilder fromBattle = new StringBuilder();
     // The ships that have rooms to fight in.
     private Set<String> battleShips = null;
 
@@ -79,6 +82,8 @@ public class ESActivity extends SDLActivity
         battleTries = 0;
         battleSave = "";
         battleCrashes = 0;
+        takeToBattle();
+        receiveBattle();
         runOnUiThread(new Runnable()
         {
             @Override
@@ -96,6 +101,61 @@ public class ESActivity extends SDLActivity
             battleResult = null;
         }
         return result;
+    }
+
+    protected void sendBattle(byte[] text)
+    {
+        String message = new String(text, java.nio.charset.StandardCharsets.UTF_8);
+        synchronized (toBattle)
+        {
+            // A page that does not listen must not fill the memory.
+            if (toBattle.length() < 4000000)
+                toBattle.append(message).append('\n');
+        }
+    }
+
+    static String takeToBattle()
+    {
+        synchronized (toBattle)
+        {
+            String text = toBattle.toString();
+            toBattle.setLength(0);
+            return text;
+        }
+    }
+
+    static void tellGame(String text)
+    {
+        synchronized (fromBattle)
+        {
+            if (fromBattle.length() < 1000000)
+                fromBattle.append(text).append('\n');
+        }
+    }
+
+    // This is called in every frame, so do not make a string for nothing.
+    protected String receiveBattle()
+    {
+        synchronized (fromBattle)
+        {
+            if (fromBattle.length() == 0)
+                return null;
+            String text = fromBattle.toString();
+            fromBattle.setLength(0);
+            return text;
+        }
+    }
+
+    // The game goes on behind the page. After the screen was off, SDL waits until the game
+    // itself is in front again, which does not happen while the page covers it.
+    static void wakeGame()
+    {
+        if (mSingleton == null || battleRequest == null)
+            return;
+        mHasFocus = true;
+        mIsResumedCalled = true;
+        mNextNativeState = NativeState.RESUMED;
+        handleNativeState();
     }
 
     // Forget the battle. The old boarding screen takes over.

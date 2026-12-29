@@ -23,6 +23,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "Depreciation.h"
 #include "DialogPanel.h"
 #include "text/DisplayText.h"
+#include "Engine.h"
 #include "shader/FillShader.h"
 #include "text/Font.h"
 #include "text/FontSet.h"
@@ -31,6 +32,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "Gamerules.h"
 #include "Government.h"
 #include "HailPanel.h"
+#include "Helm.h"
 #include "Information.h"
 #include "Interface.h"
 #include "ListDialogPanel.h"
@@ -54,6 +56,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include <algorithm>
 #include <cmath>
 #include <ranges>
+#include <sstream>
 #include <utility>
 
 using namespace std;
@@ -1665,17 +1668,24 @@ void DefensePanel::End(const string &text)
 
 
 
-WalkPanel::WalkPanel(PlayerInfo &player, const function<void(const Government *)> &bribeCallback, const string &standing)
-	: player(player), you(player.FlagshipPtr()), bribeCallback(bribeCallback), standing(standing)
+WalkPanel::WalkPanel(PlayerInfo &player, Engine &engine,
+	const function<void(const Government *)> &bribeCallback, const string &standing)
+	: player(player), engine(engine), you(player.FlagshipPtr()), bribeCallback(bribeCallback), standing(standing)
 {
 	Audio::Pause();
 	SetInterruptible(false);
+	SetIsFullScreen(true);
 }
 
 
 
 WalkPanel::~WalkPanel()
 {
+	if(Helm::Seat() == this)
+	{
+		engine.Wait();
+		Helm::Stop(engine.Ships());
+	}
 	Audio::Resume();
 }
 
@@ -1692,6 +1702,21 @@ bool WalkPanel::IsPossible(const PlayerInfo &player)
 
 void WalkPanel::Step()
 {
+	if(isAway)
+	{
+		if(GetUI().Top().get() != this)
+			return;
+		// Whatever it was, it is over. He may have another ship now, or he may have landed.
+		isAway = false;
+		engine.Wait();
+		if(you != player.FlagshipPtr() || !IsPossible(player) || player.GetPlanet())
+		{
+			GetUI().Pop(this);
+			return;
+		}
+		BoardingBattle::SetScene(engine.Ships());
+		step = 0;
+	}
 	// The player may be talking to somebody first.
 	if(!step && GetUI().Top().get() != this)
 		return;
@@ -1714,7 +1739,113 @@ void WalkPanel::Step()
 	}
 	const string result = BoardingBattle::Poll();
 	if(!result.empty())
+	{
 		End(result);
+		return;
+	}
+	if(closing)
+	{
+		// Do not wait forever for a deck that does not answer.
+		if(++closing > 400)
+		{
+			BoardingBattle::Cancel();
+			End("result back\n");
+		}
+		return;
+	}
+	Talk();
+}
+
+
+
+void WalkPanel::Talk()
+{
+	const string text = BoardingBattle::Receive();
+	if(text.empty() && !Helm::IsOn())
+		return;
+	engine.Wait();
+	istringstream in(text);
+	for(string line; getline(in, line); )
+	{
+		if(isSitting)
+		{
+			if(line != "end")
+				message += line + '\n';
+			else
+			{
+				isSitting = false;
+				SitDown(message);
+			}
+		}
+		else if(line == "drive 1")
+		{
+			isSitting = true;
+			message = "result drive\n";
+		}
+		else if(line == "drive 0")
+			GetUp();
+		else if(line == "map")
+			BoardingBattle::Send(BoardingBattle::StarMap(player));
+		else
+			Helm::Handle(player, engine.Ships(), line);
+	}
+	if(!Helm::IsOn())
+		return;
+
+	if(GetUI().Top().get() != this)
+	{
+		// Somebody wants to talk to the player, or he boards another ship.
+		willReturn = true;
+		Close("talk");
+	}
+	else if(you != player.FlagshipPtr() || you->IsDestroyed() || player.IsDead())
+		Close("dead");
+	else if(player.GetPlanet())
+		Close("land");
+	else if(engine.GetStep() != liveStep)
+	{
+		liveStep = engine.GetStep();
+		BoardingBattle::Send(BoardingBattle::Snapshot(player, engine.Ships(), engine.Projectiles(), liveStep));
+	}
+}
+
+
+
+void WalkPanel::SitDown(const string &text)
+{
+	if(Helm::IsOn() || you != player.FlagshipPtr() || you->IsDestroyed())
+		return;
+	// From now on, this is the real space again, so it has to look like what the player saw.
+	const BoardingBattle::Result result(text);
+	if(result.repaired)
+		you->Repair(.5);
+	BoardingBattle::Settle(result, *you);
+	engine.AddShips(BoardingBattle::TakeArrivals());
+	BoardingBattle::StartLive();
+	Helm::Start(this);
+	liveStep = engine.GetStep();
+	BoardingBattle::Send(BoardingBattle::Snapshot(player, engine.Ships(), engine.Projectiles(), liveStep));
+}
+
+
+
+void WalkPanel::GetUp()
+{
+	if(!Helm::IsOn())
+		return;
+	Helm::Stop(engine.Ships());
+	// The ship keeps its course, but nobody holds the keys anymore.
+	BoardingBattle::SetScene(engine.Ships());
+	BoardingBattle::Send(BoardingBattle::Nearby(*you));
+}
+
+
+
+void WalkPanel::Close(const string &reason)
+{
+	Helm::Stop(engine.Ships());
+	closing = 1;
+	BoardingBattle::Send("{\"bye\":\"" + reason + "\"}");
 }
 
 
@@ -1747,6 +1878,12 @@ void WalkPanel::End(const string &text)
 	const auto report = [](const string &message) -> void {
 		Messages::Add({message, GameData::MessageCategories().Get("normal")});
 	};
+	if(Helm::Seat() == this)
+	{
+		engine.Wait();
+		Helm::Stop(engine.Ships());
+	}
+	closing = 0;
 	const BoardingBattle::Result result(text);
 	const shared_ptr<Ship> boarder = BoardingBattle::Known(result.boarder);
 	const shared_ptr<Ship> hailed = BoardingBattle::Known(result.hail);
@@ -1775,12 +1912,19 @@ void WalkPanel::End(const string &text)
 	}
 
 	UI &ui = GetUI();
+	if(willReturn)
+	{
+		willReturn = false;
+		isAway = true;
+		standing = result.standing;
+		return;
+	}
 	ui.Pop(this);
 	if(result.showMap || result.hail >= 0)
 	{
 		// Afterward, the player is back where he stood.
 		BoardingBattle::KeepScene();
-		ui.Push(new WalkPanel(player, bribeCallback, result.standing.empty() ? "back" : result.standing));
+		ui.Push(new WalkPanel(player, engine, bribeCallback, result.standing.empty() ? "back" : result.standing));
 		if(result.showMap)
 			ui.Push(new MapDetailPanel(player));
 		else if(hailed && !hailed->IsDestroyed() && !hailed->IsHyperspacing())

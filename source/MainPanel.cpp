@@ -38,6 +38,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "GameData.h"
 #include "Government.h"
 #include "HailPanel.h"
+#include "Helm.h"
 #include "Interface.h"
 #include "shader/LineShader.h"
 #include "MapDetailPanel.h"
@@ -96,12 +97,34 @@ void MainPanel::SetUI(UI *ui)
 
 void MainPanel::Step()
 {
+	if(!Helm::IsOn())
+	{
+		StepGame();
+		return;
+	}
+	// On the deck, time passes more slowly.
+	for(int steps = Helm::Steps(); steps > 0 && IsFlying(); --steps)
+		StepGame();
+}
+
+
+
+bool MainPanel::IsFlying() const
+{
+	const Panel *top = GetUI().Top().get();
+	return top == this || (top && top == Helm::Seat());
+}
+
+
+
+void MainPanel::StepGame()
+{
 	engine.Wait();
 	engine.AddShips(BoardingBattle::TakeArrivals());
 
 	// Depending on what UI element is on top, the game is "paused." This
 	// checks only already-drawn panels.
-	isActive = GetUI().IsTop(this);
+	isActive = IsFlying();
 
 	// If the player is dead, don't show anything.
 	if(player.IsDead())
@@ -133,7 +156,7 @@ void MainPanel::Step()
 
 	// If the player just landed, pop up the planet panel. When it closes, it
 	// will call this object's OnCallback() function;
-	if(isActive && player.GetPlanet() && !player.GetPlanet()->IsWormhole())
+	if(isActive && !Helm::IsOn() && player.GetPlanet() && !player.GetPlanet()->IsWormhole())
 	{
 		engine.DisengageAutopilot();
 		GetUI().Push(new PlanetPanel(player, bind(&MainPanel::OnCallback, this)));
@@ -159,11 +182,11 @@ void MainPanel::Step()
 		else
 			player.HandleBlockedInflightMissions(GetUI());
 		// Determine if a Dialog or ConversationPanel is being drawn next frame.
-		isActive = (GetUI().Top().get() == this);
+		isActive = IsFlying();
 	}
 
 	// Display any relevant help/tutorial messages.
-	if(isActive)
+	if(isActive && !Helm::IsOn())
 		isActive = !ShowHelp(false);
 
 	// Poll zones for any commands that should also be active.
@@ -860,7 +883,7 @@ void MainPanel::WalkShip()
 	if(!WalkPanel::IsPossible(player))
 		return;
 	BoardingBattle::SetScene(engine.Ships());
-	GetUI().Push(new WalkPanel(player, [this](const Government *bribed) { OnBribeCallback(bribed); }));
+	GetUI().Push(new WalkPanel(player, engine, [this](const Government *bribed) { OnBribeCallback(bribed); }));
 }
 
 
@@ -1177,7 +1200,7 @@ void MainPanel::StepEvents()
 		if(!handledFront)
 			player.HandleEvent(event, GetUI());
 		handledFront = true;
-		isActive = (GetUI().Top().get() == this);
+		isActive = IsFlying();
 
 		// If we can't safely display a new UI element (i.e. an active
 		// mission created a UI element), then stop processing events
@@ -1209,7 +1232,7 @@ void MainPanel::StepEvents()
 				player.HandleBlockedMissions((event.Type() & ShipEvent::BOARD) ? Mission::BOARDING : Mission::ASSISTING,
 					GetUI());
 			// Determine if a Dialog or ConversationPanel is being drawn next frame.
-			isActive = (GetUI().Top().get() == this);
+			isActive = IsFlying();
 
 			// Confirm that this event's target is not destroyed and still an
 			// enemy before showing the BoardingPanel (as a mission NPC's

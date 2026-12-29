@@ -29,6 +29,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "Government.h"
 #include "Hardpoint.h"
 #include "Hasher.h"
+#include "Helm.h"
 #include "HitHelper.h"
 #include "JumpType.h"
 #include "image/Mask.h"
@@ -5411,8 +5412,25 @@ void AI::MovePlayer(Ship &ship, Command &activeCommands, Command &command)
 	const shared_ptr<const Ship> target = ship.GetTargetShip();
 	auto targetOverride = Preferences::Has(Preferences::MOUSE_CONTROL_TURRETS)
 		^ activeCommands.Has(Command::AIM_TURRET_HOLD) ? optional(mousePosition) : std::nullopt;
-	AimTurrets(ship, firingCommands, !Preferences::Has(Preferences::TURRETS_FOCUS_FIRE), targetOverride);
-	if(Preferences::GetAutoFire() != Preferences::AutoFire::OFF && !ship.IsBoarding()
+	AimTurrets(ship, firingCommands, Helm::IsOn() ? Helm::GetOrder() == Helm::Order::FREE
+		: !Preferences::Has(Preferences::TURRETS_FOCUS_FIRE), Helm::IsOn() ? std::nullopt : targetOverride);
+	if(Helm::IsOn())
+	{
+		// The men in the turret seats shoot on their own, but only as they were told.
+		const bool canShoot = Helm::GetOrder() == Helm::Order::FREE
+			|| (Helm::GetOrder() == Helm::Order::TARGET && target && target->GetGovernment()->IsEnemy()
+				&& target->GetSystem() == ship.GetSystem());
+		if(canShoot && !ship.IsBoarding() && !(autoPilot | activeCommands).Has(Command::BOARD))
+		{
+			FireCommand gunners;
+			gunners.SetHardpoints(ship.Weapons().size(), ship.Decorations().size());
+			AutoFire(ship, gunners, false);
+			for(int i = 0; i < static_cast<int>(ship.Weapons().size()); ++i)
+				if(Helm::IsManned(i) && gunners.HasFire(i))
+					firingCommands.SetFire(i);
+		}
+	}
+	else if(Preferences::GetAutoFire() != Preferences::AutoFire::OFF && !ship.IsBoarding()
 			&& !(autoPilot | activeCommands).Has(Command::LAND | Command::JUMP | Command::FLEET_JUMP | Command::BOARD)
 			&& (!target || target->GetGovernment()->IsEnemy() || activeCommands.Has(Command::FIGHT)))
 		AutoFire(ship, firingCommands, Preferences::Has(Preferences::CONTROL_FLAGSHIP_WITH_ORDERS), true,
@@ -5438,7 +5456,7 @@ void AI::MovePlayer(Ship &ship, Command &activeCommands, Command &command)
 
 		if(activeCommands.Has(Command::PRIMARY))
 		{
-			bool autoFire = Preferences::GetAutoFire() != Preferences::AutoFire::OFF;
+			bool autoFire = Preferences::GetAutoFire() != Preferences::AutoFire::OFF && !Helm::IsOn();
 			auto targetShip = ship.GetTargetShip();
 			auto targetAsteroid = ship.GetTargetAsteroid();
 			Body* targetBody = targetShip.get();
@@ -5456,7 +5474,8 @@ void AI::MovePlayer(Ship &ship, Command &activeCommands, Command &command)
 			double maxRange = -1;
 			for(const Hardpoint &hardpoint : ship.Weapons())
 			{
-				if(hardpoint.IsReady() && hardpoint.GetWeapon() && !hardpoint.GetWeapon()->Icon())
+				if(hardpoint.IsReady() && hardpoint.GetWeapon() && !hardpoint.GetWeapon()->Icon()
+						&& !Helm::IsManned(index))
 				{
 					double range = hardpoint.GetWeapon()->Range();
 					if(autoFire)
@@ -5477,7 +5496,7 @@ void AI::MovePlayer(Ship &ship, Command &activeCommands, Command &command)
 				}
 				++index;
 			}
-			if(Preferences::Has("Automatic chase"))
+			if(Preferences::Has("Automatic chase") && !Helm::IsOn())
 			{
 				// On android, chase the target if they get too far away while the
 				// user is holding the fire button.
@@ -5524,7 +5543,7 @@ void AI::MovePlayer(Ship &ship, Command &activeCommands, Command &command)
 		else if(ship.GetTargetStellar())
 			command.SetTurn(TurnToward(ship, ship.GetTargetStellar()->Position() - ship.Position()));
 	}
-	else if((Preferences::GetAutoAim() == Preferences::AutoAim::ALWAYS_ON
+	else if(!Helm::IsOn() && (Preferences::GetAutoAim() == Preferences::AutoAim::ALWAYS_ON
 			|| (Preferences::GetAutoAim() == Preferences::AutoAim::WHEN_FIRING && isFiring))
 			&& !command.Turn() && !ship.IsBoarding()
 			&& ((target && target->GetSystem() == ship.GetSystem() && target->IsTargetable()) || ship.GetTargetAsteroid())

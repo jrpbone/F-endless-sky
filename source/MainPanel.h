@@ -73,6 +73,10 @@ private:
 	bool ShowHailPanel(bool planet_only = false);
 	bool ShowHelp(bool force);
 	void StepEvents();
+	// Calculate one step of the game.
+	void StepGame();
+	// Check if the player flies his ship right now, either here or from the captain's seat on its deck.
+	bool IsFlying() const;
 	// Open the wheel of actions around the player's ship.
 	void ShowShipMenu();
 	// Leave the pilot's seat and walk around in the ship.

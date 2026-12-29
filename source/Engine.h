@@ -141,6 +141,9 @@ public:
 
 	// Get all ships in the player's system. Only use this while the engine is waiting.
 	const std::list<std::shared_ptr<Ship>> &Ships() const;
+	// Get the shots that are in the air.
+	const std::vector<Projectile> &Projectiles() const;
+	int GetStep() const;
 	void AddShips(std::list<std::shared_ptr<Ship>> &&added);
 
 

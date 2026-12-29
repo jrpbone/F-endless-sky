@@ -145,6 +145,7 @@ public class BoardActivity extends Activity
         super.onResume();
         if (web != null)
             web.onResume();
+        ESActivity.wakeGame();
     }
 
     @Override
@@ -243,6 +244,20 @@ public class BoardActivity extends Activity
         {
             String save = ESActivity.battleSave;
             return save == null ? "" : save;
+        }
+
+        // While the player flies his ship from the deck, the game keeps running.
+        @JavascriptInterface
+        public void send(String text)
+        {
+            if (text != null)
+                ESActivity.tellGame(text);
+        }
+
+        @JavascriptInterface
+        public String poll()
+        {
+            return ESActivity.takeToBattle();
         }
 
         @JavascriptInterface

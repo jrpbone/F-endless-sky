@@ -39,6 +39,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "Gamerules.h"
 #include "Government.h"
 #include "Hazard.h"
+#include "Helm.h"
 #include "HitHelper.h"
 #include "Interface.h"
 #include "Logger.h"
@@ -1653,6 +1654,20 @@ const list<shared_ptr<Ship>> &Engine::Ships() const
 
 
 
+const vector<Projectile> &Engine::Projectiles() const
+{
+	return projectiles;
+}
+
+
+
+int Engine::GetStep() const
+{
+	return step;
+}
+
+
+
 void Engine::AddShips(list<shared_ptr<Ship>> &&added)
 {
 	newShips.splice(newShips.end(), added);
@@ -2107,6 +2122,17 @@ void Engine::CalculateUnpaused(const Ship *flagship, const System *playerSystem)
 	for(Projectile &projectile : projectiles)
 		projectile.Move(newVisuals, newProjectiles);
 	Prune(projectiles);
+	if(Helm::IsOn() && player.Flagship())
+		Helm::Brake(*player.Flagship());
+	if(Helm::HasHeight())
+	{
+		Helm::StepHeights(ships, flagship, step);
+		for(Projectile &projectile : projectiles)
+			Helm::Rise(projectile);
+		for(Projectile &projectile : newProjectiles)
+			if(!projectile.Altitude() && !projectile.Climb())
+				Helm::Aim(projectile, ships, flagship);
+	}
 
 	// Step the weather.
 	for(Weather &weather : activeWeather)
@@ -2452,6 +2478,14 @@ void Engine::HandleKeyboardInputs()
 	// Determine which new keys were pressed by the player.
 	Command oldHeld = keyHeld;
 	keyHeld.ReadKeyboard();
+	// On his deck, the player has other controls.
+	if(Helm::IsOn())
+	{
+		// Something that he taps counts every time, even if he does it very quickly.
+		Command pressed;
+		keyHeld = Helm::TakeKeys(pressed);
+		oldHeld = oldHeld.AndNot(pressed);
+	}
 	keyHeld |= queued;
 	queued.Clear();
 	Command keyDown = keyHeld.AndNot(oldHeld);
@@ -2976,6 +3010,18 @@ double Engine::FlagshipTouchRadius() const
 // Determines alternate mouse turning, setting player mouse angle, and right-click firing weapons.
 void Engine::HandleMouseInput(Command &activeCommands)
 {
+	if(Helm::IsOn())
+	{
+		const Ship *flagship = player.Flagship();
+		const optional<Point> direction = flagship ? Helm::Steering(*flagship) : nullopt;
+		activeCommands.Clear(Command::MOUSE_TURNING_HOLD);
+		if(direction)
+		{
+			ai.SetMousePosition(*direction);
+			activeCommands.Set(Command::MOUSE_TURNING_HOLD);
+		}
+		return;
+	}
 	bool rightMouseButtonHeld = false;
 	mouse_pos_t mousePosX, mousePosY;
 	if((SDL_GetMouseState(&mousePosX, &mousePosY) & SDL_BUTTON_RMASK) != 0)
@@ -3114,7 +3160,7 @@ void Engine::FindCollisions(Projectile &projectile, map<Entity *, vector<EntityC
 				if(body == projectile.Target() || ((!gov || gov->IsEnemy(body->GetGovernment()))
 					&& !ship->IsCloaked() && HitHelper::IsValid(*ship, shooter, &weapon)))
 				{
-					if(!CanDamage(*ship))
+					if(!CanDamage(*ship) || !Helm::Reaches(*ship, projectile.Altitude(), triggerRadius))
 						continue;
 					collisions.emplace_back(nullptr, CollisionType::EXPLOSION, 0.);
 					break;
@@ -3133,6 +3179,17 @@ void Engine::FindCollisions(Projectile &projectile, map<Entity *, vector<EntityC
 				asteroids.CollideMinables(projectile, collisions);
 		}
 	}
+
+	// While the ships fly at different heights, a shot may pass above or below them.
+	if(Helm::HasHeight())
+		erase_if(collisions, [&](const Collision &collision) -> bool {
+			const double height = projectile.Altitude() + projectile.Climb() * collision.IntersectionRange();
+			if(collision.GetCollisionType() == CollisionType::EXPLOSION)
+				return false;
+			if(collision.GetCollisionType() != CollisionType::SHIP)
+				return fabs(height) > 60.;
+			return !Helm::Reaches(*static_cast<const Ship *>(collision.HitBody()), height);
+		});
 
 	// Sort the Collisions by increasing range so that the closer collisions are evaluated first.
 	sort(collisions.begin(), collisions.end());
@@ -3191,7 +3248,8 @@ void Engine::FindCollisions(Projectile &projectile, map<Entity *, vector<EntityC
 				bool directHit = (ship == hit);
 				bool isAllied = gov && !gov->IsEnemy(ship->GetGovernment());
 				// Phasing cloaked ship will have a chance to ignore the effects of the explosion.
-				if((isSafe && !targeted && isAllied) || ship->Phases(projectile) || !CanDamage(*ship))
+				if((isSafe && !targeted && isAllied) || ship->Phases(projectile) || !CanDamage(*ship)
+						|| !Helm::Reaches(*ship, projectile.Altitude(), blastRadius))
 					continue;
 
 				Projectile::ImpactInfo useImpact = impact;

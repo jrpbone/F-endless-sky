@@ -24,6 +24,8 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include <utility>
 #include <vector>
 
+class PlayerInfo;
+class Projectile;
 class Ship;
 
 
@@ -199,8 +201,23 @@ public:
 	static Split ShareCrew(const Ship &you, const Ship &victim, int yourCrew, int joined, int guests = 0);
 	// The same if the player goes on in the captured ship: that one gets what it needs first.
 	static Split ShareCrewSwitch(const Ship &you, const Ship &victim, int people);
+	// While the player flies his ship from the deck, the game and the deck talk to each other all the time.
+	// Get everything that the deck sent since the last time, one message per line.
+	static std::string Receive();
+	static void Send(const std::string &text);
+	// Forget what the deck knows, because it starts to follow the real ships.
+	static void StartLive();
+	// Everything that moves right now.
+	static std::string Snapshot(PlayerInfo &player, const std::list<std::shared_ptr<Ship>> &ships,
+		const std::vector<Projectile> &projectiles, int step);
+	// What is around the ship when the player gets up again.
+	static std::string Nearby(const Ship &ship);
+	// The systems that the player knows, and his route.
+	static std::string StarMap(const PlayerInfo &player);
 	// Get what the battle handed over, or an empty string if it is not over yet.
 	static std::string Poll();
+	// Check if the battle has covered the game for a while, so that nobody can see the game.
+	static bool IsCovering();
 	// Stop waiting for the battle.
 	static void Cancel();
 	// The music of loud and of stealthy battles is a song that the player chose from his

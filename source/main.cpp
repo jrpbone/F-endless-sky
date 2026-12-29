@@ -16,6 +16,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 */
 
 #include "audio/Audio.h"
+#include "BoardingBattle.h"
 #include "Command.h"
 #include "Conversation.h"
 #include "CustomEvents.h"
@@ -32,6 +33,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "GameLoadingPanel.h"
 #include "GameVersion.h"
 #include "GameWindow.h"
+#include "Helm.h"
 #include "Interface.h"
 #include "Logger.h"
 #include "MainPanel.h"
@@ -668,6 +670,17 @@ void GameLoop(PlayerInfo &player, TaskQueue &queue, const Conversation &conversa
 			}
 
 			Audio::Step(isFastForward);
+
+			// While the player fights inside a ship or walks around in his own, nobody can see
+			// the game, so there is nothing to draw. It only has to be fast if he flies from there.
+			if(BoardingBattle::IsCovering())
+			{
+				if(!Helm::IsOn())
+					this_thread::sleep_for(chrono::milliseconds(30));
+				timer.Wait();
+				stats.AddPlayTime(chrono::steady_clock::now() - start, menuPanels.IsEmpty(), false);
+				continue;
+			}
 
 			cpuLoadSum += chrono::steady_clock::now() - start;
 			++drawStep;

@@ -46,6 +46,11 @@ public:
 	Point Center() const;
 	const Angle &Facing() const;
 	Point Unit() const;
+	// How far this object is above the plane of the game, and how fast it climbs. This is only used
+	// while the player flies from the deck of his ship.
+	double Altitude() const noexcept { return altitude; }
+	double Climb() const noexcept { return climb; }
+	void SetAltitude(double newAltitude, double newClimb) noexcept { altitude = newAltitude; climb = newClimb; }
 
 	// Check if this object is marked for removal from the game.
 	bool ShouldBeRemoved() const;
@@ -77,6 +82,8 @@ protected:
 	Point velocity;
 	Angle angle;
 	Point rotatedCenter;
+	double altitude = 0.;
+	double climb = 0.;
 
 	// The maximum distance at which the body is visible, and at which it becomes invisible again.
 	double distanceVisible = 0.;

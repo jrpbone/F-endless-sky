@@ -29,6 +29,9 @@ public:
 	static void Start(const std::string &request);
 	// Get the result of the battle, or an empty string if it is not over yet.
 	static std::string Poll();
+	// Talk to the page while it is open. Every message is one line.
+	static void Send(const std::string &text);
+	static std::string Receive();
 	// Forget the battle.
 	static void Cancel();
 	// The song that the player chose for loud or stealthy battles, or an empty string.

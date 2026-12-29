@@ -1873,6 +1873,12 @@ void WalkPanel::Talk()
 			charged = lastHit = chrono::steady_clock::now();
 			lastShields = you->ShieldLevel();
 		}
+		else if(line == "cool")
+		{
+			isCooling = true;
+			cooled = chrono::steady_clock::now();
+			coolEnd = cooled + chrono::seconds(60);
+		}
 		else if(line == "map")
 			BoardingBattle::Send(BoardingBattle::StarMap(player));
 		else
@@ -1883,6 +1889,8 @@ void WalkPanel::Talk()
 
 	if(isCharging)
 		ChargeShields();
+	if(isCooling)
+		CoolReactor();
 	const bool isTop = GetUI().Top().get() == this;
 	if(foe && !foe->IsDestroyed())
 	{
@@ -2047,6 +2055,20 @@ void WalkPanel::ChargeShields()
 		lastShields = min(most, shields + most * RATE * seconds);
 		you->SetCondition(lastShields, you->HullLevel());
 	}
+}
+
+
+
+void WalkPanel::CoolReactor()
+{
+	// One and a half percent of the maximum heat per second, in real time, for a minute.
+	static constexpr double RATE = .015;
+	const auto now = chrono::steady_clock::now();
+	const double seconds = min(.1, chrono::duration<double>(now - cooled).count());
+	cooled = now;
+	you->Vent(RATE * seconds);
+	if(now >= coolEnd || you->IsDestroyed())
+		isCooling = false;
 }
 
 

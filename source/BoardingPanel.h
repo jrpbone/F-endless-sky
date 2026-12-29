@@ -334,7 +334,12 @@ private:
 	std::shared_ptr<BoardingPanel> other;
 	// Since the player fixed the main power, the shields come back slowly, unless something hits them.
 	void ChargeShields();
+	// The coolant takes the heat out of the reactor for a minute.
+	void CoolReactor();
 	bool isCharging = false;
+	bool isCooling = false;
+	std::chrono::steady_clock::time_point cooled;
+	std::chrono::steady_clock::time_point coolEnd;
 	std::chrono::steady_clock::time_point charged;
 	std::chrono::steady_clock::time_point lastHit;
 	double lastShields = 0.;

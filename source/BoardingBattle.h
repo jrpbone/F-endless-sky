@@ -144,6 +144,8 @@ public:
 		bool isDefense = false;
 		// The player only walks around in his own ship.
 		bool isWalk = false;
+		// Afterward the player stays on his own deck.
+		bool canStay = false;
 		// What the crew talks about: the day, their salaries, and what is still owed to them.
 		int day = 0;
 		int64_t salaries = 0;
@@ -199,6 +201,8 @@ public:
 	static void Start(const Ship &you, const Ship &victim, const Setup &setup);
 	// Everything that the page has to know about a battle, in one line. The deck gets it while it is open.
 	static std::string Request(const Ship &you, const Ship &victim, const Setup &setup);
+	// If the page stays open after a battle, get its result once it is complete.
+	static std::string TakeFight();
 	// Share the crew: first the player's ship gets what it needs, then the captured
 	// one. The people who joined go there first, and then the player's extra crew.
 	static Split ShareCrew(const Ship &you, const Ship &victim, int yourCrew, int joined, int guests = 0);

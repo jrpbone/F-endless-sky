@@ -264,8 +264,9 @@ private:
 class WalkPanel : public Panel {
 public:
 	// If he only stopped to hail somebody, this is where the player stood.
+	// If the page is open already after a battle, the deck goes on in it.
 	WalkPanel(PlayerInfo &player, Engine &engine, const std::function<void(const Government *)> &bribeCallback,
-		const std::string &standing = "");
+		const std::string &standing = "", bool isOpen = false);
 	virtual ~WalkPanel() override;
 
 	// Check if the player can leave his seat now.
@@ -273,6 +274,10 @@ public:
 	// Another ship docked while the player is on his deck: they board him, or he boards them.
 	// He fights without leaving the deck. Returns false if that is not possible.
 	static bool Fight(const std::shared_ptr<Ship> &ship, bool isRaid);
+	// After a battle the player stays on his deck. The page may still be open.
+	enum class Stay {NO, OPEN, CLOSED};
+	static void Keep(Stay stay);
+	static Stay Kept();
 	// If the player landed while he was on the deck, get the place where he stood, once.
 	static std::string TakeLanded();
 
@@ -317,6 +322,7 @@ private:
 	bool willReturn = false;
 	bool isAway = false;
 	bool hasLanded = false;
+	bool isOpen = false;
 	// The last step of the game that the deck knows.
 	int liveStep = 0;
 	// The ship that is docked, and whether its crew came aboard or the player goes over.

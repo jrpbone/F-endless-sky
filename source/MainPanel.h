@@ -99,6 +99,8 @@ private:
 	bool checkSpawns = false;
 	// The player landed while he was on the deck, so he is there again after he departs.
 	std::string returnToDeck;
+	// How long the last battle is being settled before the player goes on on his deck.
+	int keepingDeck = 0;
 
 	Command show;
 

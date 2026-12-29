@@ -66,6 +66,8 @@ namespace {
 	string landedAt;
 	// The deck that the player is on.
 	WalkPanel *active = nullptr;
+	// Whether the player stays on his deck after a battle that began in space.
+	WalkPanel::Stay kept = WalkPanel::Stay::NO;
 }
 
 
@@ -191,6 +193,13 @@ void BoardingPanel::Step()
 		return;
 	}
 
+	// Either the page is closed now, or the player stays on his deck.
+	if(const string fight = BoardingBattle::TakeFight(); !fight.empty())
+	{
+		WalkPanel::Keep(WalkPanel::Stay::OPEN);
+		EndBattle(fight);
+		return;
+	}
 	const string result = BoardingBattle::Poll();
 	if(!result.empty())
 		EndBattle(result);
@@ -1083,7 +1092,9 @@ void BoardingPanel::Finish(const string &text)
 
 void BoardingPanel::StartBattle()
 {
-	BoardingBattle::Start(*you, *victim, Describe());
+	BoardingBattle::Setup setup = Describe();
+	setup.canStay = WalkPanel::IsPossible(player);
+	BoardingBattle::Start(*you, *victim, setup);
 }
 
 
@@ -1434,6 +1445,9 @@ void BoardingPanel::EndBattle(const string &text)
 		report.push_back("You left the " + victim->GivenName() + ". Its crew will be ready if you come back.");
 
 	player.SetBoardingState(victim, boardingState);
+	// The deck of the new ship has to be loaded first.
+	if(result.outcome == "switch" && player.FlagshipPtr() == victim)
+		WalkPanel::Keep(WalkPanel::Stay::CLOSED);
 	Close();
 }
 
@@ -1490,7 +1504,14 @@ void DefensePanel::Step()
 			other = make_shared<BoardingPanel>(player, attacker, true);
 		BoardingBattle::Setup setup = Describe(player, other);
 		setup.standing = standing;
+		setup.canStay = WalkPanel::IsPossible(player);
 		BoardingBattle::Start(*you, *attacker, setup);
+		return;
+	}
+	if(const string fight = BoardingBattle::TakeFight(); !fight.empty())
+	{
+		WalkPanel::Keep(WalkPanel::Stay::OPEN);
+		End(fight);
 		return;
 	}
 	const string result = BoardingBattle::Poll();
@@ -1695,8 +1716,9 @@ bool DefensePanel::Settle(PlayerInfo &player, const shared_ptr<Ship> &you, const
 
 
 WalkPanel::WalkPanel(PlayerInfo &player, Engine &engine,
-	const function<void(const Government *)> &bribeCallback, const string &standing)
-	: player(player), engine(engine), you(player.FlagshipPtr()), bribeCallback(bribeCallback), standing(standing)
+	const function<void(const Government *)> &bribeCallback, const string &standing, bool isOpen)
+	: player(player), engine(engine), you(player.FlagshipPtr()), bribeCallback(bribeCallback), standing(standing),
+	isOpen(isOpen)
 {
 	active = this;
 	Audio::Pause();
@@ -1716,6 +1738,22 @@ WalkPanel::~WalkPanel()
 		Helm::Stop(engine.Ships());
 	}
 	Audio::Resume();
+}
+
+
+
+void WalkPanel::Keep(Stay stay)
+{
+	// If there is a deck already, it goes on by itself.
+	if(!active)
+		kept = stay;
+}
+
+
+
+WalkPanel::Stay WalkPanel::Kept()
+{
+	return kept;
 }
 
 
@@ -1754,14 +1792,20 @@ void WalkPanel::Step()
 		step = 0;
 	}
 	// The player may be talking to somebody first.
-	if(!step && GetUI().Top().get() != this)
+	if(!step && !isOpen && GetUI().Top().get() != this)
 		return;
+	// The last battle may have given him another ship.
+	if(!step && !isOpen && player.FlagshipPtr())
+		you = player.FlagshipPtr();
 	// Let the empty screen be drawn first.
 	if(++step < 3)
 		return;
 	if(step == 3)
 	{
-		BoardingBattle::Start(*you, *you, DescribeDeck());
+		if(exchange(isOpen, false))
+			BoardingBattle::Send("{\"deck\":" + BoardingBattle::Request(*you, *you, DescribeDeck()) + "}");
+		else
+			BoardingBattle::Start(*you, *you, DescribeDeck());
 		return;
 	}
 	const string result = BoardingBattle::Poll();

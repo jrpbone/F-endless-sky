@@ -30,7 +30,12 @@ Endless Sky is a 2D space trading and combat game. Start with a small ship, then
 - **Defend your own ship.** When a pirate boards your disabled ship, you fight on your own deck. You start with a pistol, and the rifles hang in the hatch room, first come, first served. Hold the bridge and the reactor, and save your cargo. When you win, their ship leaves a minute later: climb their rope, or walk out through the hole in your wall, and take their ship. You can come back the same way. If you fall, you go on as one of your men. A game rule turns it off.
 - **Fix your ship.** Hold Fix at the cabinet beside your reactor for ten seconds, and a disabled ship flies again with half of its hull.
 - **Walk your ship.** Hold your ship and choose "Walk my ship", or click its picture in the corner on a PC. Look around while everything outside goes on slowly, and sit down in your seat to fly again. Pirates who dock find you where you stand.
+- **Things to do on board.** Talk to your men and give them orders, hand out weapons for the next boarding, shoot at targets in the hold, look into your cargo crates or throw them out, open the star map, and hail nearby ships from the bridge. Prisoners and passengers ride along in their own room, and a prisoner may change his mind and join you.
+- **Man a turret.** Every turret has a seat in the nearest room. Aim and fire it yourself with the weapon's real damage, energy and ammo. Your crew fires the rest, and every hit counts when you return to space.
+- **Repair crew.** Hits leave smoking spots on the walls. If you have men on board, they slowly weld your hull while you walk around.
 - **Change ships.** Make a captured ship your own, and choose which cargo comes along.
+- **Short crews.** One spare man is enough to take a captured ship along, but a ship with too few people is hard to fly until you hire more.
+- **Wounds heal.** Wounded men get 25% of their health back each day.
 - **Join or leave.** Everybody who surrenders decides whether to join you. Whoever refuses rides along as a passenger and leaves at the next port.
 - **Boarding crew.** Plan the attack on the screen in your hatch room and choose who comes along. Every hand weapon your flagship owns hangs on the rack, and everybody needs one.
 

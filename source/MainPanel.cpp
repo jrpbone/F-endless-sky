@@ -171,6 +171,27 @@ void MainPanel::StepGame()
 		isActive = false;
 	}
 
+	// After a battle, the player stays on his deck. Everything that was opened meanwhile waits below it.
+	if(const WalkPanel::Stay stay = WalkPanel::Kept(); stay != WalkPanel::Stay::NO)
+	{
+		const bool isOpen = stay == WalkPanel::Stay::OPEN;
+		if(GetUI().Top().get() == this || (isOpen && ++keepingDeck > 90))
+		{
+			WalkPanel::Keep(WalkPanel::Stay::NO);
+			keepingDeck = 0;
+			engine.Wait();
+			if(!player.IsDead() && WalkPanel::IsPossible(player))
+			{
+				BoardingBattle::SetScene(engine.Ships());
+				GetUI().Push(new WalkPanel(player, engine,
+					[this](const Government *bribed) { OnBribeCallback(bribed); }, "", isOpen));
+			}
+			else if(isOpen)
+				BoardingBattle::Cancel();
+			isActive = false;
+		}
+	}
+
 	// If the player landed while he was on the deck, he goes on there.
 	if(string standing = WalkPanel::TakeLanded(); !standing.empty())
 		returnToDeck = std::move(standing);

@@ -69,6 +69,8 @@ namespace {
 	const Ship *docked = nullptr;
 	// Whether the player only walks around in his own ship.
 	bool isWalking = false;
+	// The part of a result that has arrived.
+	string fight;
 	// Since when the battle is open.
 	optional<chrono::steady_clock::time_point> opened;
 	// He only stopped to talk to somebody or to look at the map.
@@ -786,6 +788,7 @@ list<shared_ptr<Ship>> BoardingBattle::TakeArrivals()
 
 void BoardingBattle::Start(const Ship &you, const Ship &victim, const Setup &setup)
 {
+	fight.clear();
 	const string request = Request(you, victim, setup);
 #ifdef ES_BATTLES
 	opened = chrono::steady_clock::now();
@@ -868,6 +871,8 @@ string BoardingBattle::Request(const Ship &you, const Ship &victim, const Setup 
 			carry(outfit->DisplayName(), outfit, count, outfit->Mass(), outfit->Cost());
 	out << ']';
 	out << ",\"day\":" << setup.day << ",\"guests\":" << setup.guests;
+	if(setup.canStay)
+		out << ",\"soft\":1";
 	if(setup.isWalk)
 	{
 		out << ",\"walk\":1,\"dh\":" << (rules.DeckHeight() ? 1 : 0) << ",\"dfx\":" << (rules.DeckEffects() ? 1 : 0)
@@ -1019,6 +1024,23 @@ string BoardingBattle::Receive()
 #else
 	return {};
 #endif
+}
+
+
+
+string BoardingBattle::TakeFight()
+{
+	istringstream in(Receive());
+	for(string line; getline(in, line); )
+	{
+		if(line == "fight")
+			fight = "\n";
+		else if(!fight.empty() && line == "end")
+			return exchange(fight, "").substr(1);
+		else if(!fight.empty())
+			fight += line + '\n';
+	}
+	return {};
 }
 
 

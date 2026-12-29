@@ -23,11 +23,13 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "Tooltip.h"
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
 
 class Outfit;
+class Government;
 class PlayerInfo;
 class Ship;
 class TextArea;
@@ -253,7 +255,9 @@ private:
 // The player walks around in his own ship, while everything outside goes on slowly.
 class WalkPanel : public Panel {
 public:
-	explicit WalkPanel(PlayerInfo &player);
+	// If he only stopped to hail somebody, this is where the player stood.
+	WalkPanel(PlayerInfo &player, const std::function<void(const Government *)> &bribeCallback,
+		const std::string &standing = "");
 	virtual ~WalkPanel() override;
 
 	// Check if the player can leave his seat now.
@@ -274,5 +278,7 @@ private:
 private:
 	PlayerInfo &player;
 	std::shared_ptr<Ship> you;
+	std::function<void(const Government *)> bribeCallback;
+	std::string standing;
 	int step = 0;
 };

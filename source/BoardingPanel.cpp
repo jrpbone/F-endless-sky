@@ -17,7 +17,9 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "text/Alignment.h"
 #include "audio/Audio.h"
+#include "Account.h"
 #include "CargoHold.h"
+#include "Date.h"
 #include "Depreciation.h"
 #include "DialogPanel.h"
 #include "text/DisplayText.h"
@@ -28,9 +30,11 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "GameData.h"
 #include "Gamerules.h"
 #include "Government.h"
+#include "HailPanel.h"
 #include "Information.h"
 #include "Interface.h"
 #include "ListDialogPanel.h"
+#include "MapDetailPanel.h"
 #include "Messages.h"
 #include "Outfit.h"
 #include "PlayerInfo.h"
@@ -505,8 +509,8 @@ bool BoardingPanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &command,
 		if(!BoardingBattle::ShareCrew(*you, *victim, you->Crew(), joined, player.Guests()).isEnough)
 		{
 			canCapture = false;
-			GetUI().Push(DialogPanel::Info("Only " + Format::Number(joined) + " of them want to join you. "
-				"That is not enough people to fly both ships."));
+			GetUI().Push(DialogPanel::Info("None of them want to join you, and you are alone. "
+				"Nobody can fly this ship for you."));
 			return true;
 		}
 		TakeOver(joined);
@@ -1052,6 +1056,7 @@ BoardingBattle::Setup BoardingPanel::Describe() const
 		setup.noCapture = whyNoCapture;
 	setup.isAlert = boardingState & BoardingBattle::ALERT;
 	setup.veterans = player.BoardingVeterans();
+	setup.day = player.GetDate().DaysSinceEpoch();
 	setup.guests = player.Guests();
 	return setup;
 }
@@ -1192,6 +1197,8 @@ void BoardingPanel::TakeOver(int joined)
 	report.push_back(message);
 	if(!victim->NeverLocked() && GameData::GetGamerules().LockOnCapture())
 		report.push_back("Its computer systems are locked.");
+	if(split.captured < victim->RequiredCrew())
+		report.push_back("It has too few people and will be hard to fly. Hire more crew at the next port.");
 	if(split.left)
 		report.push_back(Format::Number(split.left) + " more wanted to join you, but there are no bunks for them.");
 }
@@ -1230,6 +1237,8 @@ void BoardingPanel::SwitchOver(const BoardingBattle::Result &result)
 	if(from.HasMissionCargo() || from.Passengers())
 		report.push_back("Part of the cargo or passengers of your missions did not fit, and stayed on the "
 			+ you->GivenName() + ".");
+	if(split.captured < victim->RequiredCrew())
+		report.push_back("It has too few people and will be hard to fly. Hire more crew at the next port.");
 	if(split.left)
 		report.push_back(Format::Number(split.left) + " more wanted to join you, but there are no bunks for them.");
 }
@@ -1476,6 +1485,7 @@ void DefensePanel::Step()
 		setup.isDefense = true;
 		setup.standing = standing;
 		setup.veterans = player.BoardingVeterans();
+		setup.day = player.GetDate().DaysSinceEpoch();
 		setup.guests = player.Guests();
 		if(!other)
 			setup.noReturn = "There is no way into their ship.";
@@ -1655,8 +1665,8 @@ void DefensePanel::End(const string &text)
 
 
 
-WalkPanel::WalkPanel(PlayerInfo &player)
-	: player(player), you(player.FlagshipPtr())
+WalkPanel::WalkPanel(PlayerInfo &player, const function<void(const Government *)> &bribeCallback, const string &standing)
+	: player(player), you(player.FlagshipPtr()), bribeCallback(bribeCallback), standing(standing)
 {
 	Audio::Pause();
 	SetInterruptible(false);
@@ -1682,6 +1692,9 @@ bool WalkPanel::IsPossible(const PlayerInfo &player)
 
 void WalkPanel::Step()
 {
+	// The player may be talking to somebody first.
+	if(!step && GetUI().Top().get() != this)
+		return;
 	// Let the empty screen be drawn first.
 	if(++step < 3)
 		return;
@@ -1690,6 +1703,11 @@ void WalkPanel::Step()
 		BoardingBattle::Setup setup;
 		setup.isWalk = true;
 		setup.guests = player.Guests();
+		setup.veterans = player.BoardingVeterans();
+		setup.day = player.GetDate().DaysSinceEpoch();
+		setup.salaries = player.Salaries();
+		setup.owed = player.Accounts().CrewSalariesOwed();
+		setup.standing = standing;
 		setup.noCapture = "This is your own ship.";
 		BoardingBattle::Start(*you, *you, setup);
 		return;
@@ -1705,7 +1723,7 @@ void WalkPanel::Draw()
 {
 	FillShader::Fill(Point(), Screen::Dimensions(), Color(0.f, 1.f));
 	const Font &font = FontSet::Get(18);
-	const string text = "Leaving the pilot's seat...";
+	const string text = standing.empty() ? "Leaving the pilot's seat..." : "Back on the deck...";
 	font.Draw(text, Point(-.5 * font.Width(text), -.5 * font.Height()), *GameData::Colors().Get("medium"));
 }
 
@@ -1731,6 +1749,7 @@ void WalkPanel::End(const string &text)
 	};
 	const BoardingBattle::Result result(text);
 	const shared_ptr<Ship> boarder = BoardingBattle::Known(result.boarder);
+	const shared_ptr<Ship> hailed = BoardingBattle::Known(result.hail);
 	if(result.repaired)
 	{
 		you->Repair(.5);
@@ -1739,9 +1758,35 @@ void WalkPanel::End(const string &text)
 	if(!result.why.empty())
 		report("You could not get up: " + result.why + ".");
 	BoardingBattle::Settle(result, *you);
+	if(result.hasVeterans)
+		player.SetBoardingVeterans(result.veterans);
+	BoardingBattle::Jettison(result, *you);
+	for(const auto &[name, count] : result.ammoUsed)
+	{
+		const Outfit *ammo = GameData::Outfits().Get(name);
+		you->AddOutfit(ammo, -min(count, you->OutfitCount(ammo)));
+	}
+	const int enlisted = min(result.enlisted, player.Guests());
+	if(enlisted)
+	{
+		player.AddGuests(-enlisted);
+		you->AddCrew(enlisted);
+		report(Format::Number(enlisted) + (enlisted == 1 ? " prisoner" : " prisoners") + " joined your crew.");
+	}
 
 	UI &ui = GetUI();
 	ui.Pop(this);
+	if(result.showMap || result.hail >= 0)
+	{
+		// Afterward, the player is back where he stood.
+		BoardingBattle::KeepScene();
+		ui.Push(new WalkPanel(player, bribeCallback, result.standing.empty() ? "back" : result.standing));
+		if(result.showMap)
+			ui.Push(new MapDetailPanel(player));
+		else if(hailed && !hailed->IsDestroyed() && !hailed->IsHyperspacing())
+			ui.Push(new HailPanel(player, hailed, bribeCallback));
+		return;
+	}
 	if(result.outcome != "boarded" || !boarder || boarder->IsDestroyed())
 		return;
 	if(BoardingBattle::IsDefended(*you, *boarder))

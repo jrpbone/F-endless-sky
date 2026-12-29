@@ -860,7 +860,7 @@ void MainPanel::WalkShip()
 	if(!WalkPanel::IsPossible(player))
 		return;
 	BoardingBattle::SetScene(engine.Ships());
-	GetUI().Push(new WalkPanel(player));
+	GetUI().Push(new WalkPanel(player, [this](const Government *bribed) { OnBribeCallback(bribed); }));
 }
 
 

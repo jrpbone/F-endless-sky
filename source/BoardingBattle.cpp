@@ -55,6 +55,8 @@ namespace {
 	const Ship *docked = nullptr;
 	// Whether the player only walks around in his own ship.
 	bool isWalking = false;
+	// He only stopped to talk to somebody or to look at the map.
+	bool isResuming = false;
 	// The player's cargo in the order in which the battle got it.
 	vector<pair<string, const Outfit *>> carried;
 
@@ -292,6 +294,7 @@ namespace {
 			<< ",\"hd\":" << Number(weapon.HullDamage())
 			<< ",\"ion\":" << Number(weapon.IonDamage())
 			<< ",\"slow\":" << Number(weapon.SlowingDamage())
+			<< ",\"fe\":" << Number(weapon.FiringEnergy())
 			<< ",\"am\":" << weapon.AntiMissile()
 			<< ",\"ms\":" << weapon.MissileStrength()
 			<< ",\"turn\":" << Number(weapon.Turn())
@@ -304,7 +307,10 @@ namespace {
 			<< ",\"hit\":" << Quote(part->HitEffects().empty() ? FirstSprite(weapon.HitEffects())
 				: FirstSprite(part->HitEffects()))
 			<< ",\"fire\":" << Quote(FirstSprite(weapon.FireEffects()))
-			<< ",\"snd\":" << Quote(weapon.WeaponSound() ? weapon.WeaponSound()->Name() : "") << '}';
+			<< ",\"snd\":" << Quote(weapon.WeaponSound() ? weapon.WeaponSound()->Name() : "");
+		if(weapon.Ammo())
+			out << ",\"ao\":" << Quote(weapon.Ammo()->TrueName()) << ",\"an\":" << max(1, weapon.AmmoUsage());
+		out << '}';
 		return out.str();
 	}
 
@@ -331,7 +337,10 @@ namespace {
 			near.resize(MOST);
 		const size_t here = near.size();
 		pending.clear();
-		arrivals.clear();
+		// The game has not taken over the ships that arrived while the player walked around.
+		if(!isResuming)
+			arrivals.clear();
+		isResuming = false;
 		for(auto &it : LaterShips(victim))
 		{
 			pending.push_back(it.second);
@@ -477,6 +486,8 @@ BoardingBattle::Result::Result(const string &text)
 			sabotage = true;
 		else if(key == "damage")
 			damaged = true;
+		else if(key == "map")
+			showMap = true;
 		else if(!hasValue)
 			continue;
 		else if(key == "result")
@@ -528,6 +539,14 @@ BoardingBattle::Result::Result(const string &text)
 			boarder = node.Value(1);
 		else if(key == "at")
 			standing = node.Token(1);
+		else if(key == "hail")
+			hail = node.Value(1);
+		else if(key == "enlist")
+			enlisted = max<int>(0, node.Value(1));
+		else if(key == "jettison" && node.Size() >= 3)
+			jettisoned.emplace_back(node.Value(1), node.Value(2));
+		else if(key == "ammo" && node.Size() >= 3)
+			ammoUsed.emplace_back(node.Token(1), max<int>(0, node.Value(2)));
 		else if(key == "haul" && node.Size() >= 3)
 			haul.emplace_back(node.Value(1), node.Value(2));
 		else if(key == "take" && node.Size() >= 3)
@@ -637,6 +656,32 @@ shared_ptr<Ship> BoardingBattle::Known(int index)
 
 
 
+void BoardingBattle::KeepScene()
+{
+	for(const shared_ptr<Ship> &ship : arrivals)
+		if(none_of(scene.begin(), scene.end(), [&ship](const weak_ptr<Ship> &it) { return it.lock() == ship; }))
+			scene.emplace_back(ship);
+	isResuming = true;
+}
+
+
+
+void BoardingBattle::Jettison(const Result &result, Ship &ship)
+{
+	for(const auto &[index, count] : result.jettisoned)
+	{
+		if(index < 0 || static_cast<size_t>(index) >= carried.size() || count <= 0)
+			continue;
+		const auto &[commodity, outfit] = carried[index];
+		if(outfit)
+			ship.Jettison(outfit, min(count, ship.Cargo().Get(outfit)));
+		else
+			ship.Jettison(commodity, min(count, ship.Cargo().Get(commodity)));
+	}
+}
+
+
+
 void BoardingBattle::Haul(const Result &result, Ship &from, Ship &to)
 {
 	for(const auto &[index, count] : result.haul)
@@ -733,8 +778,35 @@ void BoardingBattle::Start(const Ship &you, const Ship &victim, const Setup &set
 		if(count > 0)
 			carry(outfit->DisplayName(), outfit, count, outfit->Mass(), outfit->Cost());
 	out << ']';
+	out << ",\"day\":" << setup.day << ",\"guests\":" << setup.guests;
 	if(setup.isWalk)
-		out << ",\"walk\":1,\"hold\":" << you.Cargo().Used();
+	{
+		out << ",\"walk\":1,\"hold\":" << you.Cargo().Used()
+			<< ",\"pay\":" << setup.salaries << ",\"owed\":" << setup.owed
+			<< ",\"pax\":" << you.Cargo().Passengers()
+			<< ",\"jumps\":" << max(0, you.JumpsRemaining(false))
+			<< ",\"sys\":" << Quote(you.GetSystem() ? you.GetSystem()->DisplayName() : "")
+			<< ",\"en\":" << Number(you.EnergyLevel()) << ",\"enm\":" << Number(you.MaxEnergy())
+			<< ",\"eng\":" << Number(you.Attributes().Get("energy generation") + you.Attributes().Get("solar collection"));
+		// The ammunition for the guns that the player can use himself.
+		map<string, int> ammo;
+		for(const Hardpoint &hardpoint : you.Weapons())
+			if(hardpoint.GetOutfit() && hardpoint.GetOutfit()->GetWeapon()->Ammo())
+			{
+				const Outfit *outfit = hardpoint.GetOutfit()->GetWeapon()->Ammo();
+				ammo[outfit->TrueName()] = you.OutfitCount(outfit);
+			}
+		out << ",\"ammo\":{";
+		bool isFirst = true;
+		for(const auto &[name, count] : ammo)
+		{
+			out << (isFirst ? "" : ",") << Quote(name) << ':' << count;
+			isFirst = false;
+		}
+		out << '}';
+		if(!setup.standing.empty())
+			out << ",\"at\":" << Quote(setup.standing);
+	}
 	if(setup.isDefense)
 	{
 		// Most of them stay behind to fly their own ship. Only those who get a weapon come
@@ -779,6 +851,8 @@ BoardingBattle::Split BoardingBattle::ShareCrew(const Ship &you, const Ship &vic
 	const int yourBunks = you.Attributes().Get("bunks") - guests;
 	const int theirBunks = victim.Attributes().Get("bunks");
 
+	const int everybody = yourCrew + joined;
+
 	Split split;
 	// The same steps as in the battle, where the player sees the result in advance.
 	split.yours = min(yourCrew, yourNeed);
@@ -793,6 +867,15 @@ BoardingBattle::Split BoardingBattle::ShareCrew(const Ship &you, const Ship &vic
 	split.captured += moved;
 	extra -= moved;
 	split.isEnough = split.yours >= yourNeed && split.captured >= theirNeed;
+	if(!split.isEnough)
+	{
+		// The player can take it anyway if somebody is there to steer it. It is only hard to fly.
+		split.captured = everybody < 2 ? 0 : clamp(everybody - yourNeed, 1, max(1, theirBunks));
+		split.yours = min(everybody - split.captured, max(yourBunks, yourNeed));
+		split.left = everybody - split.captured - split.yours;
+		split.isEnough = everybody > 1;
+		return split;
+	}
 
 	moved = min(joined, max(0, theirBunks - split.captured));
 	split.captured += moved;

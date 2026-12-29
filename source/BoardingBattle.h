@@ -100,6 +100,16 @@ public:
 		// When a ship docked while the player walked around in his own: which one of the ships
 		// around it was, and where the player stood.
 		int boarder = -1;
+		// The player wants to hail one of the ships around him, or to look at the map, and then
+		// go on walking.
+		int hail = -1;
+		bool showMap = false;
+		// Cargo that the player threw out: the index in the list that the battle got, and how many.
+		std::vector<std::pair<int, int>> jettisoned;
+		// Ammunition that he used at one of the ship's own guns.
+		std::vector<std::pair<std::string, int>> ammoUsed;
+		// Prisoners who changed their minds and join the crew.
+		int enlisted = 0;
 		std::string standing;
 		// The player went over to the ship that attacked, and this is how that ended.
 		std::string second;
@@ -131,6 +141,10 @@ public:
 		bool isDefense = false;
 		// The player only walks around in his own ship.
 		bool isWalk = false;
+		// What the crew talks about: the day, their salaries, and what is still owed to them.
+		int day = 0;
+		int64_t salaries = 0;
+		int64_t owed = 0;
 		// Where the player already stands, if he walked around when the attackers came.
 		std::string standing;
 		// Why the player cannot go over to the ship that attacks, if so.
@@ -170,6 +184,10 @@ public:
 	static void Settle(const Result &result, Ship &victim);
 	// Get one of the ships that the battle knows about. This only works until they are settled.
 	static std::shared_ptr<Ship> Known(int index);
+	// Ships that arrived while the player walked around are still there when he goes on.
+	static void KeepScene();
+	// Throw out the cargo that the player chose.
+	static void Jettison(const Result &result, Ship &ship);
 	// Move the cargo that the player chose to his new ship.
 	static void Haul(const Result &result, Ship &from, Ship &to);
 	// Get the ships that arrived in the meantime, and forget them.

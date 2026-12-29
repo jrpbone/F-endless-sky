@@ -143,6 +143,7 @@ public:
 	const std::list<std::shared_ptr<Ship>> &Ships() const;
 	// Get the shots that are in the air.
 	const std::vector<Projectile> &Projectiles() const;
+	const std::list<std::shared_ptr<Flotsam>> &FloatingCargo() const;
 	int GetStep() const;
 	void AddShips(std::list<std::shared_ptr<Ship>> &&added);
 

@@ -30,6 +30,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include <algorithm>
 #include <cmath>
+#include <deque>
 #include <map>
 #include <sstream>
 
@@ -37,7 +38,7 @@ using namespace std;
 
 namespace {
 	// Nobody leaves this layer, because the rules of the game only know a flat space.
-	constexpr double LIMIT = 320.;
+	constexpr double LIMIT = 1200.;
 	constexpr double TO_RADIANS = 3.14159265358979 / 180.;
 
 	bool isOn = false;
@@ -46,18 +47,45 @@ namespace {
 	int silence = 0;
 	// The keys that are held down, and those that were only tapped.
 	Command held;
-	Command tapped;
+	deque<Command> tapped;
 	optional<Point> steering;
 	bool isBraking = false;
 	// The angle at which the player's ship climbs, in degrees.
 	double wantedPitch = 0.;
+	// He wants to go back to the height of the planets.
+	bool isLeveling = false;
+	optional<Point> glide;
 	double pace = 1.;
 	double wait = 0.;
 	Helm::Order order = Helm::Order::FREE;
 	set<int> manned;
+	// The guns that the player aims himself.
+	set<int> ownGuns;
+	bool isShooting = false;
+	Angle gunAngle;
+	double gunSlope = 0.;
 
 	map<int, weak_ptr<Ship>> known;
 	int lastId = 0;
+	vector<string> notes;
+
+	// The deck only counts the places that have a weapon.
+	set<int> ReadPlaces(istringstream &in, const Ship &ship)
+	{
+		set<int> places;
+		for(int place; in >> place; )
+			places.insert(place);
+		set<int> result;
+		int place = 0;
+		int index = 0;
+		for(const Hardpoint &hardpoint : ship.Weapons())
+		{
+			if(hardpoint.GetOutfit() && places.contains(place++))
+				result.insert(index);
+			++index;
+		}
+		return result;
+	}
 
 	// The autopilot flies on its own, and all of these places are at height zero.
 	bool IsOnAutopilot(const Ship &ship)
@@ -97,15 +125,20 @@ void Helm::Start(const Panel *panel)
 	seat = panel;
 	silence = 0;
 	held = Command();
-	tapped = Command();
+	tapped.clear();
 	steering.reset();
 	wantedPitch = 0.;
+	isLeveling = false;
+	glide.reset();
 	isBraking = false;
 	pace = 1.;
 	wait = 0.;
 	order = Order::FREE;
 	manned.clear();
+	ownGuns.clear();
+	isShooting = false;
 	known.clear();
+	notes.clear();
 }
 
 
@@ -174,6 +207,12 @@ void Helm::Handle(PlayerInfo &player, const list<shared_ptr<Ship>> &ships, const
 		if(isfinite(climb))
 			wantedPitch = clamp(climb, -45., 45.);
 	}
+	else if(key == "level")
+	{
+		int value = 0;
+		in >> value;
+		isLeveling = value;
+	}
 	else if(key == "pause")
 		silence = 1000;
 	else if(key == "do")
@@ -181,21 +220,21 @@ void Helm::Handle(PlayerInfo &player, const list<shared_ptr<Ship>> &ships, const
 		string action;
 		in >> action;
 		if(action == "jump")
-			tapped |= Command::JUMP;
+			tapped.push_back(Command::JUMP);
 		else if(action == "fleet")
-			tapped |= Command::JUMP | Command::FLEET_JUMP;
+			tapped.push_back(Command::JUMP | Command::FLEET_JUMP);
 		else if(action == "land")
-			tapped |= Command::LAND;
+			tapped.push_back(Command::LAND);
 		else if(action == "board")
-			tapped |= Command::BOARD;
+			tapped.push_back(Command::BOARD);
 		else if(action == "stop")
-			tapped |= Command::STOP;
+			tapped.push_back(Command::STOP);
 		else if(action == "cloak")
-			tapped |= Command::CLOAK;
+			tapped.push_back(Command::CLOAK);
 		else if(action == "hostile")
-			tapped |= Command::NEXT_HOSTILE;
+			tapped.push_back(Command::NEXT_HOSTILE);
 		else if(action == "friendly")
-			tapped |= Command::NEXT_FRIENDLY;
+			tapped.push_back(Command::NEXT_FRIENDLY);
 		else if(action == "target")
 		{
 			int id = -1;
@@ -210,20 +249,21 @@ void Helm::Handle(PlayerInfo &player, const list<shared_ptr<Ship>> &ships, const
 		order = static_cast<Order>(clamp(value, 0, 2));
 	}
 	else if(key == "man")
+		manned = ReadPlaces(in, *flagship);
+	else if(key == "gun")
 	{
-		// The deck only counts the places that have a weapon.
-		set<int> places;
-		for(int place; in >> place; )
-			places.insert(place);
-		manned.clear();
-		int place = 0;
-		int index = 0;
-		for(const Hardpoint &hardpoint : flagship->Weapons())
+		// Whether he shoots, the direction in degrees, how steep, and which guns.
+		int fire = 0;
+		double degrees = 0.;
+		double slope = 0.;
+		in >> fire >> degrees >> slope;
+		isShooting = fire;
+		if(isfinite(degrees) && isfinite(slope))
 		{
-			if(hardpoint.GetOutfit() && places.contains(place++))
-				manned.insert(index);
-			++index;
+			gunAngle = Angle(degrees);
+			gunSlope = clamp(slope, -1.4, 1.4);
 		}
+		ownGuns = ReadPlaces(in, *flagship);
 	}
 	else if(key == "heal")
 	{
@@ -295,8 +335,13 @@ int Helm::Steps()
 
 Command Helm::TakeKeys(Command &pressed)
 {
-	pressed = tapped;
-	tapped = Command();
+	// Only one at a time, or the game overlooks some of them.
+	pressed = Command();
+	if(!tapped.empty())
+	{
+		pressed = tapped.front();
+		tapped.pop_front();
+	}
 	return held | pressed;
 }
 
@@ -304,11 +349,34 @@ Command Helm::TakeKeys(Command &pressed)
 
 void Helm::Brake(Ship &flagship)
 {
-	if(!isOn || !isBraking || IsOnAutopilot(flagship) || flagship.IsDisabled() || flagship.IsDestroyed())
+	const optional<Point> wanted = glide;
+	glide.reset();
+	if(!isOn || flagship.IsDisabled() || flagship.IsDestroyed() || flagship.IsHyperspacing() || flagship.Zoom() < 1.)
+		return;
+	if(wanted)
+	{
+		// Only take away what is too much. The engines do the rest.
+		const Point excess = flagship.Velocity() - *wanted;
+		const Point direction = wanted->Unit();
+		const double along = excess.Dot(direction);
+		const Point surplus = *wanted ? excess - direction * min(0., along) : excess;
+		const double size = surplus.Length();
+		if(size > 0.)
+			flagship.ApplyForce(surplus * (-min(1., flagship.Acceleration() / size) * flagship.InertialMass()));
+		return;
+	}
+	if(!isBraking || IsOnAutopilot(flagship))
 		return;
 	const double speed = flagship.Velocity().Length();
 	if(speed > 0.)
 		flagship.ApplyForce(flagship.Velocity() * (-min(1., flagship.Acceleration() / speed) * flagship.InertialMass()));
+}
+
+
+
+void Helm::Glide(const Point &velocity)
+{
+	glide = velocity;
 }
 
 
@@ -322,7 +390,28 @@ optional<Point> Helm::Steering(const Ship &flagship)
 
 bool Helm::IsManned(int hardpoint)
 {
-	return isOn && manned.contains(hardpoint);
+	return isOn && (manned.contains(hardpoint) || ownGuns.contains(hardpoint));
+}
+
+
+
+bool Helm::IsOwnGun(int hardpoint)
+{
+	return isOn && ownGuns.contains(hardpoint);
+}
+
+
+
+bool Helm::IsShooting()
+{
+	return isShooting;
+}
+
+
+
+Angle Helm::GunAngle()
+{
+	return gunAngle;
 }
 
 
@@ -356,6 +445,29 @@ shared_ptr<Ship> Helm::Find(int id)
 
 
 
+void Helm::Note(char kind, const Point &from, const Point &to, double fromHeight, double toHeight)
+{
+	if(!isOn || notes.size() >= 40)
+		return;
+	ostringstream out;
+	out << "[\"" << kind << "\"," << llround(from.X()) << ',' << llround(from.Y()) << ',' << llround(fromHeight)
+		<< ',' << llround(to.X()) << ',' << llround(to.Y()) << ',' << llround(toHeight) << ']';
+	notes.push_back(out.str());
+}
+
+
+
+string Helm::TakeNotes()
+{
+	string result;
+	for(const string &note : notes)
+		result += (result.empty() ? "" : ",") + note;
+	notes.clear();
+	return result;
+}
+
+
+
 void Helm::StepHeights(const list<shared_ptr<Ship>> &ships, const Ship *flagship, int step)
 {
 	if(!HasHeight() || !flagship)
@@ -380,7 +492,12 @@ void Helm::StepHeights(const list<shared_ptr<Ship>> &ships, const Ship *flagship
 		{
 			if(IsOnAutopilot(ship))
 			{
-				GoTo(ship, 0., most * 1.5);
+				GoTo(ship, 0., max(most * 1.5, fabs(ship.Altitude()) * .02));
+				continue;
+			}
+			if(isLeveling)
+			{
+				GoTo(ship, 0., max(most, 1.5));
 				continue;
 			}
 			// It climbs in the direction of its nose. Near the end of the layer it levels out.
@@ -450,6 +567,13 @@ void Helm::Aim(Projectile &projectile, const list<shared_ptr<Ship>> &ships, cons
 		// The fixed guns shoot where the nose points. The player steers left and right, and the guns make up for a small difference in height.
 		const double nose = tan(wantedPitch * TO_RADIANS);
 		slope = distance && fabs(wanted - nose) < .36 ? wanted : nose;
+	}
+	else if(parent.get() == flagship && isShooting && !ownGuns.empty() && weapon.TurretTurn()
+			&& gunAngle.Unit().Dot(direction) > .97)
+	{
+		// The player aims this one, so it goes where he looks. He does not have to be perfect.
+		if(!distance || fabs(wanted - gunSlope) > .12)
+			slope = gunSlope;
 	}
 	else if(!weapon.TurretTurn())
 		slope = clamp(slope, -.7, .7);

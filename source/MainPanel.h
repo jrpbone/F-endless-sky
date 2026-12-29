@@ -80,7 +80,7 @@ private:
 	// Open the wheel of actions around the player's ship.
 	void ShowShipMenu();
 	// Leave the pilot's seat and walk around in the ship.
-	void WalkShip();
+	void WalkShip(const std::string &standing = "");
 	// Check if this point is on the picture of the player's ship in the corner.
 	bool IsOnShipPicture(const Point &point) const;
 
@@ -97,6 +97,8 @@ private:
 	// If a ShipEvent::JUMP was sent by the player's flagship,
 	// check if new mission NPCs should spawn.
 	bool checkSpawns = false;
+	// The player landed while he was on the deck, so he is there again after he departs.
+	std::string returnToDeck;
 
 	Command show;
 

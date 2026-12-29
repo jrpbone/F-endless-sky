@@ -501,6 +501,9 @@ public:
 	double CrewErrorRate() const;
 	// The reduction in this ship's acceleration and turn rate caused by accrued slowing.
 	double SlownessModifier() const;
+	// How much this ship suffers from ions, scrambling, slowing, disruption, heat, corrosion, discharge,
+	// burning and a leak right now, in percent.
+	std::array<int, 9> Ailments() const;
 	// Inertialess flight characteristics:
 	bool InertialessMovement() const;
 	double InertialessThrottle() const;

@@ -61,6 +61,11 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 
 using namespace std;
 
+namespace {
+	// Where the player stood on his deck when his ship landed.
+	string landedAt;
+}
+
 
 
 // Constructor.
@@ -1691,6 +1696,13 @@ WalkPanel::~WalkPanel()
 
 
 
+string WalkPanel::TakeLanded()
+{
+	return exchange(landedAt, "");
+}
+
+
+
 bool WalkPanel::IsPossible(const PlayerInfo &player)
 {
 	const Ship *flagship = player.Flagship();
@@ -1784,6 +1796,8 @@ void WalkPanel::Talk()
 		}
 		else if(line == "drive 0")
 			GetUp();
+		else if(line == "repair")
+			you->Repair(.5);
 		else if(line == "map")
 			BoardingBattle::Send(BoardingBattle::StarMap(player));
 		else
@@ -1801,11 +1815,15 @@ void WalkPanel::Talk()
 	else if(you != player.FlagshipPtr() || you->IsDestroyed() || player.IsDead())
 		Close("dead");
 	else if(player.GetPlanet())
+	{
+		hasLanded = true;
 		Close("land");
+	}
 	else if(engine.GetStep() != liveStep)
 	{
 		liveStep = engine.GetStep();
-		BoardingBattle::Send(BoardingBattle::Snapshot(player, engine.Ships(), engine.Projectiles(), liveStep));
+		BoardingBattle::Send(BoardingBattle::Snapshot(player, engine.Ships(), engine.Projectiles(), liveStep,
+			engine.FloatingCargo()));
 	}
 }
 
@@ -1824,7 +1842,8 @@ void WalkPanel::SitDown(const string &text)
 	BoardingBattle::StartLive();
 	Helm::Start(this);
 	liveStep = engine.GetStep();
-	BoardingBattle::Send(BoardingBattle::Snapshot(player, engine.Ships(), engine.Projectiles(), liveStep));
+	BoardingBattle::Send(BoardingBattle::Snapshot(player, engine.Ships(), engine.Projectiles(), liveStep,
+			engine.FloatingCargo()));
 }
 
 
@@ -1878,7 +1897,8 @@ void WalkPanel::End(const string &text)
 	const auto report = [](const string &message) -> void {
 		Messages::Add({message, GameData::MessageCategories().Get("normal")});
 	};
-	if(Helm::Seat() == this)
+	const bool wasLive = Helm::Seat() == this;
+	if(wasLive)
 	{
 		engine.Wait();
 		Helm::Stop(engine.Ships());
@@ -1886,7 +1906,7 @@ void WalkPanel::End(const string &text)
 	closing = 0;
 	const BoardingBattle::Result result(text);
 	const shared_ptr<Ship> boarder = BoardingBattle::Known(result.boarder);
-	const shared_ptr<Ship> hailed = BoardingBattle::Known(result.hail);
+	const shared_ptr<Ship> hailed = wasLive ? Helm::Find(result.hail) : BoardingBattle::Known(result.hail);
 	if(result.repaired)
 	{
 		you->Repair(.5);
@@ -1919,6 +1939,8 @@ void WalkPanel::End(const string &text)
 		standing = result.standing;
 		return;
 	}
+	if(hasLanded)
+		landedAt = result.standing.empty() ? "back" : result.standing;
 	ui.Pop(this);
 	if(result.showMap || result.hail >= 0)
 	{

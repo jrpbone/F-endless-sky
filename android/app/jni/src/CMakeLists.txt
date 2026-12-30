@@ -195,7 +195,6 @@ add_library(main SHARED
    ${CMAKE_SOURCE_DIR}/../../../source/MenuAnimationPanel.cpp
    ${CMAKE_SOURCE_DIR}/../../../source/MenuPanel.cpp
    ${CMAKE_SOURCE_DIR}/../../../source/ButtonLayout.cpp
-   ${CMAKE_SOURCE_DIR}/../../../source/BuilderPanel.cpp
    ${CMAKE_SOURCE_DIR}/../../../source/ButtonLayoutPanel.cpp
    ${CMAKE_SOURCE_DIR}/../../../source/CapacityList.cpp
    ${CMAKE_SOURCE_DIR}/../../../source/ConditionAlias.cpp
@@ -266,7 +265,6 @@ add_library(main SHARED
    ${CMAKE_SOURCE_DIR}/../../../source/ScrollArea.cpp
    ${CMAKE_SOURCE_DIR}/../../../source/shader/Shader.cpp
    ${CMAKE_SOURCE_DIR}/../../../source/Ship.cpp
-   ${CMAKE_SOURCE_DIR}/../../../source/ShipDecks.cpp
    ${CMAKE_SOURCE_DIR}/../../../source/ShipEvent.cpp
    ${CMAKE_SOURCE_DIR}/../../../source/ShipInfoDisplay.cpp
    ${CMAKE_SOURCE_DIR}/../../../source/ShipInfoPanel.cpp

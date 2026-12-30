@@ -394,9 +394,6 @@ elseif(WIN32)
 	# The first three numbers are the version of the original game, the last one counts the releases of this fork.
 	file(STRINGS VERSION BATTLES_VERSION LIMIT_COUNT 1)
 	set(CPACK_PACKAGE_VERSION "${BATTLES_VERSION}")
-	# If the game is there already, go to the same folder again.
-	set(CPACK_NSIS_DEFINES
-		"InstallDirRegKey HKLM 'Software\\\\John Ralph P. Bone\\\\Endless Sky Boarding Battles' ''")
 	set(CPACK_PACKAGE_NAME "Endless Sky Boarding Battles")
 	set(CPACK_PACKAGE_INSTALL_DIRECTORY "Endless Sky Boarding Battles")
 	set(CPACK_PACKAGE_INSTALL_REGISTRY_KEY "Endless Sky Boarding Battles")
@@ -425,6 +422,7 @@ elseif(WIN32)
 		"RMDir /r '$INSTDIR\\\\shaders'"
 		"RMDir /r '$INSTDIR\\\\battle'")
 	string(REPLACE ";" "\n" CPACK_NSIS_EXTRA_PREINSTALL_COMMANDS "${CPACK_NSIS_EXTRA_PREINSTALL_COMMANDS}")
+	include(installer/one_setup.cmake)
 	include(CPack)
 elseif(UNIX)
 	# Install the binary.

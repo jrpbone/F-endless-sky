@@ -112,17 +112,23 @@ jobs:
         name: ${{ env.OUTPUT }}
         path: ${{ env.OUTPUT }}.exe
         compression-level: 0
-    - name: Make the small update
-      shell: bash
+    - name: Try the Setup as an install and as an update
+      shell: pwsh
       run: |
-        STAGE=$(dirname "$(find _CPack_Packages -name 'Endless Sky.exe' | head -1)")
-        bash installer/make_update.sh "$STAGE" EndlessSky-BoardingBattles-Update.exe 2>&1 | tee log.txt; test -f EndlessSky-BoardingBattles-Update.exe || { tail -15 log.txt | while read -r line; do echo "::error::${line:0:900}"; done; exit 1; }
-    - name: Upload the small update
-      uses: actions/upload-artifact@v4
-      with:
-        name: EndlessSky-BoardingBattles-Update
-        path: EndlessSky-BoardingBattles-Update.exe
-        compression-level: 0
+        $dir = "C:\Games\Boarding Battles"
+        $new = (Get-Content VERSION).Trim()
+        Start-Process ".\$env:OUTPUT.exe" -ArgumentList "/S /D=$dir" -Wait
+        if ((Get-Content "$dir\version.txt").Trim() -ne $new) { throw "The install did not work" }
+        # Make it look old: another version, and a file that is gone in the new one.
+        Set-Content "$dir\version.txt" "0.11.5.1"
+        Set-Content "$dir\battle\old.txt" "old"
+        Remove-Item "$dir\Endless Sky.exe"; Set-Content "$dir\Endless Sky.exe" "old"
+        Start-Process ".\$env:OUTPUT.exe" -ArgumentList "/S" -Wait
+        if ((Get-Content "$dir\version.txt").Trim() -ne $new) { throw "The update did not find the game" }
+        if (Test-Path "$dir\battle\old.txt") { throw "The update left an old file" }
+        if ((Get-Item "$dir\Endless Sky.exe").Length -lt 100000) { throw "The update did not replace the game" }
+        if (Test-Path "$env:ProgramFiles\Endless Sky Boarding Battles") { throw "The update installed a second copy" }
+        echo "::notice::The Setup installed $new, and updated it in its own folder"
 
   build_android:
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.what != 'pc' }}

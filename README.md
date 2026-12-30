@@ -127,7 +127,7 @@ You need Android 5.0 or newer on an ARM device.
 3. Download `endless-mobile-debug-latest.apk` and unzip it to get `app-debug.apk`.
 4. Open `app-debug.apk` on your device and allow the install. If an older version is there, Android updates it and keeps your pilots. If not, it installs the game.
 
-**On a Windows PC:** download `EndlessSky-BoardingBattles-Setup` from the same page, unzip it, and run the installer. If the game is there already, take the much smaller `EndlessSky-BoardingBattles-Update` instead. It only holds the files that changed, and your pilots stay. It works from version 0.11.5.65 on. The game has its own saved games in `%APPDATA%\endless-sky-battles`, so it does not touch the original Endless Sky. The boarding battles need Microsoft Edge WebView2, which is part of Windows 10 and 11. Press **K** in a battle to see the keys.
+**On a Windows PC:** download `EndlessSky-BoardingBattles-Setup` from the same page, unzip it, and run the installer. The same file is also the update: if the game is there already, it brings it to the new version in the same folder and keeps your pilots. The game has its own saved games in `%APPDATA%\endless-sky-battles`, so it does not touch the original Endless Sky. The boarding battles need Microsoft Edge WebView2, which is part of Windows 10 and 11. Press **K** in a battle to see the keys.
 
 > **Back up your saves first.** This fork uses the same app ID as the original port but a different signing key. You must uninstall the F-Droid version before installing this one, and uninstalling can delete your saves. After that, new builds of this fork install as updates.
 

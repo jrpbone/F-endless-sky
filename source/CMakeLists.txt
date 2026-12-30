@@ -316,6 +316,8 @@ target_sources(EndlessSkyLib PRIVATE
 	Rectangle.h
 	RenderBuffer.cpp
 	RenderBuffer.h
+	Rift.cpp
+	Rift.h
 	RouteEdge.cpp
 	RouteEdge.h
 	RoutePlan.cpp
@@ -363,6 +365,8 @@ target_sources(EndlessSkyLib PRIVATE
 	StartConditionsPanel.h
 	Statistics.cpp
 	Statistics.h
+	StationPanel.cpp
+	StationPanel.h
 	StellarObject.cpp
 	StellarObject.h
 	StellarObjectSpriteData.cpp

@@ -43,6 +43,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "Shop.h"
 #include "SpaceportPanel.h"
 #include "image/SpriteLoadManager.h"
+#include "StationPanel.h"
 #include "System.h"
 #include "TaskQueue.h"
 #include "TextArea.h"
@@ -133,6 +134,13 @@ void PlanetPanel::Step()
 			outfitterStock.Add(shop->Stock());
 		}
 	}
+	// The rooms of a station take the place of these screens.
+	if(!isInStation && !hasNoStation && !selectedPanel && GetUI().IsTop(this) && flagship && StationPanel::IsPossible(planet)
+			&& planet.CanUseServices())
+	{
+		OpenStation();
+		return;
+	}
 	// Load the thumbnails of all outfits and ships that the player could see while landed here
 	// if they haven't been loaded before or a mission action has just completed and we should
 	// re-check what's available in case the mission added something to the planet or player's
@@ -194,6 +202,21 @@ void PlanetPanel::Step()
 		else
 			player.HandleBlockedMissions(Mission::LANDING, GetUI());
 	}
+}
+
+
+
+void PlanetPanel::OpenStation()
+{
+	isInStation = true;
+	GetUI().Push(new StationPanel(player, [this](bool isLeaving) {
+		isInStation = false;
+		// If the rooms can not be shown, the usual screens are still there.
+		if(isLeaving)
+			requestedLaunch = true;
+		else
+			hasNoStation = true;
+	}));
 }
 
 

@@ -58,6 +58,9 @@ public:
 	static void SetFighting(bool isFighting);
 	// How many steps of the game to calculate now.
 	static int Steps();
+	// Time stands still while the ship flies through a rift.
+	static void Freeze(bool isFrozen);
+	static bool IsFrozen();
 
 	// The keys that the player holds, or that he has just pressed.
 	static Command TakeKeys(Command &pressed);

@@ -5,6 +5,7 @@ Releases up to 65 got their numbers afterwards: when they were built, all of the
 
 | Version | Date | What is new |
 | --- | --- | --- |
+| 0.11.5.72 | 2026-12-31 | Rifts: a plugin can add a place that is on no star map. Hold the picture of your ship for three seconds, or `\` on the deck, and time stops while your fleet flies through a rift. Stations from plugins can be walked through, with an outfitter and a trading hall. The [Umbra Fortress](https://github.com/jrpbone/F-endless-mobile/tree/umbra-plugin) plugin has both |
 | 0.11.5.71 | 2026-12-30 | Move the things inside your ships: carry boxes, tables and lockers on the deck, or press Arrange inside in the outfitter and drag them from above |
 | 0.11.5.70 | 2026-12-30 | Ships from plugins can bring their own decks: walk through them, board them, and defend them, like every other ship. The [Ship Builder](https://github.com/jrpbone/F-endless-mobile/tree/ship-builder), an app of its own, makes such plugins |
 | 0.11.5.68 | 2026-12-30 | The crew walks around and only sits during the briefing, guards on patrol and at the doors, and an elites list at the sergeant and on the ship screen |

@@ -203,6 +203,8 @@ public:
 	static std::list<std::shared_ptr<Ship>> TakeArrivals();
 	// Open the battle.
 	static void Start(const Ship &you, const Ship &victim, const Setup &setup);
+	// Open the page for something else, like the rooms of a station.
+	static void Open(const std::string &request);
 	// Everything that the page has to know about a battle, in one line. The deck gets it while it is open.
 	static std::string Request(const Ship &you, const Ship &victim, const Setup &setup);
 	// If the page stays open after a battle, get its result once it is complete.

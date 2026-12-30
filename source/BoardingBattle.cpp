@@ -812,6 +812,18 @@ void BoardingBattle::Start(const Ship &you, const Ship &victim, const Setup &set
 
 
 
+void BoardingBattle::Open(const string &request)
+{
+	fight.clear();
+	isWalking = false;
+#ifdef ES_BATTLES
+	opened = chrono::steady_clock::now();
+	ES_BATTLES.Start(request);
+#endif
+}
+
+
+
 string BoardingBattle::Request(const Ship &you, const Ship &victim, const Setup &setup)
 {
 	const Gamerules &rules = GameData::GetGamerules();

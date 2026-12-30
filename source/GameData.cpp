@@ -56,6 +56,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "shader/PointerShader.h"
 #include "Politics.h"
 #include "RenderBuffer.h"
+#include "Rift.h"
 #include "shader/RingShader.h"
 #include "Ship.h"
 #include "image/SpriteLoadManager.h"
@@ -329,6 +330,7 @@ void GameData::LoadShaders()
 	OutlineShader::Init();
 	PointerShader::Init();
 	RingShader::Init();
+	RiftPanel::Init();
 	SpriteShader::Init();
 	BatchShader::Init();
 	RenderBuffer::Init();

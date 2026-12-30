@@ -1404,6 +1404,9 @@ tip "mining precision:"
 
 
 # Shop Tips:
+tip "outfitter: a"
+	`Go aboard the selected ship and move boxes, lockers, tables and other things to where you want them.`
+
 tip "outfitter: b"
 	`Buy from the outfitter and install onto the currently selected ship(s).`
 	`Hold Shift, Control, or Alt to buy 5, 20, or 500 outfits at once. Hold a combination of these keys for larger amounts.`

@@ -44,6 +44,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "Random.h"
 #include "Screen.h"
 #include "Ship.h"
+#include "ShipDecks.h"
 #include "ShipEvent.h"
 #include "ShipInfoPanel.h"
 #include "image/Sprite.h"
@@ -1715,6 +1716,92 @@ bool DefensePanel::Settle(PlayerInfo &player, const shared_ptr<Ship> &you, const
 
 
 
+ArrangePanel::ArrangePanel(const PlayerInfo &player, const shared_ptr<Ship> &ship)
+	: player(player), ship(ship)
+{
+	Audio::Pause();
+	SetInterruptible(false);
+	SetIsFullScreen(true);
+}
+
+
+
+ArrangePanel::~ArrangePanel()
+{
+	Audio::Resume();
+}
+
+
+
+bool ArrangePanel::IsPossible(const Ship *ship)
+{
+	return ship && BoardingBattle::HasRooms(*ship);
+}
+
+
+
+void ArrangePanel::Step()
+{
+	// Let the empty screen be drawn first.
+	if(++step < 3)
+		return;
+	if(step == 3)
+	{
+		BoardingBattle::Setup setup;
+		setup.isWalk = true;
+		setup.isArranging = true;
+		setup.day = player.GetDate().DaysSinceEpoch();
+		setup.noCapture = "This is your own ship.";
+		BoardingBattle::SetScene({});
+		BoardingBattle::Start(*ship, *ship, setup);
+		return;
+	}
+	Listen();
+	const string text = BoardingBattle::Poll();
+	if(text.empty())
+		return;
+	Listen();
+	const BoardingBattle::Result result(text);
+	UI &ui = GetUI();
+	ui.Pop(this);
+	if(result.outcome == "error")
+		ui.Push(DialogPanel::Info("The rooms could not be shown" + (result.why.empty() ? "" : ": " + result.why) + "."));
+}
+
+
+
+void ArrangePanel::Listen()
+{
+	istringstream in(BoardingBattle::Receive());
+	for(string line; getline(in, line); )
+		ShipDecks::TakeArrangement(ship->UUID().ToString(), line);
+}
+
+
+
+void ArrangePanel::Draw()
+{
+	FillShader::Fill(Point(), Screen::Dimensions(), Color(0.f, 1.f));
+	const Font &font = FontSet::Get(18);
+	const string text = "Going aboard the " + ship->GivenName() + "...";
+	font.Draw(text, Point(-.5 * font.Width(text), -.5 * font.Height()), *GameData::Colors().Get("medium"));
+}
+
+
+
+bool ArrangePanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &command, bool isNewPress)
+{
+	// The page covers the game, so this only happens if it did not open.
+	if(step > 3 && (key == SDLK_ESCAPE || key == SDLK_AC_BACK))
+	{
+		BoardingBattle::Cancel();
+		GetUI().Pop(this);
+	}
+	return true;
+}
+
+
+
 WalkPanel::WalkPanel(PlayerInfo &player, Engine &engine,
 	const function<void(const Government *)> &bribeCallback, const string &standing, bool isOpen)
 	: player(player), engine(engine), you(player.FlagshipPtr()), bribeCallback(bribeCallback), standing(standing),
@@ -1881,7 +1968,7 @@ void WalkPanel::Talk()
 		}
 		else if(line == "map")
 			BoardingBattle::Send(BoardingBattle::StarMap(player));
-		else
+		else if(!ShipDecks::TakeArrangement(you->UUID().ToString(), line))
 			Helm::Handle(player, engine.Ships(), line);
 	}
 	if(!Helm::IsOn())

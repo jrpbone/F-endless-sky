@@ -833,7 +833,10 @@ string BoardingBattle::Request(const Ship &you, const Ship &victim, const Setup 
 
 	static const string LEVEL[] = {"easy", "normal", "hard"};
 	ostringstream out;
+	const string arrangement = ShipDecks::Arrangement(you.UUID().ToString());
 	out << "{\"me\":" << Quote(you.TrueModelName())
+		<< (arrangement.empty() ? "" : ",\"arr\":" + Quote(arrangement))
+		<< (setup.isArranging ? ",\"arrange\":1" : "")
 		<< (ShipDecks::HasAny() ? ",\"decks\":1" : "")
 		<< ",\"need\":" << max(1, you.RequiredCrew())
 		<< ",\"crew\":" << you.Crew()

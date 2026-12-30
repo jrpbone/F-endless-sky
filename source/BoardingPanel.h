@@ -260,6 +260,36 @@ private:
 
 
 
+// The player moves the things inside one of his landed ships.
+class ArrangePanel : public Panel {
+public:
+	ArrangePanel(const PlayerInfo &player, const std::shared_ptr<Ship> &ship);
+	virtual ~ArrangePanel() override;
+
+	// Check if this ship has rooms with things in them.
+	static bool IsPossible(const Ship *ship);
+
+	virtual void Step() override;
+	virtual void Draw() override;
+
+
+protected:
+	virtual bool KeyDown(SDL_Keycode key, Uint16 mod, const Command &command, bool isNewPress) override;
+
+
+private:
+	// Read what the page says while it is open.
+	void Listen();
+
+
+private:
+	const PlayerInfo &player;
+	std::shared_ptr<Ship> ship;
+	int step = 0;
+};
+
+
+
 // The player walks around in his own ship, while everything outside goes on slowly.
 class WalkPanel : public Panel {
 public:

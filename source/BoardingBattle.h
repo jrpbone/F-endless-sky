@@ -144,6 +144,8 @@ public:
 		bool isDefense = false;
 		// The player only walks around in his own ship.
 		bool isWalk = false;
+		// The player only moves the things inside his ship, while it is landed.
+		bool isArranging = false;
 		// Afterward the player stays on his own deck.
 		bool canStay = false;
 		// What the crew talks about: the day, their salaries, and what is still owed to them.

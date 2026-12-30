@@ -74,6 +74,10 @@ public:
 	static bool IsOwnGun(int hardpoint);
 	static bool IsShooting();
 	static Angle GunAngle();
+	// While the deck is slow, a heavy turret would take minutes to turn. Get how much faster his own gun turns then.
+	static double GunBoost(const Ship &ship, int hardpoint);
+	// Where the first of his guns really points now, in degrees.
+	static std::optional<double> GunPoints(const Ship &ship);
 
 	// Every ship that the deck knows has a number.
 	static int Id(const std::shared_ptr<Ship> &ship);

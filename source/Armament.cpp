@@ -16,6 +16,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "Armament.h"
 
 #include "FireCommand.h"
+#include "Helm.h"
 #include "Logger.h"
 #include "Outfit.h"
 #include "Ship.h"
@@ -229,7 +230,7 @@ set<const Outfit *> Armament::RestockableAmmo() const
 void Armament::Aim(const Ship &ship, const FireCommand &command)
 {
 	for(unsigned i = 0; i < hardpoints.size(); ++i)
-		hardpoints[i].Aim(ship, command.Aim(i));
+		hardpoints[i].Aim(ship, command.Aim(i) * Helm::GunBoost(ship, i));
 }
 
 

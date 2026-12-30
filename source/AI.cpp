@@ -5450,7 +5450,7 @@ void AI::MovePlayer(Ship &ship, Command &activeCommands, Command &command)
 				const Hardpoint &hardpoint = ship.Weapons()[i];
 				if(hardpoint.IsTurret() && hardpoint.TurnRate(ship) > 0.)
 					firingCommands.SetAim(i, (Helm::GunAngle() - ship.Facing() - hardpoint.GetAngle()).Degrees()
-						/ hardpoint.TurnRate(ship));
+						/ (hardpoint.TurnRate(ship) * Helm::GunBoost(ship, i)));
 				if(Helm::IsShooting() && hardpoint.IsReady() && !ship.IsBoarding())
 					firingCommands.SetFire(i);
 			}

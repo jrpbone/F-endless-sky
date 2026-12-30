@@ -63,6 +63,7 @@ namespace {
 	// The guns that the player aims himself.
 	set<int> ownGuns;
 	bool isShooting = false;
+	const Ship *gunShip = nullptr;
 	Angle gunAngle;
 	double gunSlope = 0.;
 
@@ -266,6 +267,7 @@ void Helm::Handle(PlayerInfo &player, const list<shared_ptr<Ship>> &ships, const
 			gunSlope = clamp(slope, -1.4, 1.4);
 		}
 		ownGuns = ReadPlaces(in, *flagship);
+		gunShip = flagship;
 	}
 	else if(key == "heal")
 	{
@@ -317,6 +319,22 @@ void Helm::Handle(PlayerInfo &player, const list<shared_ptr<Ship>> &ships, const
 			flagship->SetTargetSystem(nullptr);
 		else
 			plan.push_back(source);
+		player.SetTravelDestination(nullptr);
+	}
+	else if(key == "via")
+	{
+		// One more stop after the end of the route, as if he held Shift on the map.
+		string name;
+		getline(in >> ws, name);
+		vector<const System *> &plan = player.TravelPlan();
+		const System *target = GameData::Systems().Find(name);
+		if(!target || !player.HasSeen(*target) || plan.empty() || plan.front() == target)
+			return;
+		const RoutePlan route(*plan.front(), *target, &player);
+		if(!route.HasRoute())
+			return;
+		const vector<const System *> more = route.Plan();
+		plan.insert(plan.begin(), more.begin(), more.end());
 		player.SetTravelDestination(nullptr);
 	}
 }
@@ -415,6 +433,26 @@ bool Helm::IsOwnGun(int hardpoint)
 bool Helm::IsShooting()
 {
 	return isShooting;
+}
+
+
+
+double Helm::GunBoost(const Ship &ship, int hardpoint)
+{
+	static constexpr double LEAST = 6.;
+	if(pace >= .5 || &ship != gunShip || !IsOwnGun(hardpoint))
+		return 1.;
+	const double rate = ship.Weapons()[hardpoint].TurnRate(ship);
+	return rate > 0. ? max(1., LEAST / rate) : 1.;
+}
+
+
+
+optional<double> Helm::GunPoints(const Ship &ship)
+{
+	if(!isOn || &ship != gunShip || ownGuns.empty() || *ownGuns.begin() >= static_cast<int>(ship.Weapons().size()))
+		return nullopt;
+	return (ship.Facing() + ship.Weapons()[*ownGuns.begin()].GetAngle()).AbsDegrees();
 }
 
 

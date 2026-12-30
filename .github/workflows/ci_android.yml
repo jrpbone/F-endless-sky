@@ -112,6 +112,17 @@ jobs:
         name: ${{ env.OUTPUT }}
         path: ${{ env.OUTPUT }}.exe
         compression-level: 0
+    - name: Make the small update
+      shell: bash
+      run: |
+        STAGE=$(dirname "$(find _CPack_Packages -name 'Endless Sky.exe' | head -1)")
+        bash installer/make_update.sh "$STAGE" EndlessSky-BoardingBattles-Update.exe 2>&1 | tee log.txt; test -f EndlessSky-BoardingBattles-Update.exe || { tail -15 log.txt | while read -r line; do echo "::error::${line:0:900}"; done; exit 1; }
+    - name: Upload the small update
+      uses: actions/upload-artifact@v4
+      with:
+        name: EndlessSky-BoardingBattles-Update
+        path: EndlessSky-BoardingBattles-Update.exe
+        compression-level: 0
 
   build_android:
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.what != 'pc' }}

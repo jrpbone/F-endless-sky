@@ -265,6 +265,7 @@ add_library(main SHARED
    ${CMAKE_SOURCE_DIR}/../../../source/ScrollArea.cpp
    ${CMAKE_SOURCE_DIR}/../../../source/shader/Shader.cpp
    ${CMAKE_SOURCE_DIR}/../../../source/Ship.cpp
+   ${CMAKE_SOURCE_DIR}/../../../source/ShipDecks.cpp
    ${CMAKE_SOURCE_DIR}/../../../source/ShipEvent.cpp
    ${CMAKE_SOURCE_DIR}/../../../source/ShipInfoDisplay.cpp
    ${CMAKE_SOURCE_DIR}/../../../source/ShipInfoPanel.cpp

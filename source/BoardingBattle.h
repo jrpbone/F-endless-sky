@@ -181,6 +181,8 @@ public:
 	static bool IsAvailable(const Ship &victim);
 	// Check if there are rooms for a battle in the given ship.
 	static bool HasRooms(const Ship &ship);
+	// Check if this system can show the page of the battles.
+	static bool HasPage();
 	// Check if the player fights when the given ship boards his own.
 	static bool IsDefended(const Ship &you, const Ship &attacker);
 	// Remember which ships are around, so that the player can see them from the ship that he boards.

@@ -226,6 +226,8 @@ target_sources(EndlessSkyLib PRIVATE
 	Message.h
 	ButtonLayout.cpp
 	ButtonLayout.h
+	BuilderPanel.cpp
+	BuilderPanel.h
 	ButtonLayoutPanel.cpp
 	ButtonLayoutPanel.h
 	MessageLogPanel.cpp
@@ -337,6 +339,8 @@ target_sources(EndlessSkyLib PRIVATE
 	Ship.cpp
 	Ship.h
 	Shop.h
+	ShipDecks.cpp
+	ShipDecks.h
 	ShipEvent.cpp
 	ShipEvent.h
 	ShipInfoDisplay.cpp

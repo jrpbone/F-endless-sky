@@ -406,6 +406,12 @@ interface "main menu"
 	button b "Edit _Buttons"
 		center -435 195
 		dimensions 90 30
+	visible if "ship builder"
+	sprite "ui/wide button"
+		center -285 195
+	button s "_Ship Builder"
+		center -285 195
+		dimensions 90 30
 
 
 

@@ -16,6 +16,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "MenuPanel.h"
 
 #include "audio/Audio.h"
+#include "BuilderPanel.h"
 #include "ButtonLayoutPanel.h"
 #include "Command.h"
 #include "Files.h"
@@ -168,6 +169,8 @@ void MenuPanel::Draw()
 	}
 	if(player.IsLoaded() && !player.Pilot()->IsLocked() && !player.Pilot()->GetGamerules().LockGamerules())
 		info.SetCondition("gamerules unlocked");
+	if(BuilderPanel::IsAvailable())
+		info.SetCondition("ship builder");
 
 #ifdef ENDLESS_SKY_VERSION
 	info.SetString("game version", ENDLESS_SKY_VERSION);
@@ -214,6 +217,8 @@ bool MenuPanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &command, boo
 		GetUI().Push(new PreferencesPanel(player));
 	else if(key == 'b')
 		GetUI().Push(new ButtonLayoutPanel());
+	else if(key == 's' && BuilderPanel::IsAvailable())
+		GetUI().Push(new BuilderPanel());
 	else if(key == 'l' || key == 'm')
 		GetUI().Push(new LoadPanel(player, gamePanels));
 	else if(key == 'n' && (!player.IsLoaded() || (player.Pilot()->IsLocked() && player.IsDead())))

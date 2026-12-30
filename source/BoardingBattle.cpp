@@ -36,6 +36,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "Projectile.h"
 #include "Random.h"
 #include "Ship.h"
+#include "ShipDecks.h"
 #include "audio/Sound.h"
 #include "image/Sprite.h"
 #include "StellarObject.h"
@@ -647,9 +648,33 @@ bool BoardingBattle::IsAvailable(const Ship &victim)
 bool BoardingBattle::HasRooms(const Ship &ship)
 {
 #ifdef ES_BATTLES
-	return ES_BATTLES.HasShip(ship.TrueModelName());
+	return ES_BATTLES.HasShip(ship.TrueModelName())
+		|| (ShipDecks::Has(ship.TrueModelName()) && HasPage());
 #else
 	return false;
+#endif
+}
+
+
+
+bool BoardingBattle::HasPage()
+{
+#ifdef ES_BATTLES
+	// This ship is always there, so it only fails if there is no page.
+	return ES_BATTLES.HasShip("Shuttle");
+#else
+	return false;
+#endif
+}
+
+
+
+void BoardingBattle::OpenBuilder()
+{
+	fight.clear();
+#ifdef ES_BATTLES
+	opened = chrono::steady_clock::now();
+	ES_BATTLES.Start("{\"builder\":1}");
 #endif
 }
 
@@ -820,6 +845,7 @@ string BoardingBattle::Request(const Ship &you, const Ship &victim, const Setup 
 	static const string LEVEL[] = {"easy", "normal", "hard"};
 	ostringstream out;
 	out << "{\"me\":" << Quote(you.TrueModelName())
+		<< (ShipDecks::HasAny() ? ",\"decks\":1" : "")
 		<< ",\"need\":" << max(1, you.RequiredCrew())
 		<< ",\"crew\":" << you.Crew()
 		<< ",\"bunks\":" << max<int>(1, you.Attributes().Get("bunks") - setup.guests)

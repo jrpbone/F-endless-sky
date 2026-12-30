@@ -121,6 +121,18 @@ Each crew member earns 1,000 credits per month, collected on the first day of th
 
 You can change all of these numbers, or turn the features off, on the third page of **Gamerules**. That button is on the main menu, but it is hidden for pilots whose gamerules are locked, which is the default.
 
+## Ship builder
+
+Choose **Ship Builder** in the main menu to design your own ship. It works on Android and Windows, without internet.
+
+- **Look:** build the hull from parts and colors, use your own picture from above, or take the look of a ship from the game. Place guns, turrets, engines and bays.
+- **Deck:** draw rooms on a grid, with doors, stairs, ladders and up to five floors. Every room can have its own walls, floor and light. Furniture and crew are placed for you.
+- **Ship and outfits:** set every number, or copy them from a ship of the game. Space, energy and heat are checked while you build. You can also make your own outfits from existing ones.
+- **Where:** get it for free, sell it on planets of your choice, start a new pilot with it, and choose which factions fly it.
+- **Finish:** compute the light, walk through the ship, then install it or save it as a plugin `.zip`. The ship appears when the game starts the next time.
+
+To use a `.zip` from somebody else, put it into the `plugins` folder of the game. The ship builder can open it too, with **My ships**.
+
 ## Install
 
 You need Android 5.0 or newer on an ARM device.

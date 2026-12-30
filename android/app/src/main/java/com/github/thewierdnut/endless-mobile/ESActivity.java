@@ -128,7 +128,8 @@ public class ESActivity extends SDLActivity
     {
         synchronized (fromBattle)
         {
-            if (fromBattle.length() < 1000000)
+            // The ship builder sends whole pictures and decks.
+            if (fromBattle.length() < 64000000)
                 fromBattle.append(text).append('\n');
         }
     }

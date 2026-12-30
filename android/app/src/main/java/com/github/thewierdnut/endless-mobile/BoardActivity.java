@@ -99,6 +99,29 @@ public class BoardActivity extends Activity
         web.setWebChromeClient(new WebChromeClient()
         {
             @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params)
+            {
+                // The ship builder asks for a picture, or for one of its own files.
+                if (chosen != null)
+                    chosen.onReceiveValue(null);
+                chosen = callback;
+                Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                String[] types = params.getAcceptTypes();
+                intent.setType(types != null && types.length > 0 && types[0].startsWith("image") ? "image/*" : "*/*");
+                try
+                {
+                    startActivityForResult(Intent.createChooser(intent, "Choose a file"), CHOOSE_FILE);
+                }
+                catch (RuntimeException e)
+                {
+                    chosen = null;
+                    return false;
+                }
+                return true;
+            }
+
+            @Override
             public boolean onConsoleMessage(ConsoleMessage m)
             {
                 Log.i(TAG, m.message() + " (" + m.sourceId() + ":" + m.lineNumber() + ")");
@@ -109,6 +132,43 @@ public class BoardActivity extends Activity
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         hideBars();
         web.loadUrl("https://" + HOST + "/index.html");
+    }
+
+    private static final int CHOOSE_FILE = 41;
+    private static final int SAVE_FILE = 42;
+    private ValueCallback<Uri[]> chosen = null;
+    private byte[] copy = null;
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data)
+    {
+        super.onActivityResult(request, result, data);
+        Uri uri = result == RESULT_OK && data != null ? data.getData() : null;
+        if (request == CHOOSE_FILE && chosen != null)
+        {
+            chosen.onReceiveValue(uri == null ? null : new Uri[] {uri});
+            chosen = null;
+        }
+        else if (request == SAVE_FILE)
+        {
+            byte[] bytes = copy;
+            copy = null;
+            if (uri == null || bytes == null)
+                return;
+            String message = "Saved";
+            try
+            {
+                java.io.OutputStream output = getContentResolver().openOutputStream(uri);
+                output.write(bytes);
+                output.close();
+            }
+            catch (IOException | RuntimeException e)
+            {
+                Log.e(TAG, "The copy could not be saved", e);
+                message = "It could not be saved";
+            }
+            android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_LONG).show();
+        }
     }
 
     private void hideBars()
@@ -254,6 +314,33 @@ public class BoardActivity extends Activity
                 ESActivity.tellGame(text);
         }
 
+        // Let the player keep a file, wherever he wants.
+        @JavascriptInterface
+        public void saveCopy(final String name, String text)
+        {
+            final byte[] bytes = android.util.Base64.decode(text, android.util.Base64.DEFAULT);
+            runOnUiThread(new Runnable()
+            {
+                @Override
+                public void run()
+                {
+                    copy = bytes;
+                    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("application/zip");
+                    intent.putExtra(Intent.EXTRA_TITLE, name);
+                    try
+                    {
+                        startActivityForResult(intent, SAVE_FILE);
+                    }
+                    catch (RuntimeException e)
+                    {
+                        Log.e(TAG, "No place to save", e);
+                    }
+                }
+            });
+        }
+
         @JavascriptInterface
         public String poll()
         {
@@ -282,6 +369,8 @@ public class BoardActivity extends Activity
             String path = uri.getPath();
             if (path == null || path.contains(".."))
                 return missing();
+            if (path.startsWith("/decks/"))
+                return deck(path.substring(7));
             if (path.equals("/song/loud") || path.equals("/song/stealth"))
                 return song(request, path.equals("/song/loud"));
             try
@@ -294,6 +383,26 @@ public class BoardActivity extends Activity
             catch (IOException e)
             {
                 Log.w(TAG, "Missing " + path);
+                return missing();
+            }
+        }
+
+        // Decks that came with plugins. The game puts them into its own folder.
+        private WebResourceResponse deck(String name)
+        {
+            File base = getExternalFilesDir(null);
+            File file = new File(new File(base == null ? getFilesDir() : base, "decks"), name);
+            if (!file.exists())
+                file = new File(new File(getFilesDir(), "decks"), name);
+            try
+            {
+                Map<String, String> headers = new HashMap<>();
+                headers.put("Cache-Control", "no-store");
+                return new WebResourceResponse(type(name), null, 200, "OK", headers, new java.io.FileInputStream(file));
+            }
+            catch (IOException e)
+            {
+                Log.w(TAG, "Missing deck " + name);
                 return missing();
             }
         }
@@ -392,6 +501,10 @@ public class BoardActivity extends Activity
                 return "image/jpeg";
             if (path.endsWith(".png"))
                 return "image/png";
+            if (path.endsWith(".webp"))
+                return "image/webp";
+            if (path.endsWith(".wasm"))
+                return "application/wasm";
             if (path.endsWith(".mp3"))
                 return "audio/mpeg";
             if (path.endsWith(".woff2"))

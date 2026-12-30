@@ -1,0 +1,43 @@
+# Umbra: a system that is on no star map, and the star fortress in it.
+# The attribute "rift" tells the game that a rift leads here.
+
+government "Umbra"
+	swizzle 0
+	color .95 .78 .48
+	"player reputation" 1000
+	"bribe" 0
+	"fine" 0
+
+system "Umbra"
+	hidden
+	inaccessible
+	pos -9000 9000
+	government "Umbra"
+	habitable 1000
+	belt 6000
+	haze "_menu/haze-none"
+	"starfield density" .12
+	trade "Food" 350
+	trade "Clothing" 290
+	trade "Metal" 390
+	trade "Plastic" 390
+	trade "Equipment" 530
+	trade "Medical" 680
+	trade "Industrial" 720
+	trade "Electronics" 740
+	trade "Heavy Metals" 960
+	trade "Luxury Goods" 1220
+	object "Umbra Fortress"
+		sprite "planet/umbra fortress"
+		distance 0
+		period 1000
+
+planet "Umbra Fortress"
+	attributes "rift" "station" "umbra"
+	landscape "land/umbra"
+	description `There is nothing here but darkness, and one light. The star fortress has hung in this place for longer than anybody remembers, and it is yours.`
+	port "The Great Hall"
+		recharges all
+		services all
+	security 0
+	"required reputation" 0

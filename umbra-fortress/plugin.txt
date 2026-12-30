@@ -1,0 +1,3 @@
+name "Umbra Fortress"
+about "A dark system that is on no star map, with a star fortress that is yours. Hold the picture of your ship for three seconds, or the key \ on the deck, while no enemies are near. Needs version 0.11.5.72 of the game with boarding battles, or a later one."
+version "1.0"

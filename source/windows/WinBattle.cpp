@@ -17,7 +17,6 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "../Files.h"
 #include "../Logger.h"
-#include "../ShipDecks.h"
 
 #include <windows.h>
 
@@ -75,7 +74,6 @@ namespace {
 	// These addresses do not exist. The files of the battle and the songs answer to them.
 	const wstring BATTLE_HOST = L"battle.example";
 	const wstring SONG_HOST = L"songs.example";
-	const wstring DECK_HOST = L"decks.example";
 	// If the battle does not get ready in this time, the old boarding screen takes over.
 	constexpr chrono::seconds PATIENCE{90};
 
@@ -424,8 +422,7 @@ namespace {
 				songs += (songs.empty() ? "" : ",") + name + ":\"https://" + Narrow(SONG_HOST) + "/" + name + ".mp3\"";
 		}
 		return "(()=>{const p=t=>chrome.webview.postMessage(t);let s=" + Quote(save) + ";const r=" + Quote(request)
-			+ ";window.ESDesktop=true;window.ESSongs={" + songs + "};window.ESDecks='https://" + Narrow(DECK_HOST)
-			+ "/';window.ESGame={request:()=>r,ready:()=>p('r'),"
+			+ ";window.ESDesktop=true;window.ESSongs={" + songs + "};window.ESGame={request:()=>r,ready:()=>p('r'),"
 			"save:t=>{s=t||'';p('s'+s)},load:()=>s,finish:t=>p('f'+t),send:t=>p('d'+t),poll:()=>q.splice(0)};const q=[];"
 			"chrome.webview.addEventListener('message',e=>{if(q.length<900)q.push(e.data)})})()";
 	}
@@ -469,9 +466,6 @@ namespace {
 			error_code error;
 			filesystem::create_directories(SongFolder(), error);
 			folders->MapFolder(SONG_HOST.c_str(), filesystem::absolute(SongFolder()).make_preferred().c_str(), 1);
-			filesystem::create_directories(ShipDecks::Folder(), error);
-			folders->MapFolder(DECK_HOST.c_str(),
-				filesystem::absolute(ShipDecks::Folder()).make_preferred().c_str(), 1);
 			folders->Release();
 		}
 		if(FAILED(code))

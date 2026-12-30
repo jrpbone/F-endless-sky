@@ -31,7 +31,7 @@ async function loadWorld(name,base='out/'){
  if(hasG>.5)c+=pow(texture2D(gm,vU).rgb,vec3(2.2))*hasG*2.4;
  ${ABOVE.replace('float se=','if(vK>.5&&N.y>-.5)c=max(c,al*(.10+.16*max(N.y,0.)));if(vK>.5&&vP.y>.3)for(int i=0;i<8;i++){float a=float(i)*.785;fo=max(fo,texture2D(FOG,(vP.xz+vec2(cos(a),sin(a))*(i-i/2*2==0?1.4:2.8)-FB.xy)*FB.zw).rg);}float se=')} float z=CUT<50.?0.:length(cameraPosition-vP);c=mix(c,vec3(.012,.014,.017),1.-exp(-z*.012));gl_FragColor=vec4(tone(c),1.);}`;
  const root=new T.Group(),rooms=[];
- for(const[r,m,s,n]of j.parts){const f=j.mats[m];let M=mats[m];if(!M){const gl=j.glow.includes(f);M=mats[m]=new T.ShaderMaterial({uniforms:{...U,map:{value:wt('out/'+'t_'+f+'.jpg',1)},nm:{value:wt('out/'+'t_'+f+'_n.jpg')},gm:{value:gl?wt('out/'+'t_'+f+'_g.jpg',1):null},hasG:{value:gl?1:0},lmc:{value:lm},lmd:{value:ld}},vertexShader:vs,fragmentShader:fs})}
+ for(const[r,m,s,n]of j.parts){const f=j.mats[m];let M=mats[m];if(!M){const gl=j.glow.includes(f);M=mats[m]=new T.ShaderMaterial({uniforms:{...U,map:{value:wt(base+'t_'+f+'.jpg',1)},nm:{value:wt(base+'t_'+f+'_n.jpg')},gm:{value:gl?wt(base+'t_'+f+'_g.jpg',1):null},hasG:{value:gl?1:0},lmc:{value:lm},lmd:{value:ld}},vertexShader:vs,fragmentShader:fs})}
   const e=new T.BufferGeometry();for(const k in at)e.setAttribute(k,at[k]);const ix=idx.subarray(s,s+n);e.setIndex(new T.BufferAttribute(ix,1));const bb=new T.Box3(),q=new T.Vector3(),P=at.position.array;for(const i of ix)bb.expandByPoint(q.set(P[i*3],P[i*3+1],P[i*3+2]));e.boundingBox=bb;e.boundingSphere=bb.getBoundingSphere(new T.Sphere());
   const o=new T.Mesh(e,M);o.matrixAutoUpdate=false;(rooms[r]||(rooms[r]=new T.Group(),root.add(rooms[r]),rooms[r])).add(o)}
  const pb=new Uint8Array(pr),[px,pz,pw,ph]=j.probe;

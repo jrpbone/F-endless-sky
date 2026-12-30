@@ -5,6 +5,7 @@ Releases up to 65 got their numbers afterwards: when they were built, all of the
 
 | Version | Date | What is new |
 | --- | --- | --- |
+| 0.11.5.68 | 2026-12-30 | The crew walks around and only sits during the briefing, guards on patrol and at the doors, and an elites list at the sergeant and on the ship screen |
 | 0.11.5.67 | 2026-12-30 | One Setup for Windows: it updates the game if it is there, and installs it if not |
 | 0.11.5.66 | 2026-12-30 | Weapons room with all turret seats, barrels that follow your crosshair, steering with the mouse or a finger, arrow keys on tablets, one click routes on the star map, pictures for every part and every cargo, planets that always stand where the map says, waypoints in every boarding, a proper salute before the briefing, feet that point the right way, and a smooth loading screen |
 | 0.11.5.65 | 2026-12-29 | Coolant at the reactor, raised bridge, faces for the crew |

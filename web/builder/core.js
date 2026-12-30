@@ -48,6 +48,7 @@ const RGUN={0:['Laser Rifle','laser'],1:['Pulse Rifle','pulse'],2:['Sunbeam Rifl
 /* the text of the plugin */
 function shipText(S,get,W){const T=[],n=(...t)=>{const o={t,c:[]};return o},id='cu_'+S.id,st=S.stats,sp=S.look.mode==='game'?(W.st[S.look.game]||[])[1]:'ship/'+id;
   const s=n('ship',S.name),A=n('attributes');s.c.push(n('sprite',sp),n('thumbnail',S.look.mode==='game'?sp.replace(/^ship\//,'thumbnail/'):'thumbnail/'+id),A);
+  /* the game paints ships in the color of their owner. your own colors stay as they are */if(S.look.mode!=='game')s.c.push(n('swizzle',0));
   A.c.push(n('category',S.cat),n('cost',st.cost),n('shields',st.shields),n('hull',st.hull),n('required crew',st.crew),n('bunks',st.bunks),n('mass',st.mass),n('drag',st.drag),n('heat dissipation',st.heat),n('fuel capacity',st.fuel),n('cargo space',st.cargo),n('outfit space',st.outfit),n('weapon capacity',st.weapon),n('engine capacity',st.engine));
   for(const k in st.more||{})A.c.push(n(k,st.more[k]));
   const w=n('weapon');A.c.push(w);const br=Math.round(Math.min(400,40+st.mass/8));w.c.push(n('blast radius',br),n('shield damage',br*10),n('hull damage',br*5),n('hit force',br*15));

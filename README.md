@@ -2,7 +2,7 @@
 
 An app to design ships for [Endless Sky](https://endless-sky.github.io) and export them as a plugin `.zip`. It runs on Android and Windows, works without internet, and is not part of the game.
 
-- **Look:** draw your own hull and wings with your finger, put detailed parts on them, and resize and turn everything by hand. Or use your own picture from above, or the look of a ship from the game
+- **Look:** draw your own hull and wings with your finger, put detailed parts on them, and resize and turn everything by hand. A small game screen below the size slider shows how big the ship will be in the game. Or use your own picture from above, or the look of a ship from the game
 - **Deck:** draw rooms on a grid, with doors, stairs, ladders and up to five floors, and choose walls, floor and light for every room
 - **Ship and outfits:** set every number, choose from all outfits of the game, or make your own
 - **Where:** a free gift, shipyards of your choice, a start for new pilots, and which factions fly it

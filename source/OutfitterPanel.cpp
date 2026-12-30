@@ -16,6 +16,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "OutfitterPanel.h"
 
 #include "text/Alignment.h"
+#include "BoardingPanel.h"
 #include "comparators/BySeriesAndIndex.h"
 #include "Color.h"
 #include "DialogPanel.h"
@@ -1349,13 +1350,16 @@ int OutfitterPanel::FindItem(const string &text) const
 double OutfitterPanel::ButtonPanelHeight() const
 {
 	// The 70 = (3 x 10 (pad) + 20 x 2 (text)) for the credit and cargo space information lines.
-	return 70. + BUTTON_HEIGHT * 3 + BUTTON_ROW_PAD * 2;
+	// If the ship has rooms, there is one more row for moving the things in them.
+	const double extra = ArrangePanel::IsPossible(playerShip) ? BUTTON_HEIGHT + BUTTON_ROW_PAD : 0.;
+	return 70. + BUTTON_HEIGHT * 3 + BUTTON_ROW_PAD * 2 + extra;
 }
 
 
 
 void OutfitterPanel::DrawButtons()
 {
+	// If the selected ship has rooms: [ Arrange inside ]
 	// There will be three rows of buttons:
 	//  [ Buy  ] [  Install  ] [  Cargo  ]
 	//  [ Sell ] [ Uninstall ] [ Storage ]
@@ -1398,6 +1402,10 @@ void OutfitterPanel::DrawButtons()
 	// Clear the buttonZones, they will be populated again as buttons are drawn.
 	buttonZones.clear();
 
+	// Row 0.
+	if(ArrangePanel::IsPossible(playerShip))
+		DrawButton("_Arrange inside", Rectangle(Point(buttonCenterX, rowBaseY - rowOffsetY),
+			Point(BUTTON_WIDTH + 2 * buttonOffsetX, BUTTON_HEIGHT)), true, hoverButton == 'a', 'a');
 	// Row 1.
 	DrawButton("_Buy", Rectangle(Point(buttonCenterX + buttonOffsetX * -1, rowBaseY + rowOffsetY * 0), buttonSize),
 		ButtonActive('b'), hoverButton == 'b', 'b');
@@ -1460,6 +1468,13 @@ void OutfitterPanel::DrawButtons()
 
 ShopPanel::TransactionResult OutfitterPanel::HandleShortcuts(SDL_Keycode key)
 {
+	if(key == 'a')
+	{
+		// Move the things inside the selected ship.
+		if(ArrangePanel::IsPossible(playerShip))
+			GetUI().Push(new ArrangePanel(player, playerShip->shared_from_this()));
+		return true;
+	}
 	TransactionResult result = false;
 	if(key == 'b')
 	{

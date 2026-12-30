@@ -1,5 +1,6 @@
 /* The ship as a space to move, look and shoot through. Works on a fine grid made from the level's rooms, doors and furniture. */
-function makeSpace(j){
+/* the slow part: which places are solid, and how far it is to the nearest solid thing. needs nothing but the level, so another thread can do it */
+function spaceGrid(j){
  const S=.1,[px,pz,pw,ph]=j.probe,ox=px-1,oz=pz-1,W=Math.ceil((pw+2)/S),H=Math.ceil((ph+2)/S),top=new Float32Array(W*H).fill(9),room=new Int8Array(W*H).fill(-1),ceil=new Float32Array(W*H).fill(3);
  const cell=(x,z)=>{const a=Math.floor((x-ox)/S),b=Math.floor((z-oz)/S);return a<0||b<0||a>=W||b>=H?0:b*W+a};
  j.rooms.forEach((r,i)=>{const P=r.P,xs=P.map(p=>p[0]),zs=P.map(p=>p[1]);for(let b=Math.floor((Math.min(...zs)-oz)/S);b<=(Math.max(...zs)-oz)/S;b++)for(let a=Math.floor((Math.min(...xs)-ox)/S);a<=(Math.max(...xs)-ox)/S;a++){const x=ox+(a+.5)*S,z=oz+(b+.5)*S;let ok=true;for(let k=0;k<P.length&&ok;k++){const p=P[k],q=P[(k+1)%P.length];if((q[0]-p[0])*(z-p[1])-(q[1]-p[1])*(x-p[0])<0)ok=false}if(ok){top[b*W+a]=0;room[b*W+a]=i;ceil[b*W+a]=r.H}}});
@@ -10,16 +11,20 @@ function makeSpace(j){
  const edt=f=>{const g=new Float32Array(W*H),INF=1e9,run=(n,get,set)=>{const v=new Int32Array(n),z=new Float32Array(n+1),q=new Float32Array(n);for(let i=0;i<n;i++)q[i]=get(i);let k=0;v[0]=0;z[0]=-INF;z[1]=INF;for(let i=1;i<n;i++){let s;for(;;){s=((q[i]+i*i)-(q[v[k]]+v[k]*v[k]))/(2*i-2*v[k]);if(s<=z[k]&&k>0)k--;else break}if(s<=z[k]){v[k]=i}else{k++;v[k]=i;z[k]=s}z[k+1]=INF}k=0;for(let i=0;i<n;i++){while(z[k+1]<i)k++;const d=i-v[k];set(i,d*d+q[v[k]])}};
   for(let i=0;i<W*H;i++)g[i]=f(i)?0:1e6;for(let x=0;x<W;x++)run(H,i=>g[i*W+x],(i,v)=>g[i*W+x]=v);for(let y=0;y<H;y++){const o=y*W;run(W,i=>g[o+i],(i,v)=>g[o+i]=v)}for(let i=0;i<W*H;i++)g[i]=Math.sqrt(g[i])*S;return g};
  const out=edt(i=>top[i]>0),inn=edt(i=>top[i]===0),sdf=new Float32Array(W*H);for(let i=0;i<W*H;i++)sdf[i]=top[i]>0?-inn[i]+S/2:out[i]-S/2;
+ return{S,ox,oz,W,H,top,room,ceil,sdf}}
+/* pre: a grid that is ready. old: the space that this one takes the place of, with its doors as they are */
+function makeSpace(j,pre,old){
+ const{S,ox,oz,W,H,top,room,ceil,sdf}=pre||spaceGrid(j),cell=(x,z)=>{const a=Math.floor((x-ox)/S),b=Math.floor((z-oz)/S);return a<0||b<0||a>=W||b>=H?0:b*W+a};
  const dist=(x,z)=>{const a=(x-ox)/S-.5,b=(z-oz)/S-.5,i=Math.floor(a),k=Math.floor(b);if(i<0||k<0||i>=W-1||k>=H-1)return-1;const u=a-i,v=b-k,o=k*W+i;return(sdf[o]*(1-u)+sdf[o+1]*u)*(1-v)+(sdf[o+W]*(1-u)+sdf[o+W+1]*u)*v};
- const doors=j.doors.map(d=>({...d,g:[...d.g].sort((a,b)=>a-b),open:0,want:0}));
+ const doors=old?old.doors:j.doors.map(d=>({...d,g:[...d.g].sort((a,b)=>a-b),open:0,want:0}));
  /* keep a body of radius r out of solid things; closed doors open by themselves */
  const push=(p,r)=>{for(let k=0;k<3;k++){const d=dist(p.x,p.z);if(d>=r)return;const e=.06;let gx=dist(p.x+e,p.z)-dist(p.x-e,p.z),gz=dist(p.x,p.z+e)-dist(p.x,p.z-e);const l=Math.hypot(gx,gz)||1;p.x+=gx/l*(r-d+.001);p.z+=gz/l*(r-d+.001)}};
  /* where a point is, seen from a door: u across the door, v along it */
  const du=(d,x,z)=>d.axis==='x'?x-d.x:z-d.z,dv=(d,x,z)=>d.axis==='x'?z-d.z:x-d.x;
- const posts=[];const block=(p,r)=>{for(const o of posts){const X=p.x-o.x,Z=p.z-o.z,l=Math.hypot(X,Z)||.01,m=r+o.r;if(l<m){p.x=o.x+X/l*m;p.z=o.z+Z/l*m}}for(const d of doors){if(d.open>.7)continue;const u=du(d,p.x,p.z);if(Math.abs(u)>r+.06||Math.abs(dv(d,p.x,p.z))>d.w/2+.12)continue;const n=(u<0?-1:1)*(r+.061);if(d.axis==='x')p.x=d.x+n;else p.z=d.z+n}};
+ const posts=old?old.posts:[];const block=(p,r)=>{for(const o of posts){const X=p.x-o.x,Z=p.z-o.z,l=Math.hypot(X,Z)||.01,m=r+o.r;if(l<m){p.x=o.x+X/l*m;p.z=o.z+Z/l*m}}for(const d of doors){if(d.open>.7)continue;const u=du(d,p.x,p.z);if(Math.abs(u)>r+.06||Math.abs(dv(d,p.x,p.z))>d.w/2+.12)continue;const n=(u<0?-1:1)*(r+.061);if(d.axis==='x')p.x=d.x+n;else p.z=d.z+n}};
  const shutBetween=(ax,az,bx,bz)=>doors.some(d=>{if(d.want)return false;const a=du(d,ax,az),b=du(d,bx,bz);if(a*b>0)return false;const t=a/(a-b||1);return Math.abs(dv(d,ax+(bx-ax)*t,az+(bz-az)*t))<d.w/2+.15});
  const fl0=j.floors,SR=j.rooms.map(r=>/stairs/i.test(r.name)),stOf=(x,z)=>{for(const s of fl0.st){const X=x-s.k*fl0.up;if(X>s.x0&&X<s.x1&&z>s.z0&&z<s.z1)return s}return null},lift=(x,z)=>{const s=stOf(x,z);return s?s.h*Math.min(1,Math.max(0,(x-s.k*fl0.up-s.x0-1.4)/(s.x1-s.x0-3.8))):0};/* distance along a ray to the first solid thing */
- let Hl=null;const ray=(x,y,z,dx,dy,dz,max)=>{const h=Math.hypot(dx,dz)||1e-6;let t=0;while(t<max){const X=x+dx*t,Y=y+dy*t,Z=z+dz*t,i=cell(X,Z);const g=fl0&&SR[room[i]]?lift(X,Z):0;if(Y<=g||Y>=ceil[i]&&!(Hl&&(X-Hl.x)**2+(Z-Hl.z)**2<Hl.r*Hl.r)||top[i]>Y)return t;let s=sdf[i];s=s>S?(s-S*.7)/h:S*.55/Math.max(h,.3);if(dy<-1e-4)s=Math.min(s,Math.max(.03,(Y-g)/-dy));if(g)s=Math.min(s,Math.max(.05,(Y-g)*.8));else if(dy>1e-4)s=Math.min(s,Math.max(.03,(ceil[i]-Y)/dy));if(Y>ceil[i])s=Math.min(s,.12);t+=Math.max(.03,s)}
+ let Hl=old?old.hole:null;const ray=(x,y,z,dx,dy,dz,max)=>{const h=Math.hypot(dx,dz)||1e-6;let t=0;while(t<max){const X=x+dx*t,Y=y+dy*t,Z=z+dz*t,i=cell(X,Z);const g=fl0&&SR[room[i]]?lift(X,Z):0;if(Y<=g||Y>=ceil[i]&&!(Hl&&(X-Hl.x)**2+(Z-Hl.z)**2<Hl.r*Hl.r)||top[i]>Y)return t;let s=sdf[i];s=s>S?(s-S*.7)/h:S*.55/Math.max(h,.3);if(dy<-1e-4)s=Math.min(s,Math.max(.03,(Y-g)/-dy));if(g)s=Math.min(s,Math.max(.05,(Y-g)*.8));else if(dy>1e-4)s=Math.min(s,Math.max(.03,(ceil[i]-Y)/dy));if(Y>ceil[i])s=Math.min(s,.12);t+=Math.max(.03,s)}
   return max};
  const rayDoor=(x,y,z,dx,dy,dz,max)=>{let t=ray(x,y,z,dx,dy,dz,max);for(const d of doors){if(d.open>.55)continue;const q=d.axis==='x'?(d.x-x)/dx:(d.z-z)/dz;if(q>0&&q<t){const l=d.axis==='x'?z+dz*q-d.z:x+dx*q-d.x,g=d.w/2*d.open;if(Math.abs(l)<d.w/2+.1&&Math.abs(l)>g)t=q}}return t};
  const sees=(ax,ay,az,bx,by,bz)=>{if(fl0){ay+=lift(ax,az);by+=lift(bx,bz)}const dx=bx-ax,dy=by-ay,dz=bz-az,l=Math.hypot(dx,dy,dz);if(l<.05)return true;return rayDoor(ax,ay,az,dx/l,dy/l,dz/l,l)>=l-.02};

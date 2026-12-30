@@ -30,4 +30,10 @@ public:
 	static bool Has(const std::string &model);
 	// Check if there is any deck.
 	static bool HasAny();
+
+	// Where the player put the things inside one of his ships. The page writes it, and only
+	// the page can read it. It is empty if everything is where it always was.
+	static std::string Arrangement(const std::string &uuid);
+	// Read a line from the page. Returns false if it is about something else.
+	static bool TakeArrangement(const std::string &uuid, const std::string &line);
 };

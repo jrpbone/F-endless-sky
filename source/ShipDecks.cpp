@@ -100,6 +100,28 @@ namespace {
 		}();
 		return ships;
 	}
+
+	filesystem::path ArrangementsPath()
+	{
+		return Files::Config() / "deck arrangements.txt";
+	}
+
+	map<string, string> &Arrangements()
+	{
+		static map<string, string> all = []()
+		{
+			map<string, string> all;
+			if(Files::Exists(ArrangementsPath()))
+				for(const string &line : Split(Files::Read(ArrangementsPath()), '\n'))
+				{
+					const vector<string> parts = Split(line, '\t');
+					if(parts.size() == 2 && !parts[0].empty() && !parts[1].empty())
+						all[parts[0]] = parts[1];
+				}
+			return all;
+		}();
+		return all;
+	}
 }
 
 
@@ -121,4 +143,40 @@ bool ShipDecks::Has(const string &model)
 bool ShipDecks::HasAny()
 {
 	return !Ships().empty();
+}
+
+
+
+string ShipDecks::Arrangement(const string &uuid)
+{
+	const auto it = Arrangements().find(uuid);
+	return it == Arrangements().end() ? "" : it->second;
+}
+
+
+
+bool ShipDecks::TakeArrangement(const string &uuid, const string &line)
+{
+	static const string KEY = "arrange ";
+	if(!line.starts_with(KEY))
+		return false;
+	string text = line.substr(KEY.size());
+	while(!text.empty() && (text.back() == '\r' || text.back() == '\n'))
+		text.pop_back();
+	if(text == "-")
+		text.clear();
+	if(uuid.empty() || text.size() > 60000 || !ranges::all_of(text,
+			[](unsigned char c) { return isdigit(c) || c == ',' || c == ';' || c == '.' || c == '-' || c == 'k'; }))
+		return true;
+
+	map<string, string> &all = Arrangements();
+	if(text.empty())
+		all.erase(uuid);
+	else
+		all[uuid] = text;
+	string file;
+	for(const auto &[ship, places] : all)
+		file += ship + '\t' + places + '\n';
+	Files::Write(ArrangementsPath(), file);
+	return true;
 }

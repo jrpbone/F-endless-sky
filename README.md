@@ -146,7 +146,6 @@ The first three numbers are the version of the original game, and the last one c
 - [`VERSIONS.md`](VERSIONS.md) says what is new in each release.
 - The branch [`original`](../../tree/original) is the original game that this fork starts from, without any change.
 - The branch [`releases`](../../tree/releases) starts there and has one commit for each release. [Compare them](../../compare/original...releases) to see everything this fork changes.
-- Every release has a tag, such as `v0.11.5.66`.
 - `VERSION` holds the number. Both apps read it.
 
 ## Build

@@ -1,0 +1,6 @@
+dist/
+windows/web/
+windows/*.syso
+android/.gradle/
+android/build/
+android/app/build/

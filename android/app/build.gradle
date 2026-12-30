@@ -1,0 +1,30 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace = "com.jrpbone.shipbuilder"
+    compileSdk 34
+    defaultConfig {
+        applicationId "com.jrpbone.shipbuilder"
+        minSdk 26
+        targetSdk 34
+        versionCode Integer.parseInt(file("../../VERSION").text.trim().replace(".", ""))
+        versionName file("../../VERSION").text.trim()
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    // The pages are the same ones as in the Windows app.
+    sourceSets.main.assets.srcDirs = ["../../web"]
+    androidResources { noCompress 'bin', 'woff2', 'zip', 'webp' }
+    signingConfigs {
+        debug {
+            storeFile file("${System.getProperty('user.home')}/.android/debug.keystore")
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+        }
+    }
+}
+
+repositories { google(); mavenCentral() }

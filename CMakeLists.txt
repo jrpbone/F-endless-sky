@@ -386,10 +386,17 @@ elseif(WIN32)
 	install(FILES copyright DESTINATION .)
 	install(FILES changelog DESTINATION .)
 	install(FILES license.txt DESTINATION .)
+	install(FILES VERSION DESTINATION . RENAME version.txt)
 
 	# NSIS installer configuration.
 	# This can be installed next to the original game, so everything has a name of its own.
 	set(CPACK_PACKAGE_VENDOR "John Ralph P. Bone")
+	# The first three numbers are the version of the original game, the last one counts the releases of this fork.
+	file(STRINGS VERSION BATTLES_VERSION LIMIT_COUNT 1)
+	set(CPACK_PACKAGE_VERSION "${BATTLES_VERSION}")
+	# If the game is there already, go to the same folder again.
+	set(CPACK_NSIS_DEFINES
+		"InstallDirRegKey HKLM 'Software\\\\John Ralph P. Bone\\\\Endless Sky Boarding Battles' ''")
 	set(CPACK_PACKAGE_NAME "Endless Sky Boarding Battles")
 	set(CPACK_PACKAGE_INSTALL_DIRECTORY "Endless Sky Boarding Battles")
 	set(CPACK_PACKAGE_INSTALL_REGISTRY_KEY "Endless Sky Boarding Battles")

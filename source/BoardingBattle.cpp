@@ -1110,6 +1110,8 @@ string BoardingBattle::Snapshot(PlayerInfo &player, const list<shared_ptr<Ship>>
 		<< ',' << (next ? Number(round(Angle(next->Position() - you->GetSystem()->Position()).AbsDegrees())) : "0")
 		<< ',' << player.TravelPlan().size() << "],\"land\":"
 		<< Quote(stellar && stellar->HasValidPlanet() ? stellar->DisplayName() : "");
+	if(const optional<double> gun = Helm::GunPoints(*you))
+		out << ",\"gun\":" << Number(round(*gun * 10.) / 10.);
 
 	// The ships: those that are new are also described.
 	string fresh;

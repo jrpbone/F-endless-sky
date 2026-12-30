@@ -30,17 +30,17 @@ Endless Sky is a 2D space trading and combat game. Start with a small ship, then
 - **Defend your own ship.** When a pirate boards your disabled ship, you fight on your own deck. You start with a pistol, and the rifles hang in the hatch room, first come, first served. Hold the bridge and the reactor, and save your cargo. When you win, their ship leaves a minute later: climb their rope, or walk out through the hole in your wall, and take their ship. You can come back the same way. If you fall, you go on as one of your men. A game rule turns it off.
 - **Fix your ship.** Hold Fix at the cabinet beside your reactor for ten seconds, and a disabled ship flies again with half of its hull.
 - **Walk your ship.** Hold your ship and choose "Walk my ship", or click its picture in the corner on a PC. Look around while everything outside goes on slowly. Pirates who dock find you where you stand. The "Ship mode" button takes you back to the normal view.
-- **Fly from the captain's seat.** The deck shows the real space of the game, whether you walk or sit, and everything moves slowly there. W A S D or the stick flies and steers, and the mouse or a finger only looks around. Space and C (or two buttons) tip the nose up and down, it stays there, and Z goes back to height 0. Focus keeps the nose on an enemy until you turn it off. Plan a route on the star map and jump, land, or board a disabled ship. The autopilot goes on if you leave your seat, and you are back on the deck after you depart. A man runs to each turret when you sit down, and shoots as you order.
+- **Fly from the captain's seat.** The deck shows the real space of the game, whether you walk or sit, and everything moves slowly there. Move the mouse, or drag a finger, and the nose follows your crosshair. W and S drive the engines, A and D still turn, and on a tablet you can use the joystick or switch to arrow keys. Space and C (or two buttons) tip the nose up and down too, and Z goes back to height 0. The yellow mark shows where an enemy will be when your shots arrive: put the ring of your nose on it. Focus keeps your eyes on an enemy, but the aim is yours. V looks around. Click a system on the star map to set the route, as in the normal game, and jump, land, or board a disabled ship. The autopilot goes on if you leave your seat, and you are back on the deck after you depart. A man runs to each turret when you sit down, and shoots as you order.
 - **Fight without leaving the deck.** If somebody boards you while you are on your deck, the ship does not reload: the alarm goes off, your crew runs for the weapons in uniform, spreads out over the rooms and helps where they break in. When you dock at a downed ship, the sergeant briefs everybody, and only then do the men change into their gear. Afterwards you are still on your deck, also when the boarding began in the normal view: sit down, and you fly the ship from there. Only **Ship mode** goes back to the view from above.
 - **Bring your captain back.** If you fall, you go on as one of your men and look like him. When it is over, a mark leads to your body. Pick it up, and you are the captain again.
 - **Main power.** The repair at the reactor brings the hull to 50%, and then the shields charge slowly until they are full. A hit stops that for a moment.
-- **Coolant.** When the reactor runs hot, turn the red wheel beside it. The heat goes out for a minute, even if the ship is overheated. You can also send one of your men: talk to him, use the ship screen, or press the Cool reactor button (U) while you fly.
+- **Coolant.** When the reactor runs hot, turn the red wheel beside it. The heat goes out for a minute, even if the ship is overheated. You can also send one of your men: talk to him, or press the Cool reactor button (U) while you fly.
 - **Your bridge.** On big ships the floor is higher from the door to your seat and lower in front of you, with crew consoles along the walls. Cargo and turret seats stay out of the room where you plan the boardings.
 - **Feel what weapons do.** Ions make the lights flicker, slowing puts ice on your windows, corrosion leaves green spots, and an open shield shows its holes. Scrambled guns jam, heat fills the bridge with orange light, and hits push the whole deck. Enemies show the same effects, with small pictures that say how strong they are. A new button turns on your cloaking device. Game rules change the speed and turn off the height or the effects.
 - **Things to do on board.** Aim at one of your men and right click, or tap him on a tablet, to talk and give orders without any window. Hand out weapons for the next boarding, practice in the shooting range, throw out cargo crates, open the star map, and hail nearby ships from the bridge.
 - **Brig.** Prisoners sit behind bars with a guard at the door, and one of them may change his mind and join you. Everybody keeps his species: a Hai who joins you stays a Hai, in your colors.
 - **Sprint.** Hold Shift on a PC, or slide your thumb onto the lock above the joystick.
-- **Man a turret.** Every turret has a seat in the nearest room. Aim and fire it yourself with the weapon's real damage, energy and ammo. Your crew fires the rest, and every hit counts when you return to space.
+- **Weapons room.** All turret seats stand together in one room. Sit down and you are the turret: you look along your barrels. The white crosshair is as quick as your hand, and the barrels follow at the speed the weapon can really turn. The green frame shows where they point now, and that is where the shots go. The yellow mark shows where to aim. Every shot uses the weapon's real damage, energy and ammo. Your crew fires the rest, and every hit counts when you return to space.
 - **Repair crew.** Hits leave smoking spots on the walls. If you have men on board, they slowly weld your hull while you walk around.
 - **Change ships.** Make a captured ship your own, and choose which cargo comes along.
 - **Short crews.** One spare man is enough to take a captured ship along, but a ship with too few people is hard to fly until you hire more.
@@ -125,11 +125,11 @@ You need Android 5.0 or newer on an ARM device.
 1. Sign in to GitHub and open the [Actions tab](https://github.com/jrpbone/F-endless-mobile/actions).
 2. Open the latest **CI** run that has an **Artifacts** section at the bottom.
 3. Download `endless-mobile-debug-latest.apk` and unzip it to get `app-debug.apk`.
-4. Open `app-debug.apk` on your device and allow the install.
+4. Open `app-debug.apk` on your device and allow the install. If an older version is there, Android updates it and keeps your pilots. If not, it installs the game.
 
-**On a Windows PC:** download `EndlessSky-BoardingBattles-Setup` from the same page, unzip it, and run the installer. It has its own saved games in `%APPDATA%\endless-sky-battles`, so it does not touch the original Endless Sky. The boarding battles need Microsoft Edge WebView2, which is part of Windows 10 and 11. Press **K** in a battle to see the keys.
+**On a Windows PC:** download `EndlessSky-BoardingBattles-Setup` from the same page, unzip it, and run the installer. If the game is there already, take the much smaller `EndlessSky-BoardingBattles-Update` instead. It only holds the files that changed, and your pilots stay. It works from version 0.11.5.65 on. The game has its own saved games in `%APPDATA%\endless-sky-battles`, so it does not touch the original Endless Sky. The boarding battles need Microsoft Edge WebView2, which is part of Windows 10 and 11. Press **K** in a battle to see the keys.
 
-> **Back up your saves first.** This fork uses the same app ID as the original port but a different signing key. You must uninstall the F-Droid version before installing this one, and uninstalling can delete your saves. Later builds may need the same steps.
+> **Back up your saves first.** This fork uses the same app ID as the original port but a different signing key. You must uninstall the F-Droid version before installing this one, and uninstalling can delete your saves. After that, new builds of this fork install as updates.
 
 For the original port, use [F-Droid](https://f-droid.org/packages/com.github.thewierdnut.endless_mobile/).
 
@@ -138,6 +138,16 @@ For the original port, use [F-Droid](https://f-droid.org/packages/com.github.the
 This fork includes the original game's changes up to December 22, 2026 (version 0.11.5-alpha). That is a development version, so back up your saves before updating.
 
 The new controls were tested with simulated touches in a desktop build. Testing on real Android devices is still in progress, so expect some rough edges. Report control problems in [this fork](https://github.com/jrpbone/F-endless-mobile), not to the original projects.
+
+## Versions
+
+The first three numbers are the version of the original game, and the last one counts the releases of this fork. `0.11.5.66` is release 66, made from Endless Sky 0.11.5-alpha.
+
+- [`VERSIONS.md`](VERSIONS.md) says what is new in each release.
+- The branch [`original`](../../tree/original) is the original game that this fork starts from, without any change.
+- The branch [`releases`](../../tree/releases) starts there and has one commit for each release. [Compare them](../../compare/original...releases) to see everything this fork changes.
+- Every release has a tag, such as `v0.11.5.66`.
+- `VERSION` holds the number. Both apps read it.
 
 ## Build
 

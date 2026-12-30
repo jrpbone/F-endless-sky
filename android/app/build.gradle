@@ -2,6 +2,8 @@ plugins {
    id 'com.android.application'
 }
 
+def release = file("../../VERSION").text.trim()
+
 android {
     namespace = "com.github.thewierdnut.endless_mobile"
     compileSdkVersion 30
@@ -14,8 +16,9 @@ android {
         applicationId "com.github.thewierdnut.endless_mobile"
         minSdkVersion 21
         targetSdkVersion 33
-        versionCode 65
-        versionName "0.11.5-alpha-65"
+        // The last number counts the releases of this fork. A higher one installs as an update over a lower one.
+        versionCode release.tokenize(".")[-1].toInteger()
+        versionName release
         externalNativeBuild {
             // ndkBuild {
             //     arguments "APP_PLATFORM=android-18"

@@ -1,0 +1,27 @@
+# Versions
+
+The first three numbers are the version of the original game. The last one counts the releases of this fork.
+Releases up to 65 got their numbers afterwards: when they were built, all of them called themselves 65.
+
+| Version | Date | What is new |
+| --- | --- | --- |
+| 0.11.5.66 | 2026-12-30 | Weapons room with all turret seats, barrels that follow your crosshair, steering with the mouse or a finger, arrow keys on tablets, one click routes on the star map, pictures for every part and every cargo, planets that always stand where the map says, waypoints in every boarding, a proper salute before the briefing, feet that point the right way, a smooth loading screen, and small updates for Windows |
+| 0.11.5.65 | 2026-12-29 | Coolant at the reactor, raised bridge, faces for the crew |
+| 0.11.5.64 | 2026-12-29 | Stay on the deck after every boarding |
+| 0.11.5.63 | 2026-12-29 | Fight on the deck without leaving it, bring your captain back, shields charge after a repair |
+| 0.11.5.62 | 2026-12-29 | Weapon sounds on the deck |
+| 0.11.5.61 | 2026-12-29 | Deck and seat share the real space, weapon effects, focus, cloak, new bridge |
+| 0.11.5.60 | 2026-12-29 | Fly the ship from the captain's seat, with system map, star map, gunners and heights |
+| 0.11.5.59 | 2026-12-29 | Talk and give orders without windows, shooting range, brig, crew keeps its species, sprint |
+| 0.11.5.58 | 2026-12-29 | Turrets, repairs, orders, weapon rack, cargo and hailing on your own deck |
+| 0.11.5.57 | 2026-12-28 | Walk to the ship that boarded you, fix your ship, change ships, walk your ship |
+| 0.11.5.56 | 2026-12-28 | Windows: the battle in full screen |
+| 0.11.5.55 | 2026-12-28 | Only as many boarders are armed as their ship has weapons |
+| 0.11.5.54 | 2026-12-28 | Defend your ship alone too |
+| 0.11.5.53 | 2026-12-28 | Defend your own ship when it is boarded |
+| 0.11.5.52 | 2026-12-28 | Real recorded sounds, the fight goes on outside, windows on every ship |
+| 0.11.5.51 | 2026-12-27 | Boarding battles with voices, squads and stealth |
+| 0.11.5.50 | 2026-12-24 | Formation, protected wrecks, jettison while boarding, crew pay |
+| 0.11.5.49 | 2026-12-23 | The Android port by thewierdnut with new touch controls, on Endless Sky 0.11.5-alpha |
+
+Before that: [Endless Sky 0.11.5-alpha](https://github.com/endless-sky/endless-sky/commit/a7adf423583b4b9b0cdfada68e0a123ea1d8121a), the original game, on the branch `original`.

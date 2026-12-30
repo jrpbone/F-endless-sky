@@ -282,6 +282,8 @@ public class BoardActivity extends Activity
             String path = uri.getPath();
             if (path == null || path.contains(".."))
                 return missing();
+            if (path.startsWith("/decks/"))
+                return deck(path.substring(7));
             if (path.equals("/song/loud") || path.equals("/song/stealth"))
                 return song(request, path.equals("/song/loud"));
             try
@@ -294,6 +296,26 @@ public class BoardActivity extends Activity
             catch (IOException e)
             {
                 Log.w(TAG, "Missing " + path);
+                return missing();
+            }
+        }
+
+        // Decks that came with plugins. The game puts them into its own folder.
+        private WebResourceResponse deck(String name)
+        {
+            File base = getExternalFilesDir(null);
+            File file = new File(new File(base == null ? getFilesDir() : base, "decks"), name);
+            if (!file.exists())
+                file = new File(new File(getFilesDir(), "decks"), name);
+            try
+            {
+                Map<String, String> headers = new HashMap<>();
+                headers.put("Cache-Control", "no-store");
+                return new WebResourceResponse(type(name), null, 200, "OK", headers, new java.io.FileInputStream(file));
+            }
+            catch (IOException e)
+            {
+                Log.w(TAG, "Missing deck " + name);
                 return missing();
             }
         }

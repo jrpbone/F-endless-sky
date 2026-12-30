@@ -67,6 +67,10 @@ private:
 private:
 	PlayerInfo &player;
 	std::function<void()> callback = nullptr;
+	// Some stations have rooms to walk around in. They cover this panel.
+	void OpenStation();
+	bool isInStation = false;
+	bool hasNoStation = false;
 	bool requestedLaunch = false;
 
 	const Planet &planet;

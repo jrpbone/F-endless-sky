@@ -1254,12 +1254,14 @@ void Engine::Draw() const
 	const Interface *hud = GameData::Interfaces().Get("hud");
 
 	// Draw any active planet labels.
-	if(Preferences::Has(Preferences::HUD_PLANET_LABELS))
+	if(Preferences::Has(Preferences::HUD_PLANET_LABELS) && !isStopped)
 		for(const PlanetLabel &label : labels)
 			label.Draw();
 
 	draw[currentDrawBuffer].Draw();
 	batchDraw[currentDrawBuffer].Draw();
+	if(isStopped)
+		return;
 
 	for(const auto &it : statuses)
 	{
@@ -1701,7 +1703,56 @@ void Engine::LocateClick(const Point &point)
 
 
 
-void Engine::EnterSystem()
+void Engine::SetStopped(bool stopped)
+{
+	isStopped = stopped;
+	Refresh();
+}
+
+
+
+bool Engine::IsStopped() const
+{
+	return isStopped;
+}
+
+
+
+double Engine::ViewZoom() const
+{
+	return zoom;
+}
+
+
+
+void Engine::Arrive(const System &system, bool isProtected)
+{
+	player.SetSystemEntry(SystemEntry::JUMP);
+	player.SetSystem(system);
+	EnterSystem(false);
+	hyperspacePercentage = 0.;
+	doFlash = false;
+	if(isProtected)
+		protectedUntil = step + 180;
+	Refresh();
+}
+
+
+
+// Draw everything again, in both of the buffers.
+void Engine::Refresh()
+{
+	for(int i = 0; i < 2; ++i)
+	{
+		Go();
+		Wait();
+		Step(false);
+	}
+}
+
+
+
+void Engine::EnterSystem(bool isNewDay)
 {
 	ai.Clean();
 
@@ -1711,7 +1762,8 @@ void Engine::EnterSystem()
 
 	doEnter = true;
 	doEnterLabels = true;
-	player.AdvanceDate(ui);
+	if(isNewDay)
+		player.AdvanceDate(ui);
 	const Date &today = player.GetDate();
 
 	const System *system = flagship->GetSystem();
@@ -1744,8 +1796,11 @@ void Engine::EnterSystem()
 
 	// Advance the positions of every StellarObject and update politics.
 	// Remove expired bribes, clearance, and grace periods from past fines.
-	GameData::SetDate(today);
-	GameData::StepEconomy();
+	if(isNewDay)
+	{
+		GameData::SetDate(today);
+		GameData::StepEconomy();
+	}
 	// SetDate() clears any bribes from yesterday, so restore any auto-clearance.
 	player.ApplyClearance();
 
@@ -1916,7 +1971,9 @@ void Engine::CalculateStep()
 	const Ship *flagship = player.Flagship();
 	const System *playerSystem = player.GetSystem();
 
-	if(timePaused)
+	if(isStopped)
+		activeCommands.Clear();
+	else if(timePaused)
 	{
 		// Only process player commands and handle mouse clicks.
 		Ship &flag = *player.Flagship();
@@ -1931,7 +1988,7 @@ void Engine::CalculateStep()
 
 	// Draw the objects. Start by figuring out where the view should be centered:
 	Camera newCamera = camera;
-	if(flagship && !timePaused)
+	if(flagship && !timePaused && !isStopped)
 	{
 		if(flagship->IsHyperspacing())
 			hyperspacePercentage = flagship->GetHyperspaceFraction();
@@ -2001,10 +2058,13 @@ void Engine::CalculateStep()
 	for(const shared_ptr<Ship> &ship : ships)
 		if(ship->GetSystem() == playerSystem && ship->HasSprite())
 		{
+			// The ships that go through the rift are drawn over it.
+			if(isStopped && ship->IsYours() && !ship->IsDisabled())
+				continue;
 			if(ship.get() != flagship)
 			{
 				ship->Draw(draw[currentCalcBuffer], visuals);
-				if(!timePaused)
+				if(!timePaused && !isStopped)
 					PlayThrustSounds(ship.get(), true);
 			}
 			else
@@ -3353,6 +3413,10 @@ void Engine::DoCollisions(map<Entity *, vector<EntityCollision>> &entityCollisio
 				// The actual destruction of the minable doesn't happen until the next frame.
 				break;
 		}
+
+		// Whoever comes out of a rift has a moment to look around.
+		if(shipHit && shipHit->IsYours() && step < protectedUntil)
+			continue;
 
 		for(const auto &[damage, gov, provokable, isAccident] : collisions)
 		{

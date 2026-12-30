@@ -147,6 +147,14 @@ public:
 	int GetStep() const;
 	void AddShips(std::list<std::shared_ptr<Ship>> &&added);
 
+	// While the engine is stopped, it only draws what stands still, without the fleet of the player and without
+	// the instruments. Only use these while the engine is waiting.
+	void SetStopped(bool stopped);
+	bool IsStopped() const;
+	double ViewZoom() const;
+	// The fleet of the player is in another system now, and no time has passed.
+	void Arrive(const System &system, bool isProtected);
+
 
 private:
 	class Outline {
@@ -239,7 +247,8 @@ private:
 	// if the clickable radar preference is active.
 	void LocateClick(const Point &point);
 
-	void EnterSystem();
+	void EnterSystem(bool isNewDay = true);
+	void Refresh();
 
 	void CalculateStep();
 	// Calculate things that require the engine not to be paused.
@@ -343,6 +352,10 @@ private:
 	int step = 0;
 	// Count steps for UI elements separately, because they shouldn't be affected by pausing.
 	mutable int uiStep = 0;
+	// Time stands still while the player goes through a rift.
+	bool isStopped = false;
+	// Nothing can hurt the fleet of the player until this step.
+	int protectedUntil = 0;
 	bool timePaused = false;
 
 	std::list<ShipEvent> eventQueue;

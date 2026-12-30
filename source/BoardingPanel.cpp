@@ -43,6 +43,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "Preferences.h"
 #include "Random.h"
 #include "Screen.h"
+#include "Rift.h"
 #include "Ship.h"
 #include "ShipDecks.h"
 #include "ShipEvent.h"
@@ -1968,6 +1969,28 @@ void WalkPanel::Talk()
 		}
 		else if(line == "map")
 			BoardingBattle::Send(BoardingBattle::StarMap(player));
+		else if(line == "rift")
+		{
+			// The deck shows how the ship flies through, and tells when the picture is dark.
+			if(!Rift::IsAvailable(player))
+				continue;
+			const string why = foe || settling || closing || Helm::IsFrozen() ? "Not now." : Rift::WhyNot(player, engine);
+			Helm::Freeze(why.empty());
+			BoardingBattle::Send(why.empty() ? "{\"rift\":\"go\"}" : "{\"rift\":\"no\",\"why\":\"" + why + "\"}");
+		}
+		else if(line == "riftgo")
+		{
+			if(!Helm::IsFrozen())
+				continue;
+			// From the deck, he sees the whole station in front of him.
+			Rift::Travel(player, engine, 3.4);
+			liveStep = engine.GetStep();
+			BoardingBattle::Send(BoardingBattle::Snapshot(player, engine.Ships(), engine.Projectiles(), liveStep,
+				engine.FloatingCargo()));
+			BoardingBattle::Send("{\"rift\":\"there\"}");
+		}
+		else if(line == "riftend")
+			Helm::Freeze(false);
 		else if(!ShipDecks::TakeArrangement(you->UUID().ToString(), line))
 			Helm::Handle(player, engine.Ships(), line);
 	}

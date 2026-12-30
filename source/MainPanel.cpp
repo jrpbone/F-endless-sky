@@ -26,6 +26,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "RadialSelectionPanel.h"
 #include "Weapon.h"
 #include "shader/FillShader.h"
+#include "Rift.h"
 #include "shader/RingShader.h"
 #include "comparators/ByGivenOrder.h"
 #include "CategoryList.h"
@@ -75,6 +76,8 @@ namespace {
 	// many pixels, to open the action wheel.
 	constexpr Uint32 SHIP_MENU_HOLD_TIME = 300;
 	constexpr double SHIP_MENU_DRAG = 20.;
+	// Hold the picture of the ship for this long to open a rift.
+	constexpr Uint32 RIFT_HOLD_TIME = 3000;
 }
 
 
@@ -234,6 +237,18 @@ void MainPanel::StepGame()
 		isActive = false;
 	}
 
+	// Hold the picture of the ship, or the key, to open a rift.
+	if(!isActive || !SDL_GetKeyboardState(nullptr)[SDL_SCANCODE_BACKSLASH])
+		keyTime = 0;
+	if(!isActive)
+		pictureFinger = -1;
+	else if((pictureFinger != -1 && SDL_GetTicks() - pictureTime >= RIFT_HOLD_TIME && Rift::IsAvailable(player))
+			|| (keyTime && SDL_GetTicks() - keyTime >= RIFT_HOLD_TIME))
+	{
+		TryRift();
+		isActive = IsFlying();
+	}
+
 	engine.Step(isActive);
 
 	if(isActive && !engine.IsPaused())
@@ -269,6 +284,9 @@ void MainPanel::Draw()
 	glClear(GL_COLOR_BUFFER_BIT);
 
 	engine.Draw();
+	// While time stands still, only the ships and the stars are there.
+	if(engine.IsStopped())
+		return;
 
 	Information info;
 	GameData::Interfaces().Get("main hud")->Draw(info, this);
@@ -487,7 +505,9 @@ bool MainPanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &command, boo
 	if(player.IsDead())
 		return true;
 
-	if(command.Has(Command::MAP | Command::INFO | Command::MESSAGE_LOG | Command::HAIL | Command::HELP))
+	if(key == SDLK_BACKSLASH && !command && isNewPress && Rift::IsAvailable(player))
+		keyTime = max<Uint32>(1, SDL_GetTicks());
+	else if(command.Has(Command::MAP | Command::INFO | Command::MESSAGE_LOG | Command::HAIL | Command::HELP))
 		show = command;
 	else if (command.Has(Command::HAIL_PLANET))
 		show = command;
@@ -543,15 +563,6 @@ bool MainPanel::Click(int x, int y, MouseButton button, int clicks)
 	// Don't respond to clicks if another panel is active.
 	if(!canClick)
 		return true;
-
-#ifndef __ANDROID__
-	// The picture of the player's ship takes him out of his seat.
-	if(IsOnShipPicture(Point(x, y)) && WalkPanel::IsPossible(player))
-	{
-		WalkShip();
-		return true;
-	}
-#endif
 
 	// Only allow drags that start when clicking was possible.
 	canDrag = true;
@@ -633,14 +644,14 @@ bool MainPanel::FingerDown(int x, int y, int fid)
 	if (isActive)
 	{
 		engine.Wait();
-#ifndef __ANDROID__
+		// The picture of the player's ship takes him out of his seat, as soon as he lifts the finger.
 		// On a computer the mouse counts as a finger.
-		if(IsOnShipPicture(Point(x, y)) && WalkPanel::IsPossible(player))
+		if(pictureFinger == -1 && IsOnShipPicture(Point(x, y)))
 		{
-			WalkShip();
+			pictureFinger = fid;
+			pictureTime = SDL_GetTicks();
 			return true;
 		}
-#endif
 		// The joystick comes first, so that steering with one finger and touching
 		// the screen with another is not mistaken for a pinch.
 		if(engine.JoystickDown(Point(x, y), fid))
@@ -691,6 +702,8 @@ bool MainPanel::FingerMove(int x, int y, int fid)
 	if(engine.JoystickMove(Point(x, y), fid))
 		return true;
 
+	if(fid == pictureFinger)
+		return true;
 	if(fid == escortFinger)
 	{
 		const Point p(x, y);
@@ -726,6 +739,13 @@ bool MainPanel::FingerMove(int x, int y, int fid)
 bool MainPanel::FingerUp(int x, int y, int fid)
 {
 	engine.Wait();
+	if(fid == pictureFinger)
+	{
+		pictureFinger = -1;
+		if(canClick && IsOnShipPicture(Point(x, y)) && WalkPanel::IsPossible(player))
+			WalkShip();
+		return true;
+	}
 	bool isTap = false;
 	if(engine.JoystickUp(fid, isTap))
 	{
@@ -904,6 +924,22 @@ void MainPanel::ShowShipMenu()
 	menu->AddOption("ui/icon_walk", "Walk my ship", [this]() { WalkShip(); }, WalkPanel::IsPossible(player));
 
 	GetUI().Push(menu);
+}
+
+
+
+void MainPanel::TryRift()
+{
+	pictureFinger = -1;
+	keyTime = 0;
+	engine.Wait();
+	if(!Rift::IsAvailable(player))
+		return;
+	const string why = Rift::WhyNot(player, engine);
+	if(why.empty())
+		GetUI().Push(new RiftPanel(player, engine));
+	else
+		Messages::Add({why, GameData::MessageCategories().Get("high")});
 }
 
 

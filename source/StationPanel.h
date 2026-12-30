@@ -1,0 +1,73 @@
+/* StationPanel.h
+Copyright (c) 2026 by the Boarding Battles fork
+
+Endless Sky is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later version.
+
+Endless Sky is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with
+this program. If not, see <https://www.gnu.org/licenses/>.
+*/
+
+#pragma once
+
+#include "Panel.h"
+
+#include <functional>
+#include <memory>
+#include <string>
+#include <vector>
+
+class Outfit;
+class Planet;
+class PlayerInfo;
+class Ship;
+
+
+
+// Some stations have rooms, which come with a plugin like the decks of ships. Whoever lands there walks
+// around in them, and buys and sells things where they are, instead of looking at the usual screens.
+class StationPanel : public Panel {
+public:
+	// The callback is called when the player goes back to his ship to depart.
+	StationPanel(PlayerInfo &player, std::function<void(bool)> callback);
+	virtual ~StationPanel() override;
+
+	// Check if this place has rooms, and if they can be shown.
+	static bool IsPossible(const Planet &planet);
+
+	virtual void Step() override;
+	virtual void Draw() override;
+
+
+protected:
+	virtual bool KeyDown(SDL_Keycode key, Uint16 mod, const Command &command, bool isNewPress) override;
+
+
+private:
+	// The outfitter does the work here too, but nobody sees it.
+	class Counter;
+
+
+private:
+	std::string Request();
+	// Everything that changes when the player buys or sells something.
+	std::string State(const std::string &message, bool isGood);
+	void Handle(const std::string &line);
+	void Trade(const std::string &commodity, int64_t amount);
+	void End(bool isLeaving);
+
+
+private:
+	PlayerInfo &player;
+	std::function<void(bool)> callback;
+	std::shared_ptr<Counter> counter;
+	std::vector<const Outfit *> outfits;
+	std::vector<std::shared_ptr<Ship>> ships;
+	size_t ship = 0;
+	int step = 0;
+};

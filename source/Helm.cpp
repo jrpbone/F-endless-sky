@@ -29,6 +29,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "Weapon.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <deque>
 #include <map>
@@ -45,6 +46,8 @@ namespace {
 	bool hasFight = false;
 	const Panel *seat = nullptr;
 	// How long the deck has been silent. If it is paused, the game waits too.
+	// Since when time stands still.
+	optional<chrono::steady_clock::time_point> frozen;
 	int silence = 0;
 	// The keys that are held down, and those that were only tapped.
 	Command held;
@@ -124,6 +127,7 @@ const Panel *Helm::Seat()
 void Helm::Start(const Panel *panel)
 {
 	isOn = true;
+	frozen.reset();
 	hasFight = false;
 	seat = panel;
 	silence = 0;
@@ -149,6 +153,7 @@ void Helm::Start(const Panel *panel)
 void Helm::Stop(const list<shared_ptr<Ship>> &ships)
 {
 	isOn = false;
+	frozen.reset();
 	manned.clear();
 	for(const shared_ptr<Ship> &ship : ships)
 		ship->SetAltitude(0., 0.);
@@ -348,8 +353,29 @@ void Helm::SetFighting(bool isFighting)
 
 
 
+void Helm::Freeze(bool isFrozen)
+{
+	frozen.reset();
+	if(isFrozen)
+		frozen = chrono::steady_clock::now();
+}
+
+
+
+bool Helm::IsFrozen()
+{
+	// Do not wait forever for a deck that does not answer.
+	if(frozen && chrono::steady_clock::now() - *frozen > chrono::seconds(40))
+		frozen.reset();
+	return frozen.has_value();
+}
+
+
+
 int Helm::Steps()
 {
+	if(IsFrozen())
+		return 0;
 	if(++silence > 45)
 		return 0;
 	const Gamerules &rules = GameData::GetGamerules();

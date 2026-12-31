@@ -64,6 +64,8 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 using namespace std;
 
 namespace {
+	// Where the rift leads that the deck asked for.
+	const System *riftTarget = nullptr;
 	// Where the player stood on his deck when his ship landed.
 	string landedAt;
 	// The deck that the player is on.
@@ -1969,12 +1971,22 @@ void WalkPanel::Talk()
 		}
 		else if(line == "map")
 			BoardingBattle::Send(BoardingBattle::StarMap(player));
-		else if(line == "rift")
+		else if(line == "rift" || line.starts_with("rift "))
 		{
 			// The deck shows how the ship flies through, and tells when the picture is dark.
 			if(!Rift::IsAvailable(player))
 				continue;
-			const string why = foe || settling || closing || Helm::IsFrozen() ? "Not now." : Rift::WhyNot(player, engine);
+			string why = foe || settling || closing || Helm::IsFrozen() ? "Not now." : Rift::WhyNot(player, engine);
+			riftTarget = line.size() > 5 ? GameData::Systems().Find(line.substr(5)) : nullptr;
+			if(riftTarget && !Rift::CanReach(player, riftTarget))
+				why = "You have not been there yet.";
+			if(why.empty() && !riftTarget && Rift::IsThere(player))
+			{
+				// He chooses where it leads.
+				BoardingBattle::Send("{\"rift\":\"pick\",\"to\":\"" + Rift::CameFrom(player)->TrueName() + "\"}");
+				BoardingBattle::Send(BoardingBattle::StarMap(player));
+				continue;
+			}
 			Helm::Freeze(why.empty());
 			BoardingBattle::Send(why.empty() ? "{\"rift\":\"go\"}" : "{\"rift\":\"no\",\"why\":\"" + why + "\"}");
 		}
@@ -1982,8 +1994,8 @@ void WalkPanel::Talk()
 		{
 			if(!Helm::IsFrozen())
 				continue;
-			// From the deck, he sees the whole station in front of him.
-			Rift::Travel(player, engine, 3.4);
+			// From the deck, he sees the whole station in front of him, and his fleet comes out on both sides.
+			Rift::Travel(player, engine, riftTarget, true);
 			liveStep = engine.GetStep();
 			BoardingBattle::Send(BoardingBattle::Snapshot(player, engine.Ships(), engine.Projectiles(), liveStep,
 				engine.FloatingCargo()));

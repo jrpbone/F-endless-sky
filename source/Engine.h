@@ -152,6 +152,8 @@ public:
 	void SetStopped(bool stopped);
 	bool IsStopped() const;
 	double ViewZoom() const;
+	// Look from farther away at once. As soon as time goes on, the view returns to where it was.
+	void SetViewZoom(double value);
 	// The fleet of the player is in another system now, and no time has passed.
 	void Arrive(const System &system, bool isProtected);
 

@@ -15,6 +15,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 
 #pragma once
 
+#include "MapPanel.h"
 #include "Panel.h"
 
 #include "Point.h"
@@ -44,11 +45,40 @@ public:
 	static std::string WhyNot(PlayerInfo &player, const Engine &engine);
 	// The ships that go through the rift, beginning with the flagship.
 	static std::vector<std::shared_ptr<Ship>> Fleet(PlayerInfo &player);
-	// Bring the fleet to the other side, this many times the radius of the station away from it. No time passes. The engine must be waiting.
-	static void Travel(PlayerInfo &player, Engine &engine, double distance = .92);
+	// Bring the fleet to the other side. No time passes. The engine must be waiting.
+	// From the station, it leads to any system that he has visited: to the one that he came from if he
+	// does not choose another one.
+	static void Travel(PlayerInfo &player, Engine &engine, const System *to = nullptr, bool isSeenFromDeck = false);
+	static bool CanReach(const PlayerInfo &player, const System *system);
+	static const System *CameFrom(PlayerInfo &player);
 	// The ships fly to these places while they come out of the rift.
 	static std::vector<Point> Formation(const std::vector<std::shared_ptr<Ship>> &fleet, const Point &center,
-		const Point &forward);
+		const Point &forward, bool isAhead = false);
+};
+
+
+
+// The star map, on which he chooses where the rift leads.
+class RiftMapPanel : public MapPanel {
+public:
+	RiftMapPanel(PlayerInfo &player, Engine &engine);
+
+	virtual void Draw() override;
+
+
+protected:
+	virtual bool KeyDown(SDL_Keycode key, Uint16 mod, const Command &command, bool isNewPress) override;
+	virtual bool Click(int x, int y, MouseButton button, int clicks) override;
+
+
+private:
+	void Go();
+	void Choose(const System *system);
+
+
+private:
+	Engine &engine;
+	bool isWrong = false;
 };
 
 
@@ -56,7 +86,7 @@ public:
 // Time stops, and the fleet flies through a rift. This covers the game until it has arrived.
 class RiftPanel : public Panel {
 public:
-	RiftPanel(PlayerInfo &player, Engine &engine);
+	RiftPanel(PlayerInfo &player, Engine &engine, const System *to = nullptr);
 	virtual ~RiftPanel() override;
 
 	static void Init();
@@ -88,18 +118,27 @@ private:
 	void Begin(Stage next);
 	Pose PoseOf(size_t index) const;
 	double StageLength() const;
-	double Openness() const;
+	// When the rift of this ship opens, when the ship starts, and when all rifts close.
+	double OpensAt(size_t index) const;
+	double StartsAt(size_t index) const;
+	double ShutsAt() const;
+	double Openness(size_t index) const;
 	Point ToScreen(const Point &position) const;
 	double Flash() const;
+	double Burst(size_t index) const;
 	void DrawShips();
 	void AddFlames(const Ship &ship, double flame, DrawList &list) const;
-	void DrawScene(float part);
+	void DrawScene();
+	void DrawFlash();
+	void DrawRifts();
+	void Bind(float part) const;
 	void Skip();
 
 
 private:
 	PlayerInfo &player;
 	Engine &engine;
+	const System *to = nullptr;
 	std::vector<std::shared_ptr<Ship>> fleet;
 	std::vector<Point> starts;
 	std::vector<Point> ends;
@@ -109,11 +148,11 @@ private:
 	// Seconds since the stage began.
 	double time = 0.;
 	int step = 0;
-	// The middle of the view and of the rift, and the direction in which the ships fly.
+	// Every ship has a rift of its own that is just large enough.
+	std::vector<Point> rifts;
+	std::vector<double> sizes;
+	std::vector<Point> headings;
 	Point center;
-	Point rift;
-	Point forward;
 	double zoom = 1.;
-	double size = 100.;
 	int sounds = 0;
 };

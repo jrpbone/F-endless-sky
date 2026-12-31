@@ -1731,6 +1731,16 @@ double Engine::ViewZoom() const
 
 
 
+void Engine::SetViewZoom(double value)
+{
+	zoom.base = value;
+	zoom.modifier = 1.;
+	nextZoom = {};
+	Refresh();
+}
+
+
+
 void Engine::Arrive(const System &system, bool isProtected)
 {
 	player.SetSystemEntry(SystemEntry::JUMP);

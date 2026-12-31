@@ -19,9 +19,11 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include <functional>
 #include <memory>
+#include <sstream>
 #include <string>
 #include <vector>
 
+class Mission;
 class Outfit;
 class Planet;
 class PlayerInfo;
@@ -57,7 +59,12 @@ private:
 	std::string Request();
 	// Everything that changes when the player buys or sells something.
 	std::string State(const std::string &message, bool isGood);
+	void Rooms(std::ostringstream &out);
+	void WriteJob(std::ostringstream &out, const Mission &mission, int index, bool &isFirst) const;
+	int Bunks() const;
+	void FindShips();
 	void Handle(const std::string &line);
+	bool HandleRooms(const std::string &key, std::istringstream &in);
 	void Trade(const std::string &commodity, int64_t amount);
 	void End(bool isLeaving);
 
@@ -67,7 +74,9 @@ private:
 	std::function<void(bool)> callback;
 	std::shared_ptr<Counter> counter;
 	std::vector<const Outfit *> outfits;
+	std::vector<const Ship *> models;
 	std::vector<std::shared_ptr<Ship>> ships;
+	std::vector<std::shared_ptr<Ship>> stored;
 	size_t ship = 0;
 	int step = 0;
 };

@@ -424,7 +424,8 @@ RiftPanel::Pose RiftPanel::PoseOf(size_t index) const
 	const Point side(-forward.Y(), forward.X());
 	pose.position = line + side * ((ends[index] - from).Dot(side) * spread);
 	pose.forward = forward;
-	pose.flame = part <= 0. ? 0. : pow(max(0., 1. - part), .8);
+	// Only the ships that arrive at the station burn like this. On the way back they just fly out.
+	pose.flame = part <= 0. || !Rift::IsThere(player) ? 0. : pow(max(0., 1. - part), .8);
 	return pose;
 }
 

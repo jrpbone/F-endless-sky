@@ -1116,14 +1116,15 @@ int64_t PlayerInfo::Salaries() const
 {
 	const Gamerules &rules = GameData::GetGamerules();
 	if(!rules.MonthlyCrewPay())
-		return 100 * PaidCrew();
+		return 100 * PaidCrew() + 50 * WaitingCrew();
 
 	// A month's pay is divided over its days so that it adds up to exactly the
 	// monthly amount. The day that is being paid for is the one that just ended.
 	const Date day = date + -1;
 	const Date monthStart(1, day.Month(), day.Year());
 	const int64_t monthDays = 32 - (monthStart + 31).Day();
-	const int64_t monthly = PaidCrew() * rules.MonthlyCrewPayAmount();
+	const int64_t monthly = PaidCrew() * rules.MonthlyCrewPayAmount()
+		+ WaitingCrew() * rules.MonthlyCrewPayAmount() / 2;
 	return monthly * day.Day() / monthDays - monthly * (day.Day() - 1) / monthDays;
 }
 
@@ -1147,10 +1148,22 @@ int64_t PlayerInfo::PaidCrew() const
 
 
 
+int64_t PlayerInfo::WaitingCrew() const
+{
+	int64_t crew = conditions.Get("station crew");
+	for(const shared_ptr<Ship> &ship : ships)
+		if(ship->IsParked() && !ship->IsDestroyed() && ship->GetPlanet()
+				&& ship->GetPlanet()->Attributes().contains("rift"))
+			crew += ship->Crew();
+	return max<int64_t>(0, crew);
+}
+
+
+
 // Some of your crew members have died, so they will not be paid for this month.
 void PlayerInfo::LoseCrewPay(int64_t lostCrew)
 {
-	accounts.ForfeitCrewPay(lostCrew, PaidCrew() + lostCrew);
+	accounts.ForfeitCrewPay(lostCrew, PaidCrew() + WaitingCrew() / 2 + lostCrew);
 }
 
 
@@ -1430,6 +1443,19 @@ const Ship *PlayerInfo::GiftShip(const Ship *model, const string &name, const st
 		giftedShips[id].Clone(ships.back()->UUID());
 
 	return ships.back().get();
+}
+
+
+
+shared_ptr<Ship> PlayerInfo::TakeDelivery(const Ship *model, const string &name)
+{
+	AddStockShip(model, name);
+	flagship.reset();
+	depreciation.Buy(*model, date.DaysSinceEpoch(), &stockDepreciation);
+	if(ships.back()->HasBays())
+		displayCarrierHelp = true;
+	UpdateCargoCapacities();
+	return ships.back();
 }
 
 

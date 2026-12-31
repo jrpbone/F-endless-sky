@@ -25,6 +25,8 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "text/Format.h"
 #include "GameData.h"
 #include "shader/FillShader.h"
+#include "Mission.h"
+#include "Mortgage.h"
 #include "Outfit.h"
 #include "OutfitInfoDisplay.h"
 #include "OutfitterPanel.h"
@@ -34,6 +36,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "Screen.h"
 #include "Ship.h"
 #include "ShipDecks.h"
+#include "Shipwright.h"
 #include "Shop.h"
 #include "System.h"
 #include "UI.h"
@@ -178,15 +181,7 @@ string StationPanel::Request()
 	const Sale<Outfit> stock = Seen(player);
 	counter = make_shared<Counter>(player, stock);
 
-	ships.clear();
-	for(const shared_ptr<Ship> &it : player.Ships())
-		if(!it->IsParked() && !it->IsDisabled() && it->GetPlanet() == &planet)
-		{
-			if(it == player.FlagshipPtr())
-				ships.insert(ships.begin(), it);
-			else
-				ships.push_back(it);
-		}
+	FindShips();
 
 	// What is for sale, and what the player has already.
 	set<const Outfit *> all;
@@ -234,6 +229,31 @@ string StationPanel::Request()
 	for(const Trade::Commodity &commodity : GameData::Commodities())
 	{
 		out << (isFirst ? "[" : ",[") << Quote(commodity.name) << ',' << commodity.low << ',' << commodity.high << ']';
+		isFirst = false;
+	}
+	// The ships that he can order, and what they can do.
+	models = Shipwright::Models(player);
+	ranges::sort(models, [](const Ship *a, const Ship *b) { return a->Cost() < b->Cost(); });
+	out << "],\"models\":[";
+	isFirst = true;
+	for(const Ship *model : models)
+	{
+		const Outfit &has = model->Attributes();
+		string description = model->Description();
+		if(description.size() > 420)
+			description = description.substr(0, description.rfind(' ', 420)) + "...";
+		out << (isFirst ? "[" : ",[") << Quote(model->DisplayModelName()) << ',' << Quote(model->TrueModelName())
+			<< ',' << Quote(has.Category()) << ',' << Shipwright::Price(*model) << ',' << Shipwright::Days(*model)
+			<< ',' << (Shipwright::IsSold(*model) ? 1 : 0) << ',' << Quote(Shipwright::Missing(player, *model))
+			<< ',' << Quote(description) << ",[";
+		bool isFirstValue = true;
+		for(const char *name : {"shields", "hull", "required crew", "bunks", "cargo space", "outfit space",
+				"weapon capacity", "engine capacity", "gun ports", "turret mounts"})
+		{
+			out << (isFirstValue ? "" : ",") << Number(model->BaseAttributes().Get(name));
+			isFirstValue = false;
+		}
+		out << "]]";
 		isFirst = false;
 	}
 	string state = State("", true);
@@ -284,8 +304,265 @@ string StationPanel::State(const string &message, bool isGood)
 			<< ',' << (count ? player.GetBasis(commodity.name, count) / count : 0) << ']';
 		isFirst = false;
 	}
-	out << "]}}";
+	out << "],";
+	Rooms(out);
+	out << "}}";
 	return out.str();
+}
+
+
+
+// What the shipyard, the crew bar, the job office and the bank show.
+void StationPanel::Rooms(ostringstream &out)
+{
+	const int today = player.GetDate().DaysSinceEpoch();
+	const Shipwright::Order order = Shipwright::Current(player);
+	out << "\"order\":";
+	if(order.model)
+		out << '[' << Quote(order.model->DisplayModelName()) << ',' << Quote(order.model->TrueModelName())
+			<< ',' << max(0, order.ready - today) << ',' << order.ready - order.start << ',' << order.rest << ']';
+	else
+		out << "null";
+
+	// The ships that wait here with their crew.
+	stored.clear();
+	out << ",\"stored\":[";
+	bool isFirst = true;
+	for(const shared_ptr<Ship> &it : player.Ships())
+		if(it->IsParked() && it->GetPlanet() == player.GetPlanet())
+		{
+			stored.push_back(it);
+			out << (isFirst ? "[" : ",[") << Quote(it->GivenName()) << ',' << Quote(it->DisplayModelName())
+				<< ',' << Quote(it->TrueModelName()) << ',' << it->Crew() << ']';
+			isFirst = false;
+		}
+
+	const Ship *flagship = player.Flagship();
+	const int extra = flagship ? max(0, flagship->Crew() - flagship->RequiredCrew()) : 0;
+	out << "],\"crew\":[" << (flagship ? flagship->Crew() : 0) << ',' << extra << ',' << Bunks()
+		<< ',' << player.Conditions().Get("station crew") << ',' << player.WaitingCrew() << ',' << player.PaidCrew()
+		<< ',' << player.Salaries() << ']';
+
+	out << ",\"jobs\":[";
+	isFirst = true;
+	int index = -1;
+	for(const Mission &mission : player.AvailableJobs())
+	{
+		++index;
+		if(!mission.IsVisible())
+			continue;
+		WriteJob(out, mission, index, isFirst);
+	}
+	out << "],\"mine\":[";
+	isFirst = true;
+	index = -1;
+	for(const Mission &mission : player.Missions())
+	{
+		++index;
+		if(mission.IsVisible())
+			WriteJob(out, mission, index, isFirst);
+	}
+
+	const Account &account = player.Accounts();
+	out << "],\"bank\":[" << account.Prequalify() << ',' << account.CreditScore() << ',' << account.NetWorth()
+		<< ',' << account.CrewPayAccrued() << ',' << account.CrewSalariesOwed() + account.MaintenanceDue() << "],\"loans\":[";
+	isFirst = true;
+	for(const Mortgage &mortgage : account.Mortgages())
+	{
+		out << (isFirst ? "[" : ",[") << Quote(mortgage.GetTypeString()) << ',' << mortgage.Principal()
+			<< ',' << Quote(mortgage.Interest()) << ',' << mortgage.Term() << ',' << mortgage.Payment() << ']';
+		isFirst = false;
+	}
+	out << ']';
+}
+
+
+
+void StationPanel::WriteJob(ostringstream &out, const Mission &mission, int index, bool &isFirst) const
+{
+	const Planet *to = mission.Destination();
+	out << (isFirst ? "[" : ",[") << index << ',' << Quote(mission.DisplayName()) << ',' << Quote(mission.Description())
+		<< ',' << Quote(to ? to->DisplayName() + (to->GetSystem() ? ", " + to->GetSystem()->DisplayName() : "") : "")
+		<< ',' << mission.DisplayedPayment() << ',' << (mission.CanAccept(player) ? 1 : 0)
+		<< ',' << (mission.Deadline() ? mission.Deadline().DaysSinceEpoch() - player.GetDate().DaysSinceEpoch() : -1)
+		<< ',' << mission.CargoSize() << ',' << mission.Passengers() << ']';
+	isFirst = false;
+}
+
+
+
+// How many people still fit on his ships.
+int StationPanel::Bunks() const
+{
+	const Ship *flagship = player.Flagship();
+	return flagship ? max(0, min<int>(flagship->Attributes().Get("bunks") - flagship->Crew(), player.Cargo().BunksFree())) : 0;
+}
+
+
+
+// Everything that does not happen in the outfitter or in the trading hall.
+bool StationPanel::HandleRooms(const string &key, istringstream &in)
+{
+	string say;
+	bool isDone = false;
+	int64_t index = 0;
+	Ship *flagship = player.Flagship();
+	if(key == "order")
+	{
+		if(in >> index && index >= 0 && index < static_cast<int64_t>(models.size()))
+			say = Shipwright::Begin(player, *models[index], isDone);
+	}
+	else if(key == "pickup")
+	{
+		string name;
+		getline(in >> ws, name);
+		say = Shipwright::PickUp(player, name, isDone);
+		FindShips();
+	}
+	else if(key == "cancel")
+		say = Shipwright::Cancel(player, isDone);
+	else if(key == "store")
+	{
+		if(!(in >> index) || index < 0 || index >= static_cast<int64_t>(ships.size()))
+			return true;
+		const shared_ptr<Ship> it = ships[index];
+		// The cargo of all ships is in one place now, and it has to fit without this one.
+		const int space = it->Attributes().Get("cargo space");
+		const int bunks = it->Attributes().Get("bunks") - it->RequiredCrew();
+		if(it.get() == flagship)
+			say = "You need that one to leave, captain.";
+		else if(player.Cargo().Free() < space)
+			say = "First sell some cargo. It does not fit without the hold of the " + it->GivenName() + ".";
+		else if(player.Cargo().Passengers() && player.Cargo().BunksFree() < bunks)
+			say = "Your passengers need the bunks of the " + it->GivenName() + ".";
+		else
+		{
+			player.ParkShip(it.get(), true);
+			isDone = it->IsParked();
+			say = isDone ? "The " + it->GivenName() + " and her crew stay here, for half of their pay." : "She can not stay like this.";
+			FindShips();
+		}
+	}
+	else if(key == "fetch")
+	{
+		if(!(in >> index) || index < 0 || index >= static_cast<int64_t>(stored.size()))
+			return true;
+		const shared_ptr<Ship> it = stored[index];
+		player.ParkShip(it.get(), false);
+		isDone = true;
+		say = "The " + it->GivenName() + " flies with you again.";
+		FindShips();
+	}
+	else if(key == "hire" || key == "fire" || key == "crewout" || key == "crewin")
+	{
+		in >> index;
+		if(!flagship)
+			return true;
+		const int64_t waiting = player.Conditions().Get("station crew");
+		const bool isMore = key == "hire" || key == "crewin";
+		int64_t count = min<int64_t>(index, isMore ? Bunks() : max(0, flagship->Crew() - flagship->RequiredCrew()));
+		if(key == "crewin")
+			count = min(count, waiting);
+		if(count > 0)
+		{
+			flagship->AddCrew(isMore ? count : -count);
+			if(key == "crewout" || key == "crewin")
+				player.Conditions().Set("station crew", waiting + (isMore ? -count : count));
+			player.UpdateCargoCapacities();
+			isDone = true;
+			const string people = count == 1 ? "One" : Format::Number(count);
+			say = people + (key == "hire" ? " more on board." : key == "fire" ? " left your crew." : key == "crewout"
+				? (count == 1 ? " stays here for half of the pay." : " stay here for half of the pay.")
+				: (count == 1 ? " comes with you again." : " come with you again."));
+		}
+		else
+			say = isMore ? (key == "crewin" && !waiting ? "Nobody of yours waits here." : "You have no free bunks.")
+				: "Your ship needs everybody who is on board.";
+	}
+	else if(key == "borrow")
+	{
+		in >> index;
+		const int64_t amount = min(index, player.Accounts().Prequalify());
+		isDone = amount > 0;
+		if(isDone)
+			player.Accounts().AddMortgage(amount);
+		say = isDone ? "You borrowed " + Format::CreditString(amount) + "." : "We can not lend you anything right now.";
+	}
+	else if(key == "pay")
+	{
+		int64_t amount = 0;
+		in >> index >> amount;
+		const auto &loans = player.Accounts().Mortgages();
+		if(index < 0 || index >= static_cast<int64_t>(loans.size()))
+			return true;
+		amount = min({amount, player.Accounts().Credits(), loans[index].Principal()});
+		isDone = amount > 0;
+		if(isDone)
+			player.Accounts().PayExtra(index, amount);
+		say = isDone ? "You paid back " + Format::CreditString(amount) + "." : "You have no money for that.";
+	}
+	else if(key == "payowed")
+	{
+		const int64_t before = player.Accounts().Credits();
+		player.Accounts().PaySalaries(player.Accounts().CrewSalariesOwed());
+		player.Accounts().PayMaintenance(player.Accounts().MaintenanceDue());
+		isDone = player.Accounts().Credits() < before;
+		say = isDone ? "You paid " + Format::CreditString(before - player.Accounts().Credits()) + "." : "You have no money for that.";
+	}
+	else if(key == "job")
+	{
+		in >> index;
+		const auto &jobs = player.AvailableJobs();
+		if(index < 0 || index >= static_cast<int64_t>(jobs.size()))
+			return true;
+		const Mission &mission = *next(jobs.begin(), index);
+		if(!mission.CanAccept(player))
+			say = mission.CargoSize() > player.Cargo().Free() ? "You have no room for that cargo."
+				: mission.Passengers() > player.Cargo().BunksFree() ? "You have no bunks for them." : "You can not take this job right now.";
+		else if(mission.CargoSize() > player.Cargo().Free())
+			say = "You have no room for that cargo. Sell something first.";
+		else if(mission.Passengers() > player.Cargo().BunksFree())
+			say = "You have no bunks for them.";
+		else
+		{
+			say = "The job is yours: " + mission.DisplayName() + ".";
+			player.AcceptJob(mission, GetUI());
+			isDone = true;
+		}
+	}
+	else if(key == "abort")
+	{
+		in >> index;
+		const auto &missions = player.Missions();
+		if(index < 0 || index >= static_cast<int64_t>(missions.size()))
+			return true;
+		const Mission &mission = *next(missions.begin(), index);
+		say = "You gave up the job: " + mission.DisplayName() + ".";
+		player.RemoveMission(Mission::ABORT, mission, GetUI());
+		isDone = true;
+	}
+	else
+		return false;
+	BoardingBattle::Send(State(say, isDone));
+	return true;
+}
+
+
+
+void StationPanel::FindShips()
+{
+	const shared_ptr<Ship> current = ship < ships.size() ? ships[ship] : nullptr;
+	ships.clear();
+	for(const shared_ptr<Ship> &it : player.Ships())
+		if(!it->IsParked() && !it->IsDisabled() && it->GetPlanet() == player.GetPlanet())
+		{
+			if(it == player.FlagshipPtr())
+				ships.insert(ships.begin(), it);
+			else
+				ships.push_back(it);
+		}
+	const auto it = ranges::find(ships, current);
+	ship = it == ships.end() ? 0 : it - ships.begin();
 }
 
 
@@ -295,6 +572,8 @@ void StationPanel::Handle(const string &line)
 	istringstream in(line);
 	string key;
 	in >> key;
+	if(HandleRooms(key, in))
+		return;
 	if(key == "ship")
 	{
 		size_t index = 0;
@@ -311,7 +590,7 @@ void StationPanel::Handle(const string &line)
 		Trade(commodity, amount);
 	}
 	else if(key == "fit" || key == "hold" || key == "sell" || key == "sellhold" || key == "unload" || key == "load"
-		|| key == "keep")
+		|| key == "keep" || key == "buystore")
 	{
 		using Place = OutfitterPanel::OutfitLocation;
 		size_t index = 0;
@@ -338,6 +617,8 @@ void StationPanel::Handle(const string &line)
 			}
 			else if(key == "hold")
 				problem = counter->Move(Place::Shop, Place::Cargo, "load");
+			else if(key == "buystore")
+				problem = counter->Move(Place::Shop, Place::Storage, "store");
 			else if(key == "sell")
 				problem = counter->Move(Place::Ship, Place::Shop, "sell");
 			else if(key == "sellhold")
@@ -353,7 +634,7 @@ void StationPanel::Handle(const string &line)
 		player.UpdateCargoCapacities();
 		const string name = done == 1 ? outfit->DisplayName() : Format::Number(done) + ' ' + outfit->PluralName();
 		const string verb = key == "fit" ? " installed." : key == "hold" || key == "load" ? " loaded into your cargo hold."
-			: key == "unload" || key == "keep" ? " stored here." : " sold.";
+			: key == "unload" || key == "keep" || key == "buystore" ? " stored here." : " sold.";
 		BoardingBattle::Send(State(done ? name + verb : problem, done));
 	}
 }

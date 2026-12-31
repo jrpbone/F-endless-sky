@@ -27,6 +27,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include <vector>
 
 class Engine;
+class Planet;
 class PlayerInfo;
 class Ship;
 class System;
@@ -41,6 +42,8 @@ public:
 	static bool IsAvailable(PlayerInfo &player);
 	// Check if the player is on the other side already.
 	static bool IsThere(PlayerInfo &player);
+	// The place where all rifts lead.
+	static const Planet *Station();
 	// The reason why there can not be a rift right now, or an empty string. The engine must be waiting.
 	static std::string WhyNot(PlayerInfo &player, const Engine &engine);
 	// The ships that go through the rift, beginning with the flagship.

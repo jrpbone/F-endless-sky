@@ -80,7 +80,7 @@ private:
 	// Open the wheel of actions around the player's ship.
 	void ShowShipMenu();
 	// Leave the pilot's seat and walk around in the ship.
-	void WalkShip(const std::string &standing = "");
+	void WalkShip(const std::string &standing = "", bool isOpen = false);
 	// Check if this point is on the picture of the player's ship in the corner.
 	bool IsOnShipPicture(const Point &point) const;
 

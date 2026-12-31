@@ -61,6 +61,10 @@ public:
 	// Time stands still while the ship flies through a rift.
 	static void Freeze(bool isFrozen);
 	static bool IsFrozen();
+	// Nobody flies through the walls of a station. The deck knows how large it is.
+	static void SetWall(const Point &center, double radius);
+	static double WallRadius();
+	static void KeepOut(const std::list<std::shared_ptr<Ship>> &ships, Ship &flagship);
 
 	// The keys that the player holds, or that he has just pressed.
 	static Command TakeKeys(Command &pressed);

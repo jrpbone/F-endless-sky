@@ -37,6 +37,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "Screen.h"
 #include "Ship.h"
 #include "ShipDecks.h"
+#include "StellarObject.h"
 #include "Shipwright.h"
 #include "Shop.h"
 #include "System.h"
@@ -75,6 +76,8 @@ namespace {
 		out << round(value * 100.) / 100.;
 		return out.str();
 	}
+
+	StationPanel::Page kept = StationPanel::Page::NONE;
 
 	// Get the text that the outfitter shows, without drawing it.
 	class Label : public OutfitInfoDisplay {
@@ -129,8 +132,9 @@ public:
 
 
 StationPanel::StationPanel(PlayerInfo &player, function<void(bool)> callback)
-	: player(player), callback(std::move(callback))
+	: player(player), callback(std::move(callback)), isOpen(kept == Page::ARRIVING)
 {
+	kept = Page::NONE;
 	Audio::Pause();
 	SetInterruptible(false);
 	SetIsFullScreen(true);
@@ -152,6 +156,30 @@ bool StationPanel::IsPossible(const Planet &planet)
 
 
 
+const StellarObject *StationPanel::Find(const System &system)
+{
+	for(const StellarObject &object : system.Objects())
+		if(object.HasSprite() && object.HasValidPlanet() && !object.GetPlanet()->IsWormhole() && IsPossible(*object.GetPlanet()))
+			return &object;
+	return nullptr;
+}
+
+
+
+void StationPanel::Keep(Page page)
+{
+	kept = page;
+}
+
+
+
+StationPanel::Page StationPanel::Kept()
+{
+	return kept;
+}
+
+
+
 void StationPanel::Step()
 {
 	// Let the empty screen be drawn first.
@@ -159,7 +187,10 @@ void StationPanel::Step()
 		return;
 	if(step == 3)
 	{
-		BoardingBattle::Open(Request());
+		if(isOpen)
+			BoardingBattle::Enter("{\"port\":" + Request() + "}");
+		else
+			BoardingBattle::Open(Request());
 		return;
 	}
 	istringstream in(BoardingBattle::Receive());
@@ -167,6 +198,13 @@ void StationPanel::Step()
 	{
 		if(!line.empty() && line.back() == '\r')
 			line.pop_back();
+		if(line == "undock")
+		{
+			// The ship lifts off, and the page stays open.
+			kept = Page::LEAVING;
+			End(true);
+			return;
+		}
 		Handle(line);
 	}
 	const string text = BoardingBattle::Poll();

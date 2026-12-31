@@ -70,6 +70,9 @@ namespace {
 	Angle gunAngle;
 	double gunSlope = 0.;
 
+	Point wallCenter;
+	double wallRadius = 0.;
+
 	map<int, weak_ptr<Ship>> known;
 	int lastId = 0;
 	vector<string> notes;
@@ -154,9 +157,48 @@ void Helm::Stop(const list<shared_ptr<Ship>> &ships)
 {
 	isOn = false;
 	frozen.reset();
+	wallRadius = 0.;
 	manned.clear();
 	for(const shared_ptr<Ship> &ship : ships)
 		ship->SetAltitude(0., 0.);
+}
+
+
+
+void Helm::SetWall(const Point &center, double radius)
+{
+	wallCenter = center;
+	wallRadius = radius;
+}
+
+
+
+double Helm::WallRadius()
+{
+	return wallRadius;
+}
+
+
+
+void Helm::KeepOut(const list<shared_ptr<Ship>> &ships, Ship &flagship)
+{
+	if(wallRadius <= 0.)
+		return;
+	for(const shared_ptr<Ship> &it : ships)
+	{
+		if(it->GetSystem() != flagship.GetSystem() || it->IsDestroyed() || it->Zoom() < 1.)
+			continue;
+		const Point out = it->Position() - wallCenter;
+		const double distance = out.Length();
+		const double least = wallRadius + it->Radius();
+		if(distance >= least)
+			continue;
+		const Point unit = distance > 1. ? out / distance : Point(0., 1.);
+		it->SetPosition(wallCenter + unit * least);
+		const double inward = it->Velocity().Dot(unit);
+		if(inward < 0.)
+			it->SetVelocity(it->Velocity() - unit * inward);
+	}
 }
 
 

@@ -147,6 +147,8 @@ public:
 		// The player only moves the things inside his ship, while it is landed.
 		bool isArranging = false;
 		// Whether a plugin has a rift that leads somewhere.
+		std::string station;
+		bool isAtStation = false;
 		bool hasRift = false;
 		// Afterward the player stays on his own deck.
 		bool canStay = false;
@@ -222,6 +224,8 @@ public:
 	static void Send(const std::string &text);
 	// Forget what the deck knows, because it starts to follow the real ships.
 	static void StartLive();
+	// The page that is open already shows something else now.
+	static void Enter(const std::string &request);
 	// Everything that moves right now.
 	static std::string Snapshot(PlayerInfo &player, const std::list<std::shared_ptr<Ship>> &ships,
 		const std::vector<Projectile> &projectiles, int step,

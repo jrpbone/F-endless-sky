@@ -824,6 +824,15 @@ void BoardingBattle::Open(const string &request)
 
 
 
+void BoardingBattle::Enter(const string &request)
+{
+	fight.clear();
+	isWalking = false;
+	Send(request);
+}
+
+
+
 string BoardingBattle::Request(const Ship &you, const Ship &victim, const Setup &setup)
 {
 	const Gamerules &rules = GameData::GetGamerules();
@@ -850,6 +859,8 @@ string BoardingBattle::Request(const Ship &you, const Ship &victim, const Setup 
 		<< (arrangement.empty() ? "" : ",\"arr\":" + Quote(arrangement))
 		<< (setup.isArranging ? ",\"arrange\":1" : "")
 		<< (setup.hasRift ? ",\"rft\":1" : "")
+		<< (setup.station.empty() ? "" : ",\"stn\":" + Quote(setup.station))
+		<< (setup.isAtStation ? ",\"ins\":1" : "")
 		<< (ShipDecks::HasAny() ? ",\"decks\":1" : "")
 		<< ",\"need\":" << max(1, you.RequiredCrew())
 		<< ",\"crew\":" << you.Crew()

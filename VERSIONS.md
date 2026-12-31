@@ -5,6 +5,7 @@ Releases up to 65 got their numbers afterwards: when they were built, all of the
 
 | Version | Date | What is new |
 | --- | --- | --- |
+| 0.11.5.73 | 2026-12-31 | All rooms of the Umbra Fortress are open: a shipyard that builds any ship you have met to order, room for ships and crew that wait there at half pay, a crew bar, a job office, a bank, and shelves for the parts that you store. Long flames only on arrival in Umbra |
 | 0.11.5.72 | 2026-12-31 | Rifts: a plugin can add a place that is on no star map. Hold the picture of your ship for three seconds, or `\` on the deck, and time stops while your fleet flies through a rift. Stations from plugins can be walked through, with an outfitter and a trading hall. The [Umbra Fortress](https://github.com/jrpbone/F-endless-mobile/tree/umbra-plugin) plugin has both |
 | 0.11.5.71 | 2026-12-30 | Move the things inside your ships: carry boxes, tables and lockers on the deck, or press Arrange inside in the outfitter and drag them from above |
 | 0.11.5.70 | 2026-12-30 | Ships from plugins can bring their own decks: walk through them, board them, and defend them, like every other ship. The [Ship Builder](https://github.com/jrpbone/F-endless-mobile/tree/ship-builder), an app of its own, makes such plugins |

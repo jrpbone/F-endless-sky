@@ -166,6 +166,9 @@ public:
 	int64_t Salaries() const;
 	// Get how many crew members are paid, which is everyone except for the player.
 	int64_t PaidCrew() const;
+	// Crew that waits at a station which is the player's own gets half of the pay: the extra crew
+	// that he left there, and everybody on the ships that he stored there.
+	int64_t WaitingCrew() const;
 	// Some of your crew members have died, so they will not be paid for this month.
 	void LoseCrewPay(int64_t lostCrew);
 	// Get the number of days until crew are paid, if they are paid monthly.
@@ -200,6 +203,8 @@ public:
 	// In the case of a gift, return a pointer to the newly instantiated ship.
 	bool BuyShip(const Ship *model, const std::string &name);
 	const Ship *GiftShip(const Ship *model, const std::string &name, const std::string &id);
+	// Get a ship that was built to order, and that he has paid for already.
+	std::shared_ptr<Ship> TakeDelivery(const Ship *model, const std::string &name);
 	void SellShip(const Ship *selected, bool storeOutfits = false);
 	// Take the ship from the player, if a model is specified this will permanently remove outfits in said model,
 	// instead of allowing the player to buy them back by putting them in the stock.

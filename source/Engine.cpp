@@ -62,6 +62,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "ScanType.h"
 #include "Screen.h"
 #include "Ship.h"
+#include "Shipwright.h"
 #include "ship/ShipAICache.h"
 #include "ShipEvent.h"
 #include "ShipJumpNavigation.h"
@@ -510,6 +511,11 @@ void Engine::Step(bool isActive)
 
 	// The calculation thread was paused by MainPanel before calling this function, so it is safe to access things.
 	const shared_ptr<Ship> flagship = player.FlagshipPtr();
+	// Remember which ships he has met. The shipyard of a station of his own can build them.
+	if(flagship && !(step % 90))
+		for(const shared_ptr<Ship> &it : ships)
+			if(it->GetSystem() == flagship->GetSystem() && it->Cloaking() < 1.)
+				Shipwright::Note(player, *it);
 	const StellarObject *playerObject = player.GetStellarObject();
 	if(playerObject)
 		camera.SnapTo(playerObject->Position());

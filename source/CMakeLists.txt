@@ -317,7 +317,9 @@ target_sources(EndlessSkyLib PRIVATE
 	RenderBuffer.cpp
 	RenderBuffer.h
 	Rift.cpp
+	Shipwright.cpp
 	Rift.h
+	Shipwright.h
 	RouteEdge.cpp
 	RouteEdge.h
 	RoutePlan.cpp

@@ -41,3 +41,111 @@ planet "Umbra Fortress"
 		services all
 	security 0
 	"required reputation" 0
+
+
+# Jobs that are only offered here.
+
+mission "Umbra: Crates"
+	job
+	repeat
+	name "Crates without a label to <planet>"
+	description "Bring <cargo> to <destination> by <date>. Nobody asks what is inside, and nobody should. Payment is <payment>."
+	cargo "unmarked crates" 15 30
+	deadline 45
+	to offer
+		random < 70
+	source "Umbra Fortress"
+	destination
+		government "Republic" "Free Worlds" "Syndicate" "Neutral" "Independent"
+	on visit
+		dialog phrase "generic cargo on visit"
+	on complete
+		payment 60000
+		dialog "A man without a name takes the <commodity>, and pays you <payment>."
+
+mission "Umbra: Lamp Oil"
+	job
+	repeat
+	name "Parts for a lighthouse on <planet>"
+	description "Someone on <destination> builds a light like ours. Bring them <cargo> by <date>. Payment is <payment>."
+	cargo "beacon parts" 5 12
+	deadline 40
+	to offer
+		random < 60
+	source "Umbra Fortress"
+	destination
+		government "Republic" "Free Worlds" "Syndicate" "Neutral" "Independent" "Hai"
+	on visit
+		dialog phrase "generic cargo on visit"
+	on complete
+		payment 75000
+		dialog "They unpack the <commodity> with great care, and pay you <payment>."
+
+mission "Umbra: Quiet Passengers"
+	job
+	repeat
+	name "Quiet passengers to <planet>"
+	description "<bunks> people want to go to <destination> by <date>, and they do not want to talk about it. Payment is <payment>."
+	passengers 2 9
+	deadline 45
+	to offer
+		random < 70
+	source "Umbra Fortress"
+	destination
+		government "Republic" "Free Worlds" "Syndicate" "Neutral" "Independent" "Hai"
+	on visit
+		dialog phrase "generic passenger on visit"
+	on complete
+		payment 70000
+		dialog "The passengers leave without a word. On one of the bunks you find <payment>."
+
+mission "Umbra: Hai Goods"
+	job
+	repeat
+	name "Goods for the Hai on <planet>"
+	description "Bring <cargo> to <destination> by <date>. The Hai pay well for things that come out of the dark. Payment is <payment>."
+	cargo "strange stones" 8 20
+	deadline 50
+	to offer
+		random < 60
+	source "Umbra Fortress"
+	destination
+		government "Hai"
+	on visit
+		dialog phrase "generic cargo on visit"
+	on complete
+		payment 85000
+		dialog "A Hai smells at the <commodity>, laughs, and pays you <payment>."
+
+mission "Umbra: Heavy Load"
+	job
+	repeat
+	name "A heavy load to <planet>"
+	description "Bring <cargo> to <destination> by <date>. It is a lot, and it is worth it. Payment is <payment>."
+	cargo "old hull plates" 90 160
+	deadline 50
+	to offer
+		random < 50
+	source "Umbra Fortress"
+	destination
+		government "Republic" "Free Worlds" "Syndicate" "Neutral" "Independent"
+	on visit
+		dialog phrase "generic cargo on visit"
+	on complete
+		payment 150000
+		dialog "The cranes work for hours. Then you get <payment>."
+
+mission "Umbra: One Letter"
+	job
+	repeat
+	name "One letter to <planet>"
+	description "Bring a sealed letter to <destination> by <date>. It weighs nothing, but it has to be you. Payment is <payment>."
+	deadline 35
+	to offer
+		random < 60
+	source "Umbra Fortress"
+	destination
+		government "Republic" "Free Worlds" "Syndicate" "Neutral" "Independent" "Hai"
+	on complete
+		payment 50000
+		dialog "An old woman reads the letter twice. Then she pays you <payment>."

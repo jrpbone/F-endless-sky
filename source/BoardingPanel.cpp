@@ -47,6 +47,8 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "Rift.h"
 #include "Ship.h"
 #include "ShipDecks.h"
+#include "StationPanel.h"
+#include "StellarObject.h"
 #include "ShipEvent.h"
 #include "ShipInfoPanel.h"
 #include "image/Sprite.h"
@@ -1952,6 +1954,11 @@ void WalkPanel::Talk()
 			const string kind = exchange(reading, "");
 			if(kind == "drive 1")
 				SitDown(message);
+			else if(kind == "port")
+			{
+				if(Port(message))
+					return;
+			}
 			else if(kind == "sync")
 				Attack();
 			else
@@ -1963,7 +1970,7 @@ void WalkPanel::Talk()
 					GetUI().Push(next);
 			}
 		}
-		else if(line == "drive 1" || line == "sync" || line == "fight")
+		else if(line == "drive 1" || line == "sync" || line == "fight" || line == "port")
 		{
 			reading = line;
 			message = line == "drive 1" ? "result drive\n" : "";
@@ -2015,6 +2022,8 @@ void WalkPanel::Talk()
 				engine.FloatingCargo()));
 			BoardingBattle::Send("{\"rift\":\"there\"}");
 		}
+		else if(HandleStation(line))
+			continue;
 		else if(line == "riftend")
 			Helm::Freeze(false);
 		else if(!ShipDecks::TakeArrangement(you->UUID().ToString(), line))
@@ -2086,6 +2095,13 @@ BoardingBattle::Setup WalkPanel::DescribeDeck() const
 	setup.salaries = player.Salaries();
 	setup.owed = player.Accounts().CrewSalariesOwed();
 	setup.hasRift = Rift::IsAvailable(player);
+	// The deck loads the rooms of a station before he flies into it.
+	const StellarObject *station = you->GetSystem() ? StationPanel::Find(*you->GetSystem()) : nullptr;
+	setup.isAtStation = station;
+	if(station)
+		setup.station = station->GetPlanet()->TrueName();
+	else if(setup.hasRift && Rift::Station() && StationPanel::IsPossible(*Rift::Station()))
+		setup.station = Rift::Station()->TrueName();
 	setup.standing = standing;
 	setup.noCapture = "This is your own ship.";
 	return setup;
@@ -2229,6 +2245,106 @@ void WalkPanel::SettleWalk(const BoardingBattle::Result &result)
 		Messages::Add({Format::Number(enlisted) + (enlisted == 1 ? " prisoner" : " prisoners") + " joined your crew.",
 			GameData::MessageCategories().Get("normal")});
 	}
+}
+
+
+
+bool WalkPanel::Port(const string &text)
+{
+	const StellarObject *station = you->GetSystem() ? StationPanel::Find(*you->GetSystem()) : nullptr;
+	if(!Helm::IsOn() || foe || settling || closing || !station || you != player.FlagshipPtr() || you->IsDestroyed()
+			|| you->IsDisabled() || player.IsDead() || !station->GetPlanet()->CanLand(*you) || GetUI().Top().get() != this)
+	{
+		Helm::Freeze(false);
+		BoardingBattle::Send("{\"noport\":1}");
+		return false;
+	}
+	const BoardingBattle::Result result(text);
+	you->KeepHull(0.);
+	Helm::Stop(engine.Ships());
+	BoardingBattle::Settle(result, *you);
+	SettleWalk(result);
+	you->SetPosition(station->Position());
+	you->SetVelocity(Point());
+	you->SetTargetStellar(station);
+	you->SetPlanet(station->GetPlanet());
+	player.SetPlanet(station->GetPlanet());
+	landedWhere = Where(player);
+	landedAt = "port";
+	StationPanel::Keep(StationPanel::Page::ARRIVING);
+	GetUI().Pop(this);
+	return true;
+}
+
+
+
+bool WalkPanel::HandleStation(const string &line)
+{
+	istringstream in(line);
+	string key;
+	in >> key;
+	if(key == "hold" || key == "letgo")
+	{
+		// Time stands still while the ship is between the walls of the station.
+		Helm::Freeze(key == "hold");
+		return true;
+	}
+	if(key != "wall" && key != "place")
+		return false;
+	double x = 0.;
+	double y = 0.;
+	double degrees = 0.;
+	double speed = 0.;
+	in >> x;
+	if(key == "wall")
+	{
+		const System *system = you->GetSystem();
+		const StellarObject *station = system ? StationPanel::Find(*system) : nullptr;
+		if(!station)
+		{
+			// The ship is still on its way to it.
+			Helm::SetWall(Point(1e9, 1e9), clamp(x, 0., 1e5));
+			return true;
+		}
+		Helm::SetWall(station->Position(), clamp(x, 0., 1e5));
+		// Whoever is where the station really is begins in front of it.
+		Point out = you->Position() - station->Position();
+		if(out.Length() < x * 1.02)
+		{
+			if(out.Length() < 1.)
+				out = -you->Facing().Unit();
+			out = out.Unit();
+			const vector<shared_ptr<Ship>> fleet = Rift::Fleet(player);
+			const vector<Point> places = Rift::Formation(fleet, station->Position() + out * (x * 1.75 + 250.), -out);
+			for(size_t i = 0; i < fleet.size(); ++i)
+			{
+				fleet[i]->SetPosition(places[i]);
+				fleet[i]->SetVelocity(Point());
+				fleet[i]->SetFacing(Angle(-out));
+			}
+		}
+	}
+	else
+	{
+		in >> y >> degrees >> speed;
+		if(!isfinite(x) || !isfinite(y) || !isfinite(degrees) || !isfinite(speed) || Point(x, y).Length() > 1e5)
+			return true;
+		const Angle facing(degrees);
+		const vector<shared_ptr<Ship>> fleet = Rift::Fleet(player);
+		// The others wait outside, on both sides of the way.
+		const vector<Point> places = Rift::Formation(fleet, Point(x, y), facing.Unit(), true);
+		for(size_t i = 0; i < fleet.size(); ++i)
+		{
+			fleet[i]->SetPosition(places[i]);
+			fleet[i]->SetVelocity(facing.Unit() * clamp(speed, 0., you->MaxVelocity()) * (i ? .5 : 1.));
+			fleet[i]->SetFacing(facing);
+			fleet[i]->SetAltitude(0., 0.);
+		}
+	}
+	liveStep = engine.GetStep();
+	BoardingBattle::Send(BoardingBattle::Snapshot(player, engine.Ships(), engine.Projectiles(), liveStep,
+		engine.FloatingCargo()));
+	return true;
 }
 
 

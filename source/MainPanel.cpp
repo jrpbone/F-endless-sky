@@ -53,6 +53,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "Preferences.h"
 #include "Ship.h"
 #include "ShipEvent.h"
+#include "StationPanel.h"
 #include "StellarObject.h"
 #include "System.h"
 #include "UI.h"
@@ -198,10 +199,36 @@ void MainPanel::StepGame()
 	// If the player landed while he was on the deck, he goes on there.
 	if(string standing = WalkPanel::TakeLanded(); !standing.empty())
 		returnToDeck = std::move(standing);
+	if(StationPanel::Kept() == StationPanel::Page::LEAVING && returnToDeck.empty())
+		returnToDeck = "port";
 	if(isActive && !returnToDeck.empty() && !player.GetPlanet() && player.Flagship()
 			&& player.Flagship()->Zoom() >= 1. && !player.HasAvailableInflightMissions())
 	{
-		WalkShip(exchange(returnToDeck, ""));
+		const bool isLeaving = StationPanel::Kept() == StationPanel::Page::LEAVING;
+		StationPanel::Keep(StationPanel::Page::NONE);
+		if(isLeaving && !WalkPanel::IsPossible(player))
+			BoardingBattle::Cancel();
+		WalkShip(exchange(returnToDeck, ""), isLeaving);
+		isActive = IsFlying();
+	}
+
+	// Somebody wants to talk to him before he sees the hall of the station again.
+	if(StationPanel::Kept() == StationPanel::Page::LEAVING && !player.GetPlanet()
+			&& (player.IsDead() || player.HasAvailableInflightMissions()))
+	{
+		StationPanel::Keep(StationPanel::Page::NONE);
+		BoardingBattle::Cancel();
+	}
+
+	// Whoever wants to land on a station with rooms flies there himself, from the seat on his deck.
+	if(isActive && !Helm::IsOn() && player.Flagship() && !player.GetPlanet()
+			&& player.Flagship()->Commands().Has(Command::LAND) && player.Flagship()->GetTargetStellar()
+			&& player.Flagship()->GetTargetStellar()->GetPlanet() && WalkPanel::IsPossible(player)
+			&& StationPanel::IsPossible(*player.Flagship()->GetTargetStellar()->GetPlanet())
+			&& player.Flagship()->GetTargetStellar()->GetPlanet()->CanLand(*player.Flagship()))
+	{
+		engine.DisengageAutopilot();
+		WalkShip("port");
 		isActive = IsFlying();
 	}
 
@@ -947,13 +974,13 @@ void MainPanel::TryRift()
 
 
 
-void MainPanel::WalkShip(const string &standing)
+void MainPanel::WalkShip(const string &standing, bool isOpen)
 {
 	engine.Wait();
 	if(!WalkPanel::IsPossible(player))
 		return;
 	BoardingBattle::SetScene(engine.Ships());
-	GetUI().Push(new WalkPanel(player, engine, [this](const Government *bribed) { OnBribeCallback(bribed); }, standing));
+	GetUI().Push(new WalkPanel(player, engine, [this](const Government *bribed) { OnBribeCallback(bribed); }, standing, isOpen));
 }
 
 

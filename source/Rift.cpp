@@ -27,6 +27,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "text/FontSet.h"
 #include "text/Font.h"
 #include "Government.h"
+#include "Helm.h"
 #include "opengl.h"
 #include "Planet.h"
 #include "PlayerInfo.h"
@@ -170,6 +171,13 @@ bool Rift::IsAvailable(PlayerInfo &player)
 
 
 
+const Planet *Rift::Station()
+{
+	return Beacon() ? Beacon()->GetPlanet() : nullptr;
+}
+
+
+
 bool Rift::IsThere(PlayerInfo &player)
 {
 	return Home() && player.GetSystem() == Home();
@@ -289,6 +297,9 @@ void Rift::Travel(PlayerInfo &player, Engine &engine, const System *to, bool isS
 		// They come out below the station, on the way to it.
 		forward = Point(.42, -.91).Unit();
 		center = Beacon()->Position() - forward * ((isSeenFromDeck ? 3.4 : .92) * Beacon()->Radius());
+		// From the deck, the station is as large as it really is.
+		if(isSeenFromDeck && Helm::WallRadius() > 0.)
+			center = Beacon()->Position() - forward * max(3.4 * Beacon()->Radius(), Helm::WallRadius() * 1.5 + 900.);
 	}
 
 	player.TravelPlan().clear();

@@ -2207,6 +2207,8 @@ void Engine::CalculateUnpaused(const Ship *flagship, const System *playerSystem)
 	Prune(projectiles);
 	if(Helm::IsOn() && player.Flagship())
 		Helm::Brake(*player.Flagship());
+	if(Helm::IsOn() && player.Flagship())
+		Helm::KeepOut(ships, *player.Flagship());
 	if(Helm::HasHeight())
 	{
 		Helm::StepHeights(ships, flagship, step);

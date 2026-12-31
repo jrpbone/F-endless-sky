@@ -28,6 +28,8 @@ class Outfit;
 class Planet;
 class PlayerInfo;
 class Ship;
+class StellarObject;
+class System;
 
 
 
@@ -41,6 +43,13 @@ public:
 
 	// Check if this place has rooms, and if they can be shown.
 	static bool IsPossible(const Planet &planet);
+	// Get the station in this system that has rooms, if there is one.
+	static const StellarObject *Find(const System &system);
+	// The player flies into the station, and out of it, without leaving the page that he is in. As long
+	// as the page is kept, the next panel goes on in it.
+	enum class Page {NONE, ARRIVING, LEAVING};
+	static void Keep(Page page);
+	static Page Kept();
 
 	virtual void Step() override;
 	virtual void Draw() override;
@@ -79,4 +88,5 @@ private:
 	std::vector<std::shared_ptr<Ship>> stored;
 	size_t ship = 0;
 	int step = 0;
+	bool isOpen = false;
 };

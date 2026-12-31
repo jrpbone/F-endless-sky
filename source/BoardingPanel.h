@@ -331,6 +331,10 @@ private:
 	void End(const std::string &text);
 	// What the player did with his cargo, his ammunition and his prisoners.
 	void SettleWalk(const BoardingBattle::Result &result);
+	// The ship stands in the hall of a station now, and the page stays open. Returns false if that is not possible.
+	bool Port(const std::string &text);
+	// The deck knows where the walls of the station are, and where the ship comes out of its gate.
+	bool HandleStation(const std::string &line);
 	// Two ships are docked, and people fight in one of them.
 	void Knock(const std::shared_ptr<Ship> &ship, bool isRaid);
 	void Attack();

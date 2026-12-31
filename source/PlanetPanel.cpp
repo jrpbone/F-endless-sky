@@ -17,6 +17,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "audio/Audio.h"
 #include "BankPanel.h"
+#include "BoardingBattle.h"
 #include "Command.h"
 #include "Conversation.h"
 #include "ConversationPanel.h"
@@ -106,6 +107,20 @@ void PlanetPanel::Step()
 		return;
 	}
 
+	// He flies out of the station and still looks out of the window of his ship. If there is something
+	// to decide before the ship can take off, he has to see it.
+	if(StationPanel::Kept() == StationPanel::Page::LEAVING && !requestedLaunch)
+	{
+		StationPanel::Keep(StationPanel::Page::NONE);
+		BoardingBattle::Cancel();
+	}
+	// The same is true when he comes in.
+	if(StationPanel::Kept() == StationPanel::Page::ARRIVING && !GetUI().IsTop(this))
+	{
+		StationPanel::Keep(StationPanel::Page::NONE);
+		BoardingBattle::Cancel();
+	}
+
 	// If the previous mission callback resulted in a "launch", take off now.
 	const Ship *flagship = player.Flagship();
 	if(flagship && flagship->CanBeFlagship() && (player.ShouldLaunch() || requestedLaunch))
@@ -140,6 +155,12 @@ void PlanetPanel::Step()
 	{
 		OpenStation();
 		return;
+	}
+	// The page waits for a station that he can not enter.
+	if(!isInStation && StationPanel::Kept() == StationPanel::Page::ARRIVING)
+	{
+		StationPanel::Keep(StationPanel::Page::NONE);
+		BoardingBattle::Cancel();
 	}
 	// Load the thumbnails of all outfits and ships that the player could see while landed here
 	// if they haven't been loaded before or a mission action has just completed and we should

@@ -13,7 +13,7 @@ Start the game again afterwards.
 
 ## The way there
 
-Hold the picture of your ship for three seconds, or hold `\`. It only works while no enemies are near. The same way brings you back to where you left.
+Hold the picture of your ship for three seconds, or hold `\`. It only works while no enemies are near. The same way leads out again: a star map opens, and you choose any system that you have visited (game version 0.11.5.74 or later).
 
 ## In the fortress
 

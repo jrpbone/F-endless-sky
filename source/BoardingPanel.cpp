@@ -39,6 +39,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "MapDetailPanel.h"
 #include "Messages.h"
 #include "Outfit.h"
+#include "Planet.h"
 #include "PlayerInfo.h"
 #include "Preferences.h"
 #include "Random.h"
@@ -68,6 +69,12 @@ namespace {
 	const System *riftTarget = nullptr;
 	// Where the player stood on his deck when his ship landed.
 	string landedAt;
+	// The place and the day of his last landing from the seat of his ship.
+	string landedWhere;
+	string Where(const PlayerInfo &player)
+	{
+		return (player.GetPlanet() ? player.GetPlanet()->TrueName() : "") + ' ' + player.GetDate().ToString();
+	}
 	// The deck that the player is on.
 	WalkPanel *active = nullptr;
 	// Whether the player stays on his deck after a battle that began in space.
@@ -1855,6 +1862,13 @@ string WalkPanel::TakeLanded()
 
 
 
+bool WalkPanel::HasLanded(const PlayerInfo &player)
+{
+	return player.GetPlanet() && landedWhere == Where(player);
+}
+
+
+
 bool WalkPanel::IsPossible(const PlayerInfo &player)
 {
 	const Ship *flagship = player.Flagship();
@@ -2049,6 +2063,7 @@ void WalkPanel::Talk()
 	else if(player.GetPlanet())
 	{
 		hasLanded = true;
+		landedWhere = Where(player);
 		Close("land");
 	}
 	else if(engine.GetStep() != liveStep)
@@ -2070,6 +2085,7 @@ BoardingBattle::Setup WalkPanel::DescribeDeck() const
 	setup.day = player.GetDate().DaysSinceEpoch();
 	setup.salaries = player.Salaries();
 	setup.owed = player.Accounts().CrewSalariesOwed();
+	setup.hasRift = Rift::IsAvailable(player);
 	setup.standing = standing;
 	setup.noCapture = "This is your own ship.";
 	return setup;

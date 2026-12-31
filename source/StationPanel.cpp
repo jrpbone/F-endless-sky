@@ -17,6 +17,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "audio/Audio.h"
 #include "BoardingBattle.h"
+#include "BoardingPanel.h"
 #include "CargoHold.h"
 #include "CategoryList.h"
 #include "CategoryType.h"
@@ -203,7 +204,18 @@ string StationPanel::Request()
 	ostringstream out;
 	out << "{\"station\":" << Quote(planet.TrueName()) << ",\"decks\":1,\"target\":" << Quote(planet.TrueName())
 		<< ",\"name\":" << Quote(planet.DisplayName())
-		<< ",\"captain\":" << Quote(player.FirstName() + ' ' + player.LastName())
+		<< ",\"captain\":" << Quote(player.FirstName() + ' ' + player.LastName());
+	// His own ship stands in the docks, and he can walk through it.
+	if(const Ship *you = player.Flagship())
+	{
+		const string arrangement = ShipDecks::Arrangement(you->UUID().ToString());
+		out << ",\"me\":" << Quote(you->TrueModelName()) << ",\"oname\":" << Quote(you->GivenName())
+			<< ",\"men\":" << you->Crew() << ",\"need\":" << max(1, you->RequiredCrew())
+			<< ",\"flew\":" << (WalkPanel::HasLanded(player) ? 1 : 0);
+		if(!arrangement.empty())
+			out << ",\"arr\":" << Quote(arrangement);
+	}
+	out
 		<< ",\"cats\":[";
 	bool isFirst = true;
 	for(const auto &category : GameData::GetCategory(CategoryType::OUTFIT))
@@ -271,7 +283,8 @@ string StationPanel::State(const string &message, bool isGood)
 	ostringstream out;
 	out << "{\"st\":{\"money\":" << player.Accounts().Credits() << ",\"say\":" << Quote(message)
 		<< ",\"ok\":" << (isGood ? 1 : 0) << ",\"free\":" << player.Cargo().Free() << ",\"used\":" << player.Cargo().Used()
-		<< ",\"ship\":" << ship << ",\"ships\":[";
+		<< ",\"ship\":" << ship
+		<< ",\"me\":" << Quote(player.Flagship() ? player.Flagship()->TrueModelName() : "") << ",\"ships\":[";
 	bool isFirst = true;
 	for(const shared_ptr<Ship> &it : ships)
 	{

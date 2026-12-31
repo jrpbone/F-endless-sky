@@ -146,6 +146,8 @@ public:
 		bool isWalk = false;
 		// The player only moves the things inside his ship, while it is landed.
 		bool isArranging = false;
+		// Whether a plugin has a rift that leads somewhere.
+		bool hasRift = false;
 		// Afterward the player stays on his own deck.
 		bool canStay = false;
 		// What the crew talks about: the day, their salaries, and what is still owed to them.

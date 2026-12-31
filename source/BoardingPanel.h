@@ -310,6 +310,8 @@ public:
 	static Stay Kept();
 	// If the player landed while he was on the deck, get the place where he stood, once.
 	static std::string TakeLanded();
+	// Check if he landed here today from the seat of his ship.
+	static bool HasLanded(const PlayerInfo &player);
 
 	virtual void Step() override;
 	virtual void Draw() override;

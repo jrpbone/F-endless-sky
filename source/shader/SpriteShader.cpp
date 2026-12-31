@@ -36,6 +36,8 @@ namespace {
 	GLint transformI;
 	GLint blurI;
 	GLint clipI;
+	GLint edgeI;
+	GLfloat edge[3] = {0.f, 0.f, 0.f};
 	GLint alphaI;
 	GLint swizzleMatrixI;
 	GLint useSwizzleI;
@@ -67,6 +69,7 @@ void SpriteShader::Init()
 	transformI = shader->Uniform("transform");
 	blurI = shader->Uniform("blur");
 	clipI = shader->Uniform("clip");
+	edgeI = shader->Uniform("edge");
 	alphaI = shader->Uniform("alpha");
 	swizzleMatrixI = shader->Uniform("swizzleMatrix");
 	swizzleMaskI = shader->Uniform("swizzleMask");
@@ -159,6 +162,7 @@ void SpriteShader::Bind()
 		glBindBuffer(GL_ARRAY_BUFFER, vbo);
 		EnableAttribArrays();
 	}
+	glUniform3fv(edgeI, 1, edge);
 
 	GLfloat scale[2] = {2.f / Screen::Width(), -2.f / Screen::Height()};
 	glUniform2fv(scaleI, 1, scale);
@@ -201,6 +205,25 @@ void SpriteShader::Add(const Item &item, bool withBlur)
 	glUniform1f(alphaI, item.alpha);
 
 	glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+}
+
+
+
+void SpriteShader::SetEdge(const Point &position, const Point &direction)
+{
+	if(!direction)
+	{
+		fill(begin(edge), end(edge), 0.f);
+		return;
+	}
+	// The shader counts real pixels, beginning at the bottom.
+	GLint view[4];
+	glGetIntegerv(GL_VIEWPORT, view);
+	const Point unit = direction.Unit();
+	const Point at((position.X() / Screen::Width() + .5) * view[2] + view[0], (.5 - position.Y() / Screen::Height()) * view[3] + view[1]);
+	edge[0] = unit.X();
+	edge[1] = -unit.Y();
+	edge[2] = at.X() * unit.X() - at.Y() * unit.Y();
 }
 
 

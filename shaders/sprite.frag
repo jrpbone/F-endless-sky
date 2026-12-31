@@ -26,6 +26,8 @@ uniform vec2 blur;
 uniform mat4 swizzleMatrix;
 uniform int useSwizzle;
 uniform float alpha;
+// Nothing is drawn beyond this line: x * a + y * b > c.
+uniform highp vec3 edge;
 const int range = 5;
 
 in vec2 fragTexCoord;
@@ -33,6 +35,8 @@ in vec2 fragTexCoord;
 out vec4 finalColor;
 
 void main() {
+	if(dot(gl_FragCoord.xy, edge.xy) > edge.z)
+		discard;
 	float first = floor(frame);
 	float second = mod(ceil(frame), frameCount);
 	float fade = frame - first;

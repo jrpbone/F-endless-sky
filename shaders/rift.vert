@@ -17,13 +17,18 @@ precision highp float;
 
 // Half of the size of the screen.
 uniform vec2 scale;
+uniform vec2 rift;
+uniform float size;
+// Only a rift does not need the whole screen.
+uniform float part;
 
 in vec2 vert;
 out vec2 position;
 out vec2 texCoord;
 
 void main() {
-	position = vec2(vert.x, -vert.y) * scale;
-	texCoord = vert * .5 + .5;
-	gl_Position = vec4(vert, 0, 1);
+	vec2 at = vec2(vert.x, -vert.y);
+	position = part == 1. ? rift + at * size * 2. : at * scale;
+	gl_Position = vec4(position.x / scale.x, -position.y / scale.y, 0, 1);
+	texCoord = gl_Position.xy * .5 + .5;
 }

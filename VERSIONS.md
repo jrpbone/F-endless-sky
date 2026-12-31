@@ -5,6 +5,7 @@ Releases up to 65 got their numbers afterwards: when they were built, all of the
 
 | Version | Date | What is new |
 | --- | --- | --- |
+| 0.11.5.74 | 2026-12-31 | Every ship of the fleet flies through a rift of its own, nose first, and all of them pour out together. Rifts look like the warp: torn open, never the same color, with something moving inside. On the way out of Umbra, the star map lets you choose any system that you have visited |
 | 0.11.5.73 | 2026-12-31 | All rooms of the Umbra Fortress are open: a shipyard that builds any ship you have met to order, room for ships and crew that wait there at half pay, a crew bar, a job office, a bank, and shelves for the parts that you store. Long flames only on arrival in Umbra |
 | 0.11.5.72 | 2026-12-31 | Rifts: a plugin can add a place that is on no star map. Hold the picture of your ship for three seconds, or `\` on the deck, and time stops while your fleet flies through a rift. Stations from plugins can be walked through, with an outfitter and a trading hall. The [Umbra Fortress](https://github.com/jrpbone/F-endless-mobile/tree/umbra-plugin) plugin has both |
 | 0.11.5.71 | 2026-12-30 | Move the things inside your ships: carry boxes, tables and lockers on the deck, or press Arrange inside in the outfitter and drag them from above |

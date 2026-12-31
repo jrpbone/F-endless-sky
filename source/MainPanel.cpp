@@ -936,7 +936,10 @@ void MainPanel::TryRift()
 	if(!Rift::IsAvailable(player))
 		return;
 	const string why = Rift::WhyNot(player, engine);
-	if(why.empty())
+	// From the station, he chooses where it leads.
+	if(why.empty() && Rift::IsThere(player))
+		GetUI().Push(new RiftMapPanel(player, engine));
+	else if(why.empty())
 		GetUI().Push(new RiftPanel(player, engine));
 	else
 		Messages::Add({why, GameData::MessageCategories().Get("high")});

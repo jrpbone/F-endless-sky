@@ -64,4 +64,7 @@ public:
 	static void Bind();
 	static void Add(const Item &item, bool withBlur = false);
 	static void Unbind();
+	// Until this is called again, draw nothing that is beyond this place on the screen, in this direction.
+	// Without a direction, draw everything.
+	static void SetEdge(const Point &position = Point(), const Point &direction = Point());
 };

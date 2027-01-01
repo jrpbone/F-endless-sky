@@ -119,6 +119,10 @@ jobs:
         $new = (Get-Content VERSION).Trim()
         Start-Process ".\$env:OUTPUT.exe" -ArgumentList "/S /D=$dir" -Wait
         if ((Get-Content "$dir\version.txt").Trim() -ne $new) { throw "The install did not work" }
+        # Until 0.11.5.77 the publisher had another name. The update has to find that, too.
+        $moved = $false
+        foreach ($r in "HKLM:\Software", "HKLM:\Software\WOW6432Node", "HKCU:\Software") { if (Test-Path "$r\B1 Systems") { Rename-Item "$r\B1 Systems" "John Ralph P. Bone"; $moved = $true } }
+        if (-not $moved) { throw "The Setup left no trace in the registry" }
         # Make it look old: another version, and a file that is gone in the new one.
         Set-Content "$dir\version.txt" "0.11.5.1"
         Set-Content "$dir\battle\old.txt" "old"

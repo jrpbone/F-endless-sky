@@ -56,6 +56,9 @@ change_setup([=[  noOptionsPage:
 
   ; Is it here already? Look where the last Setup put it, and then in the usual folder.
   ReadRegStr $0 SHCTX "Software\@CPACK_PACKAGE_VENDOR@\@CPACK_PACKAGE_INSTALL_REGISTRY_KEY@" ""
+  StrCmp $0 "" 0 +2
+  ; Until 0.11.5.77 the publisher had another name.
+  ReadRegStr $0 SHCTX "Software\John Ralph P. Bone\@CPACK_PACKAGE_INSTALL_REGISTRY_KEY@" ""
   StrCmp $0 "" usualFolder
   IfFileExists "$0\Endless Sky.exe" 0 usualFolder
   StrCpy $INSTDIR $0

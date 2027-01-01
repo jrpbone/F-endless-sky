@@ -77,19 +77,8 @@ project("Endless Sky" VERSION 0.11.5
 	LANGUAGES CXX)
 
 # Generate the version.
-# Extract the version from the credits.txt
-set(version "")
-file(STRINGS "${CMAKE_SOURCE_DIR}/credits.txt" matched)
-if(matched)
-	string(REGEX MATCH "[0-9]+\\.[0-9]+\\.[0-9]+" version ${matched})
-endif()
-
-# Append the git tag
-execute_process(COMMAND git describe --tags
-						OUTPUT_VARIABLE mobile_version
-						OUTPUT_STRIP_TRAILING_WHITESPACE)
-
-set(ENDLESS_SKY_VERSION "${version}-${mobile_version}")
+# The first three numbers are the version of the original game, the last one counts the releases of this fork.
+file(STRINGS "${CMAKE_SOURCE_DIR}/VERSION" ENDLESS_SKY_VERSION LIMIT_COUNT 1)
 add_definitions(-DENDLESS_SKY_VERSION="${ENDLESS_SKY_VERSION}")
 
 # Find the needed library dependencies.
@@ -390,24 +379,27 @@ elseif(WIN32)
 
 	# NSIS installer configuration.
 	# This can be installed next to the original game, so everything has a name of its own.
-	set(CPACK_PACKAGE_VENDOR "John Ralph P. Bone")
+	set(CPACK_PACKAGE_VENDOR "B1 Systems")
 	# The first three numbers are the version of the original game, the last one counts the releases of this fork.
 	file(STRINGS VERSION BATTLES_VERSION LIMIT_COUNT 1)
 	set(CPACK_PACKAGE_VERSION "${BATTLES_VERSION}")
+	# The folder and the registry key keep the old name, so that an update finds the game.
 	set(CPACK_PACKAGE_NAME "Endless Sky Boarding Battles")
 	set(CPACK_PACKAGE_INSTALL_DIRECTORY "Endless Sky Boarding Battles")
 	set(CPACK_PACKAGE_INSTALL_REGISTRY_KEY "Endless Sky Boarding Battles")
-	set(CPACK_NSIS_PACKAGE_NAME "Endless Sky Boarding Battles")
-	set(CPACK_NSIS_DISPLAY_NAME "Endless Sky Boarding Battles")
+	set(CPACK_NSIS_PACKAGE_NAME "Endless Sky: B1 Enhanced")
+	set(CPACK_NSIS_DISPLAY_NAME "Endless Sky: B1 Enhanced")
 	set(CPACK_NSIS_CREATE_ICONS_EXTRA
-		"CreateShortCut '$DESKTOP\\\\Endless Sky Boarding Battles.lnk' '$INSTDIR\\\\Endless Sky.exe'")
-	set(CPACK_NSIS_DELETE_ICONS_EXTRA "Delete '$DESKTOP\\\\Endless Sky Boarding Battles.lnk'")
+		"Delete '$DESKTOP\\\\Endless Sky Boarding Battles.lnk'
+		Delete '$SMPROGRAMS\\\\$STARTMENU_FOLDER\\\\Endless Sky.lnk'
+		CreateShortCut '$DESKTOP\\\\Endless Sky - B1 Enhanced.lnk' '$INSTDIR\\\\Endless Sky.exe'")
+	set(CPACK_NSIS_DELETE_ICONS_EXTRA "Delete '$DESKTOP\\\\Endless Sky - B1 Enhanced.lnk'")
 	set(CPACK_NSIS_EXECUTABLES_DIRECTORY ".")
 	set(CPACK_NSIS_MUI_FINISHPAGE_RUN "Endless Sky.exe")
 	set(CPACK_GENERATOR "NSIS")
 	set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/license.txt")
 	set(CPACK_NSIS_MENU_LINKS
-		"Endless Sky.exe" "Endless Sky"
+		"Endless Sky.exe" "Endless Sky - B1 Enhanced"
 		"https://github.com/endless-sky/endless-sky/wiki/PlayersManual" "Player's Manual")
 	set(CPACK_NSIS_MUI_ICON "${CMAKE_CURRENT_SOURCE_DIR}/icons/WinApp.ico")
 	set(CPACK_NSIS_INSTALLED_ICON_NAME "Endless Sky.exe")

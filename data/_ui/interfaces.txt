@@ -993,6 +993,10 @@ interface "plugins"
 		dimensions 90 30
 		color medium
 		hover bright
+	visible if "!plugin import"
+	button o "_Open Folder"
+		center -194 210
+		dimensions 160 30
 	visible if "plugin import"
 	# hide the "open plugin folder button" under the import/remove button
 	fill
@@ -1011,12 +1015,12 @@ interface "plugins"
 		dimensions 120 30
 	visible if "show plugins changed"
 	label "Restart to apply changes"
-		from -225 -236
+		from -225 -240
 		align top left
 		color "plugin reload required"
 	visible if "!show plugins changed"
 	label "Installed Plugins:"
-		from -225 -236
+		from -225 -240
 		align top left
 		color bright
 	visible

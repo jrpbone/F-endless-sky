@@ -60,19 +60,8 @@ include_directories(
 add_definitions("-DES_GLES")
 
 # Generate a version string
-# Extract the version from the credits.txt
-set(version "")
-file(STRINGS "${CMAKE_SOURCE_DIR}/../../../credits.txt" matched)
-if(matched)
-	string(REGEX MATCH "[0-9]+\\.[0-9]+\\.[0-9]+" version ${matched})
-endif()
-
-# Append the git tag
-execute_process(COMMAND git describe --tags
-						OUTPUT_VARIABLE mobile_version
-						OUTPUT_STRIP_TRAILING_WHITESPACE)
-
-set(ENDLESS_SKY_VERSION "${version}-${mobile_version}")
+# The first three numbers are the version of the original game, the last one counts the releases of this fork.
+file(STRINGS "${CMAKE_SOURCE_DIR}/../../../VERSION" ENDLESS_SKY_VERSION LIMIT_COUNT 1)
 add_definitions(-DENDLESS_SKY_VERSION="${ENDLESS_SKY_VERSION}")
 
 # This forces vanilla file api

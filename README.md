@@ -1,4 +1,4 @@
-# F-endless-mobile
+# Endless Sky: B1 Enhanced
 
 Endless Sky for Android tablets and phones, with standard game controls: a joystick on the left, action buttons on the right, and an action wheel you open by holding your ship.
 

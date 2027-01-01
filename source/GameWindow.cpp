@@ -202,9 +202,9 @@ bool GameWindow::Init(bool headless)
 
 	// The main window spawns visibly at this point.
 #ifdef ES_USE_SDL3
-	mainWindow = SDL_CreateWindow("Endless Sky", windowWidth, windowHeight, headless ? 0 : flags);
+	mainWindow = SDL_CreateWindow("Endless Sky: B1 Enhanced", windowWidth, windowHeight, headless ? 0 : flags);
 #else
-	mainWindow = SDL_CreateWindow("Endless Sky", SDL_WINDOWPOS_UNDEFINED,
+	mainWindow = SDL_CreateWindow("Endless Sky: B1 Enhanced", SDL_WINDOWPOS_UNDEFINED,
 		SDL_WINDOWPOS_UNDEFINED, windowWidth, windowHeight, headless ? 0 : flags);
 #endif
 

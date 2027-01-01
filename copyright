@@ -5365,3 +5365,9 @@ License: Unsplash
  permission from or attributing the photographer or Unsplash. This
  license does not include the right to compile photos from Unsplash to
  replicate a similar or competing service.
+
+Files:
+ android/app/src/main/assets/battle/out/sh_*.bin
+Copyright: The artists of the ship pictures in images/ship, as listed above
+License: CC-BY-SA-4.0
+Comment: 3D models made after the pictures of the ships (images/ship). Changed: turned into 3D bodies.

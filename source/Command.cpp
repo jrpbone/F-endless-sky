@@ -141,6 +141,7 @@ const Command Command::SHIFT(ONE << 41, "");
 const Command Command::FLEET_FORMATION(ONE << 63, "Fleet: Toggle Formation");
 const Command Command::NEXT_HOSTILE(ONE << 42, "Select next hostile ship");
 const Command Command::NEXT_FRIENDLY(ONE << 43, "Select next friendly ship");
+const Command Command::NEXT_DISABLED(ONE << 45, "Select next disabled ship");
 const Command Command::TAP_TARGET(ONE << 44, "Tap target display");
 const Command Command::HAIL_PLANET(ONE << 62, "Talk to selected planet");
 void Command::InitIcons()
@@ -168,6 +169,7 @@ void Command::InitIcons()
 	iconName[Command::STOP] = "ui/icon_fleet_stop";
 	iconName[Command::NEAREST] = "ui/icon_target";
 	iconName[Command::NEXT_HOSTILE] = "ui/icon_target";
+	iconName[Command::NEXT_DISABLED] = "ui/icon_target_disabled";
 	iconName[Command::NEXT_FRIENDLY] = "ui/icon_target_friendly";
 	iconName[Command::MESSAGE_LOG] = "ui/icon_log";
 	iconName[Command::AFTERBURNER] = "ui/icon_afterburner";

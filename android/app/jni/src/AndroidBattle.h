@@ -106,6 +106,24 @@ public:
 		return result;
 	}
 
+	/// Check if the page waits behind the game, and show it again.
+	bool IsParked()
+	{
+		jmethodID isBattleParked = Method("isBattleParked", "()Z");
+		if (!isBattleParked)
+			return false;
+		bool result = m_env->CallBooleanMethod(m_activity, isBattleParked);
+		return !Failed() && result;
+	}
+	bool Unpark(const std::string &request)
+	{
+		jmethodID unparkBattle = Method("unparkBattle", "(Ljava/lang/String;)Z");
+		if (!unparkBattle)
+			return false;
+		bool result = m_env->CallBooleanMethod(m_activity, unparkBattle, m_env->NewStringUTF(request.c_str()));
+		return !Failed() && result;
+	}
+
 	/// Forget the battle.
 	void Cancel()
 	{

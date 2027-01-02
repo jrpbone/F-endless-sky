@@ -2043,7 +2043,7 @@ interface "planet"
 		align right
 		pad 10 0
 	
-	visible if "can hire crew"
+	visible if "can manage crew"
 	sprite "ui/planet dialog button"
 		center 340 200
 	button h "_Hire Crew"
@@ -2053,7 +2053,7 @@ interface "planet"
 		align right
 		pad 10 0
 	
-	visible
+	visible if "!too many crew"
 	active if "has ship"
 	sprite "ui/planet dialog button"
 		center 340 310
@@ -2063,6 +2063,18 @@ interface "planet"
 		size 18
 		align right
 		pad 10 0
+	# It looks inactive, but it says what is wrong.
+	visible if "too many crew"
+	sprite "ui/planet dialog button"
+		center 340 310
+	button d "_Depart"
+		center 340 310
+		dimensions 140 40
+		size 18
+		align right
+		pad 10 0
+		color dim
+		hover medium
 
 
 
@@ -2319,11 +2331,6 @@ interface "hiring"
 	string "passengers"
 		center 110 200
 		align right
-	
-	label "(Extra crew for your flagship increases your odds of capturing ships,"
-		center 0 290
-	label "and once you capture a ship you need crew members to serve on it.)"
-		center 0 310
 
 
 
@@ -3163,6 +3170,32 @@ interface "main buttons" bottom right
 		center -329.5 -104.5
 		radius 29.5
 
+	customizable "Next disabled"
+	visible if "has disabled"
+	active
+	sprite "ui/round_button_bg"
+		center -329.5 -170.5
+		dimensions 59 59
+	sprite "ui/icon_target_disabled"
+		center -329.5 -170.5
+		dimensions 43.7 43.7
+	button "Select next disabled ship"
+		center -329.5 -170.5
+		radius 29.5
+
+	customizable "Board"
+	visible if "can board"
+	active
+	sprite "ui/round_button_bg"
+		center -329.5 -236.5
+		dimensions 59 59
+	sprite "ui/icon_board"
+		center -329.5 -236.5
+		dimensions 41 41
+	button "Board selected ship"
+		center -329.5 -236.5
+		radius 29.5
+
 	customizable "Next friendly"
 	visible
 	active
@@ -3423,6 +3456,32 @@ interface "main buttons short" bottom right
 	button "Land on planet / station"
 		center -335 35
 		radius 30
+
+	customizable "Next disabled"
+	visible if "has disabled"
+	active
+	sprite "ui/round_button_bg"
+		center -329.5 -170.5
+		dimensions 59 59
+	sprite "ui/icon_target_disabled"
+		center -329.5 -170.5
+		dimensions 43.7 43.7
+	button "Select next disabled ship"
+		center -329.5 -170.5
+		radius 29.5
+
+	customizable "Board"
+	visible if "can board"
+	active
+	sprite "ui/round_button_bg"
+		center -329.5 -236.5
+		dimensions 59 59
+	sprite "ui/icon_board"
+		center -329.5 -236.5
+		dimensions 41 41
+	button "Board selected ship"
+		center -329.5 -236.5
+		radius 29.5
 
 	customizable "Next friendly"
 	visible

@@ -1239,6 +1239,21 @@ list<ShipEvent> &Engine::Events()
 
 
 // Draw a frame.
+// While time stands still, and on the way through hyperspace, there is nothing on the screen but space.
+bool Engine::HasDisabled() const
+{
+	return hasDisabled;
+}
+
+
+
+bool Engine::HidesInterface() const
+{
+	return isStopped || hyperspacePercentage > .05;
+}
+
+
+
 void Engine::Draw() const
 {
 	++uiStep;
@@ -1260,13 +1275,14 @@ void Engine::Draw() const
 	const Interface *hud = GameData::Interfaces().Get("hud");
 
 	// Draw any active planet labels.
-	if(Preferences::Has(Preferences::HUD_PLANET_LABELS) && !isStopped)
+	const bool isBare = HidesInterface();
+	if(Preferences::Has(Preferences::HUD_PLANET_LABELS) && !isBare)
 		for(const PlanetLabel &label : labels)
 			label.Draw();
 
 	draw[currentDrawBuffer].Draw();
 	batchDraw[currentDrawBuffer].Draw();
-	if(isStopped)
+	if(isBare)
 		return;
 
 	for(const auto &it : statuses)
@@ -2006,6 +2022,9 @@ void Engine::CalculateStep()
 	Camera newCamera = camera;
 	if(flagship && !timePaused && !isStopped)
 	{
+		hasDisabled = any_of(ships.begin(), ships.end(), [&flagship](const shared_ptr<Ship> &ship) -> bool {
+				return ship->IsDisabled() && !ship->IsYours() && AI::CanBoard(*flagship, *ship);
+			});
 		if(flagship->IsHyperspacing())
 			hyperspacePercentage = flagship->GetHyperspaceFraction();
 		else
@@ -2641,7 +2660,7 @@ void Engine::HandleKeyboardInputs()
 	// While landing, the target display shows the planet until a ship is targeted.
 	if(activeCommands.Has(Command::LAND))
 		showTargetWhileLanding = false;
-	if(activeCommands.Has(Command::NEXT_HOSTILE | Command::NEXT_FRIENDLY | Command::TARGET | Command::NEAREST))
+	if(activeCommands.Has(Command::NEXT_HOSTILE | Command::NEXT_FRIENDLY | Command::NEXT_DISABLED | Command::TARGET | Command::NEAREST))
 		showTargetWhileLanding = true;
 
 	if(keyDown.Has(Command::PAUSE))

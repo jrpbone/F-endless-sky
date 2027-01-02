@@ -206,11 +206,16 @@ void MainPanel::StepGame()
 	{
 		const bool isLeaving = StationPanel::Kept() == StationPanel::Page::LEAVING;
 		StationPanel::Keep(StationPanel::Page::NONE);
-		if(isLeaving && !WalkPanel::IsPossible(player))
+		const bool isWaiting = BoardingBattle::CanUnpark(*player.Flagship());
+		if((isLeaving || BoardingBattle::IsParked()) && !(WalkPanel::IsPossible(player) && (isLeaving || isWaiting)))
 			BoardingBattle::Cancel();
-		WalkShip(exchange(returnToDeck, ""), isLeaving);
+		WalkShip(exchange(returnToDeck, ""), isLeaving || isWaiting);
 		isActive = IsFlying();
 	}
+
+	// Nobody goes back to that deck.
+	if(isActive && returnToDeck.empty() && !player.GetPlanet() && BoardingBattle::IsParked())
+		BoardingBattle::Cancel();
 
 	// Somebody wants to talk to him before he sees the hall of the station again.
 	if(StationPanel::Kept() == StationPanel::Page::LEAVING && !player.GetPlanet()
@@ -312,7 +317,7 @@ void MainPanel::Draw()
 
 	engine.Draw();
 	// While time stands still, only the ships and the stars are there.
-	if(engine.IsStopped())
+	if(engine.HidesInterface())
 		return;
 
 	Information info;
@@ -405,10 +410,14 @@ void MainPanel::Draw()
 				info.SetCondition("has fleet");
 
 
+			if(engine.HasDisabled())
+				info.SetCondition("has disabled");
 			auto target = player.Flagship()->GetTargetShip();
 			if (target)
 			{
 				info.SetCondition("can hail");
+				if(AI::CanBoard(*player.Flagship(), *target))
+					info.SetCondition("can board");
 				if (player.Flagship()->Attributes().Get("outfit scan power") ||
 				    player.Flagship()->Attributes().Get("cargo scan power"))
 					info.SetCondition("can scan");

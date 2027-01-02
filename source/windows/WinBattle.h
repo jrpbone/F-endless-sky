@@ -32,6 +32,9 @@ public:
 	// Talk to the page while it is open. Every message is one line.
 	static void Send(const std::string &text);
 	static std::string Receive();
+	// Check if the page waits behind the game while the player is on a planet, and show it again.
+	static bool IsParked();
+	static bool Unpark(const std::string &request);
 	// Forget the battle.
 	static void Cancel();
 	// The song that the player chose for loud or stealthy battles, or an empty string.

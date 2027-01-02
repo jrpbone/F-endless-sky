@@ -490,6 +490,10 @@ public:
 	// on its crew size and "crew equivalent" attribute.
 	int CrewValue() const;
 	void AddCrew(int count);
+	// The people of the crew that the player knows, by where they come from. Everybody else was hired by a
+	// port to fill the seats.
+	const std::map<std::string, int> &People() const;
+	void SetPeople(const std::map<std::string, int> &people);
 	// Check if this is a ship that can be used as a flagship.
 	bool CanBeFlagship() const;
 
@@ -889,6 +893,7 @@ private:
 
 	std::optional<int> administrativeCost;
 	int crew = 0;
+	std::map<std::string, int> people;
 	int pilotError = 0;
 	int pilotOkay = 0;
 

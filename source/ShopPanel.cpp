@@ -44,6 +44,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "ScrollVar.h"
 #include "Ship.h"
 #include "image/Sprite.h"
+#include "image/SpriteLoadManager.h"
 #include "image/SpriteSet.h"
 #include "shader/SpriteShader.h"
 #include "text/Truncate.h"
@@ -339,8 +340,13 @@ void ShopPanel::DrawThumbnail(const Drawable &thumbnail, bool animate, const Poi
 			thumbnail.PauseAnimation();
 		SpriteShader::Draw(sprite, center, zoom, swizzle, thumbnail.GetFrame(step));
 	}
-	else if(sprite->HasDimensions())
-		loadingCircle.Draw(center);
+	else
+	{
+		// Whatever came into the hands of the player after he landed has to be loaded now.
+		SpriteLoadManager::LoadDeferred(GetUI().AsyncQueue(), sprite);
+		if(sprite->HasDimensions())
+			loadingCircle.Draw(center);
+	}
 }
 
 

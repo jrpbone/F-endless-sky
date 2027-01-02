@@ -164,6 +164,8 @@ namespace {
 	string received;
 	bool isRunning = false;
 	bool isReady = false;
+	// The page waits behind the game, with everything that it has loaded.
+	bool isParked = false;
 	int crashes = 0;
 	// Every page has a number, so that a late answer for an older one is ignored.
 	int page = 0;
@@ -331,9 +333,24 @@ namespace {
 			SetForegroundWindow(cover);
 	}
 
+	// Hide the page, but keep it.
+	void Park()
+	{
+		controller->put_IsVisible(FALSE);
+		if(cover)
+		{
+			if(GetForegroundWindow() == cover)
+				SetForegroundWindow(window);
+			ShowWindow(cover, SW_HIDE);
+		}
+		if(window)
+			SetFocus(window);
+	}
+
 	void Close()
 	{
 		++page;
+		isParked = false;
 		if(controller)
 		{
 			controller->Close();
@@ -403,8 +420,9 @@ namespace {
 			save = text.substr(1);
 		else if(text[0] == 'd')
 			(received += text.substr(1)) += '\n';
-		else if(text[0] == 'f')
+		else if(text[0] == 'f' || text[0] == 'p')
 		{
+			isParked = text[0] == 'p';
 			// The page cannot be closed while it is still talking. Poll does it.
 			result = text.substr(1);
 			if(result.empty())
@@ -426,7 +444,7 @@ namespace {
 		return "(()=>{const p=t=>chrome.webview.postMessage(t);let s=" + Quote(save) + ";const r=" + Quote(request)
 			+ ";window.ESDesktop=true;window.ESSongs={" + songs + "};window.ESDecks='https://" + Narrow(DECK_HOST)
 			+ "/';window.ESGame={request:()=>r,ready:()=>p('r'),"
-			"save:t=>{s=t||'';p('s'+s)},load:()=>s,finish:t=>p('f'+t),send:t=>p('d'+t),poll:()=>q.splice(0)};const q=[];"
+			"save:t=>{s=t||'';p('s'+s)},load:()=>s,finish:t=>p('f'+t),park:t=>p('p'+t),send:t=>p('d'+t),poll:()=>q.splice(0)};const q=[];"
 			"chrome.webview.addEventListener('message',e=>{if(q.length<900)q.push(e.data)})})()";
 	}
 
@@ -677,7 +695,10 @@ string WinBattle::Poll()
 		return {};
 	if(!result.empty())
 	{
-		Close();
+		if(isParked && controller)
+			Park();
+		else
+			Close();
 		isRunning = false;
 		string done;
 		swap(done, result);
@@ -732,9 +753,49 @@ string WinBattle::Receive()
 
 
 
+bool WinBattle::IsParked()
+{
+	return isParked && !isRunning && controller;
+}
+
+
+
+bool WinBattle::Unpark(const string &text)
+{
+	// It may have crashed while nobody looked at it.
+	if(!IsParked() || (crashes & 0x100))
+		return false;
+	isParked = false;
+	request = text;
+	result.clear();
+	save.clear();
+	received.clear();
+	crashes = 0;
+	isRunning = true;
+	// The game may fill the screen now, or not anymore.
+	if(cover)
+	{
+		ShowWindow(cover, SW_SHOW);
+		if(GetForegroundWindow() == window)
+			SetForegroundWindow(cover);
+	}
+	else
+	{
+		OpenCover();
+		if(cover)
+			controller->put_ParentWindow(cover);
+	}
+	controller->put_IsVisible(TRUE);
+	Fit(true);
+	controller->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+	return true;
+}
+
+
+
 void WinBattle::Cancel()
 {
-	if(!isRunning)
+	if(!isRunning && !isParked)
 		return;
 	Close();
 	isRunning = false;

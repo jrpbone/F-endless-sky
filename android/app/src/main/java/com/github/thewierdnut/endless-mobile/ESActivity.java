@@ -40,6 +40,8 @@ public class ESActivity extends SDLActivity
     // The battle that is being fought, if any. It has a result once it is over.
     static volatile String battleRequest = null;
     static volatile String battleResult = null;
+    // The deck of a player who landed. It waits behind the game, so that it does not load again.
+    static volatile BoardActivity parkedPage = null;
     // How many times this battle was opened without ever getting ready.
     static volatile int battleTries = 0;
     // Where to go on if Android closes the battle, and how often that happened.
@@ -75,8 +77,47 @@ public class ESActivity extends SDLActivity
     }
 
     // Open the battle. The game waits until pollBattle returns something.
+    protected boolean isBattleParked()
+    {
+        return parkedPage != null;
+    }
+
+    // Show the page that waits. If it is gone in the meantime, a new one opens with the same request.
+    protected boolean unparkBattle(String request)
+    {
+        if (parkedPage == null)
+            return false;
+        parkedPage = null;
+        battleResult = null;
+        battleRequest = request;
+        battleTries = 0;
+        battleSave = "";
+        battleCrashes = 0;
+        takeToBattle();
+        receiveBattle();
+        runOnUiThread(new Runnable()
+        {
+            @Override
+            public void run() { showBattle(); }
+        });
+        return true;
+    }
+
+    private void dropParked()
+    {
+        final BoardActivity page = parkedPage;
+        parkedPage = null;
+        if (page != null)
+            runOnUiThread(new Runnable()
+            {
+                @Override
+                public void run() { page.leave(); }
+            });
+    }
+
     protected void startBattle(String request)
     {
+        dropParked();
         battleResult = null;
         battleRequest = request;
         battleTries = 0;
@@ -161,6 +202,7 @@ public class ESActivity extends SDLActivity
     // Forget the battle. The old boarding screen takes over.
     protected void cancelBattle()
     {
+        dropParked();
         battleRequest = null;
         battleResult = null;
     }

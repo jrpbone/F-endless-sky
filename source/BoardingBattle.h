@@ -162,6 +162,8 @@ public:
 		std::string noReturn;
 		// Passengers of the player who take bunks.
 		int guests = 0;
+		// How many of the crew come from where.
+		std::string people;
 	};
 
 	// How the people are shared between two ships after one was captured.
@@ -240,6 +242,12 @@ public:
 	static bool IsCovering();
 	// Stop waiting for the battle.
 	static void Cancel();
+	// The player landed, and the page of his deck waits behind the game until he takes off again. It can only
+	// go on if he still has the same ship with the same rooms.
+	static bool IsParked();
+	static void KeepParked(const Ship &you);
+	static bool CanUnpark(const Ship &you);
+	static void Unpark(const Ship &you, const Setup &setup);
 	// The music of loud and of stealthy battles is a song that the player chose from his
 	// device. Get its name, or an empty string if there is none.
 	static const std::string &Song(bool isLoud);

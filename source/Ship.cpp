@@ -868,6 +868,8 @@ void Ship::Load(const DataNode &node, const ConditionsStore *playerConditions)
 			cargo.Load(child);
 		else if(key == "crew" && hasValue)
 			crew = static_cast<int>(child.Value(1));
+		else if(key == "people" && child.Size() >= 3)
+			people[child.Token(1)] = max<int>(0, child.Value(2));
 		else if(key == "fuel" && hasValue)
 			levels.fuel = child.Value(1);
 		else if(key == "shields" && hasValue)
@@ -1389,6 +1391,9 @@ void Ship::Save(DataWriter &out) const
 
 		cargo.Save(out);
 		out.Write("crew", crew);
+		for(const auto &[race, count] : people)
+			if(count > 0)
+				out.Write("people", race, count);
 		out.Write("fuel", levels.fuel);
 		out.Write("shields", levels.shields);
 		out.Write("hull", levels.hull);
@@ -3990,6 +3995,20 @@ int Ship::CrewValue() const
 void Ship::AddCrew(int count)
 {
 	crew = min(crew + count, cache.bunks);
+}
+
+
+
+const map<string, int> &Ship::People() const
+{
+	return people;
+}
+
+
+
+void Ship::SetPeople(const map<string, int> &people)
+{
+	this->people = people;
 }
 
 

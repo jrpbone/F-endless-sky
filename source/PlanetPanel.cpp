@@ -129,6 +129,9 @@ void PlanetPanel::Step()
 		return;
 	}
 
+	// Whoever lost his ship goes on board of the next one.
+	player.BoardAshore();
+
 	// Determine which shops are conditionally available.
 	// This needs to wait until the first Step call instead of being
 	// done in the constructor because the constructor is created
@@ -260,7 +263,7 @@ void PlanetPanel::Draw()
 		if(port.HasService(Port::ServicesType::JobBoard))
 			info.SetCondition("has job board");
 		if(port.HasService(Port::ServicesType::HireCrew))
-			info.SetCondition("can hire crew");
+			info.SetCondition("can manage crew");
 		if(port.HasService(Port::ServicesType::Trading) && system.HasTrade())
 			info.SetCondition("has trade");
 		if(planet.HasNamedPort())
@@ -274,6 +277,13 @@ void PlanetPanel::Draw()
 
 		if(hasOutfitter)
 			info.SetCondition("has outfitter");
+	}
+
+	// Somebody has to go, but the player decides who.
+	if(flagship && !CrewProblem().empty())
+	{
+		info.SetCondition("can manage crew");
+		info.SetCondition("too many crew");
 	}
 
 	const Interface *ui = GameData::Interfaces().Get("planet");
@@ -325,6 +335,12 @@ bool PlanetPanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &command, b
 	}
 	else if(key == 'd' && flagship && flagship->CanBeFlagship())
 	{
+		const string problem = CrewProblem();
+		if(!problem.empty())
+		{
+			GetUI().Push(DialogPanel::Info(problem));
+			return true;
+		}
 		requestedLaunch = true;
 		return true;
 	}
@@ -361,7 +377,8 @@ bool PlanetPanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &command, b
 		GetUI().Push(new MissionPanel(player));
 		return true;
 	}
-	else if(key == 'h' && hasAccess && planet.GetPort().HasService(Port::ServicesType::HireCrew))
+	else if(key == 'h' && ((hasAccess && planet.GetPort().HasService(Port::ServicesType::HireCrew))
+			|| !CrewProblem().empty()))
 		selectedPanel = hiring;
 	else
 		return false;
@@ -392,6 +409,38 @@ void PlanetPanel::Resize()
 {
 	const Interface &planetInterface = *GameData::Interfaces().Get("planet");
 	description->SetRect(planetInterface.GetBox("content"));
+}
+
+
+
+string PlanetPanel::CrewProblem() const
+{
+	const Ship *flagship = player.Flagship();
+	if(!flagship)
+		return "";
+	const int waiting = player.AshoreCount();
+	if(waiting)
+	{
+		string who;
+		for(const auto &[race, count] : player.Ashore())
+			who += (who.empty() ? "" : ", ") + to_string(count) + " " + race;
+		return Format::Number(waiting) + (waiting == 1 ? " member" : " members") + " of your crew (" + who
+			+ ") can not come along, because the " + flagship->GivenName() + " has no free bunk for "
+			+ (waiting == 1 ? "him" : "them") + ".\n\nGet a ship with more bunks, or let somebody go under Hire Crew.";
+	}
+	// The passengers of missions need bunks too. Until now, the crew was sent away for them without a question.
+	int bunks = 0;
+	for(const shared_ptr<Ship> &ship : player.Ships())
+		if(!ship->IsParked() && !ship->IsDisabled() && ship->GetSystem() == player.GetSystem())
+			bunks += static_cast<int>(ship->Attributes().Get("bunks"))
+				- (ship.get() == flagship ? max(ship->Crew(), ship->RequiredCrew()) : ship->RequiredCrew());
+	const int missing = player.Cargo().Passengers() - max(0, bunks);
+	const int extra = flagship->Crew() - flagship->RequiredCrew();
+	if(missing > 0 && extra >= missing)
+		return "Your passengers need " + Format::Number(missing) + (missing == 1 ? " more bunk" : " more bunks")
+			+ ", and your crew sleeps in all of them.\n\nLet " + (missing == 1 ? "somebody" : Format::Number(missing) + " people")
+			+ " go under Hire Crew, or get a ship with more bunks.";
+	return "";
 }
 
 

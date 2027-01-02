@@ -283,6 +283,8 @@ void Helm::Handle(PlayerInfo &player, const list<shared_ptr<Ship>> &ships, const
 			tapped.push_back(Command::CLOAK);
 		else if(action == "hostile")
 			tapped.push_back(Command::NEXT_HOSTILE);
+		else if(action == "disabled")
+			tapped.push_back(Command::NEXT_DISABLED);
 		else if(action == "friendly")
 			tapped.push_back(Command::NEXT_FRIENDLY);
 		else if(action == "target")

@@ -35,7 +35,7 @@ system "Umbra"
 planet "Umbra Fortress"
 	attributes "rift" "station" "umbra"
 	landscape "land/umbra"
-	description `There is nothing here but darkness, and one light. The star fortress has hung in this place for longer than anybody remembers, and it is yours.`
+	description `You switch off the map. It is no use out here anyway. Then somebody on the bridge points at the window, and there she is: eight arms of old grey stone and steel, and one lamp on top that nobody has ever seen go out. Harlan is on the radio before you can say a word. "You are late," he says. "Coffee is cold. Bring her in."`
 	port "The Great Hall"
 		recharges all
 		services all
@@ -49,7 +49,7 @@ mission "Umbra: Crates"
 	job
 	repeat
 	name "Crates without a label to <planet>"
-	description "Bring <cargo> to <destination> by <date>. Nobody asks what is inside, and nobody should. Payment is <payment>."
+	description "Get <cargo> to <destination> by <date>. Nils says he has no idea what is in them. Nils is a bad liar. Pays <payment>."
 	cargo "unmarked crates" 15 30
 	deadline 45
 	to offer
@@ -61,13 +61,13 @@ mission "Umbra: Crates"
 		dialog phrase "generic cargo on visit"
 	on complete
 		payment 60000
-		dialog "A man without a name takes the <commodity>, and pays you <payment>."
+		dialog "A man in a grey coat counts the <commodity> twice, signs with an X and hands you <payment>. He never looks up."
 
 mission "Umbra: Lamp Oil"
 	job
 	repeat
 	name "Parts for a lighthouse on <planet>"
-	description "Someone on <destination> builds a light like ours. Bring them <cargo> by <date>. Payment is <payment>."
+	description "Some mad fellow on <destination> wants to build a lamp like ours. Ilse likes him. Bring him <cargo> by <date> and he pays <payment>."
 	cargo "beacon parts" 5 12
 	deadline 40
 	to offer
@@ -79,13 +79,13 @@ mission "Umbra: Lamp Oil"
 		dialog phrase "generic cargo on visit"
 	on complete
 		payment 75000
-		dialog "They unpack the <commodity> with great care, and pay you <payment>."
+		dialog "He opens every box right there on the landing pad, laughing like a kid. It takes him a while to remember the <payment>."
 
 mission "Umbra: Quiet Passengers"
 	job
 	repeat
 	name "Quiet passengers to <planet>"
-	description "<bunks> people want to go to <destination> by <date>, and they do not want to talk about it. Payment is <payment>."
+	description "<bunks> people need to get to <destination> by <date>. They have their own food, they won't say why, and please don't ask them. <payment>."
 	passengers 2 9
 	deadline 45
 	to offer
@@ -97,13 +97,13 @@ mission "Umbra: Quiet Passengers"
 		dialog phrase "generic passenger on visit"
 	on complete
 		payment 70000
-		dialog "The passengers leave without a word. On one of the bunks you find <payment>."
+		dialog "They are gone before the ramp is all the way down. Somebody left <payment> under a pillow, and a drawing of your ship."
 
 mission "Umbra: Hai Goods"
 	job
 	repeat
 	name "Goods for the Hai on <planet>"
-	description "Bring <cargo> to <destination> by <date>. The Hai pay well for things that come out of the dark. Payment is <payment>."
+	description "The Hai go crazy for these. Don't ask me, they are just stones. Bring <cargo> to <destination> by <date> for <payment>."
 	cargo "strange stones" 8 20
 	deadline 50
 	to offer
@@ -115,13 +115,13 @@ mission "Umbra: Hai Goods"
 		dialog phrase "generic cargo on visit"
 	on complete
 		payment 85000
-		dialog "A Hai smells at the <commodity>, laughs, and pays you <payment>."
+		dialog "The Hai sniffs at the <commodity>, licks one, and calls her whole family over. You walk away with <payment>."
 
 mission "Umbra: Heavy Load"
 	job
 	repeat
 	name "A heavy load to <planet>"
-	description "Bring <cargo> to <destination> by <date>. It is a lot, and it is worth it. Payment is <payment>."
+	description "Rhea wants her yard back. Haul <cargo> to <destination> by <date>, and bring a ship with a strong back. <payment>."
 	cargo "old hull plates" 90 160
 	deadline 50
 	to offer
@@ -133,13 +133,13 @@ mission "Umbra: Heavy Load"
 		dialog phrase "generic cargo on visit"
 	on complete
 		payment 150000
-		dialog "The cranes work for hours. Then you get <payment>."
+		dialog "It takes the cranes until dark. The foreman buys you dinner, and then pays the <payment>."
 
 mission "Umbra: One Letter"
 	job
 	repeat
 	name "One letter to <planet>"
-	description "Bring a sealed letter to <destination> by <date>. It weighs nothing, but it has to be you. Payment is <payment>."
+	description "An old man in the bar gave me this for you. One letter, to <destination>, by <date>. He said it has to be you. <payment> for a letter, can you believe it?"
 	deadline 35
 	to offer
 		random < 60
@@ -148,4 +148,4 @@ mission "Umbra: One Letter"
 		government "Republic" "Free Worlds" "Syndicate" "Neutral" "Independent" "Hai"
 	on complete
 		payment 50000
-		dialog "An old woman reads the letter twice. Then she pays you <payment>."
+		dialog "She reads it standing in the doorway. Then she reads it again. "He could have called," she says, and gives you <payment>."

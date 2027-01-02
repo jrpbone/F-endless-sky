@@ -151,6 +151,10 @@ public:
 	// the instruments. Only use these while the engine is waiting.
 	void SetStopped(bool stopped);
 	bool IsStopped() const;
+	// Whether only space is shown, without the displays and buttons.
+	bool HidesInterface() const;
+	// Whether there is a ship that the player could board.
+	bool HasDisabled() const;
 	double ViewZoom() const;
 	// Look from farther away at once. As soon as time goes on, the view returns to where it was.
 	void SetViewZoom(double value);
@@ -348,6 +352,7 @@ private:
 	std::vector<std::pair<const Outfit *, int>> ammo;
 	// Flagship's hyperspace percentage converted to a [0, 1] double.
 	double hyperspacePercentage = 0.;
+	std::atomic<bool> hasDisabled = false;
 
 	MiniMap minimap;
 

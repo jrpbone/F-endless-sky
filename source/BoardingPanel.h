@@ -194,6 +194,8 @@ private:
 
 	bool playerDied = false;
 	bool isCapturing = false;
+	// Where the crew of the other ship comes from.
+	std::string guestRace;
 	bool isFirstCaptureAction = true;
 	bool successfulCapture = false;
 	// Calculating the odds of combat success, and the expected casualties, is
@@ -325,6 +327,7 @@ private:
 	// Talk to the deck. The player may sit down there and fly the ship.
 	void Talk();
 	void SitDown(const std::string &text);
+	void ShowAll();
 	void GetUp();
 	// Ask the deck to close, because the player has to look at something else.
 	void Close(const std::string &reason);

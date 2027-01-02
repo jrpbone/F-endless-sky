@@ -452,7 +452,24 @@ public:
 	void SetBoardingVeterans(const std::string &veterans);
 	// People who surrendered but did not want to join. They leave at the next port.
 	int Guests() const;
-	void AddGuests(int count);
+	void AddGuests(int count, const std::string &race = "");
+	const std::string &GuestRace() const;
+	// Who is in the crew, by where they come from. The captain is not counted.
+	static std::string RaceOf(const Government *government);
+	std::map<std::string, int> PeopleOf(const Ship &ship) const;
+	// Somebody joins or leaves the crew of a ship, together with the number of its crew.
+	void HirePeople(Ship &ship, const std::string &race, int count);
+	// The crews of two ships after a capture: who stays with the captain, and who flies the other one.
+	void SharePeople(std::map<std::string, int> people, Ship &home, Ship &other, const std::string &race,
+		int joined) const;
+	// Crew of ships that were sold. They wait until there is a bunk for them, and nobody has to leave.
+	const std::map<std::string, int> &Ashore() const;
+	int AshoreCount() const;
+	void BoardAshore();
+	void DismissAshore(const std::string &race, int count);
+	// Whoever is kept can not be fired by mistake.
+	bool IsKept(const std::string &race) const;
+	void SetKept(const std::string &race, bool isKept);
 
 
 private:
@@ -669,4 +686,7 @@ private:
 	std::map<std::weak_ptr<Ship>, int, Comp> boardingStates;
 	std::string boardingVeterans;
 	int guests = 0;
+	std::string guestRace;
+	std::map<std::string, int> ashore;
+	std::set<std::string> keptPeople;
 };

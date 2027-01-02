@@ -58,6 +58,8 @@ protected:
 
 
 private:
+	// Why the ship can not take off with everybody on board, or an empty text.
+	std::string CrewProblem() const;
 	void TakeOffIfReady();
 	void CheckWarningsAndTakeOff();
 	void WarningsDialogCallback(bool isOk);

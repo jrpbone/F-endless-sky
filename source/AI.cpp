@@ -4973,13 +4973,20 @@ void AI::MovePlayer(Ship &ship, Command &activeCommands, Command &command)
 			lastTargetTap = now;
 	}
 
-	if(activeCommands.Has(Command::NEXT_HOSTILE | Command::NEXT_FRIENDLY))
+	if(activeCommands.Has(Command::NEXT_HOSTILE | Command::NEXT_FRIENDLY | Command::NEXT_DISABLED))
 	{
 		// Select the nearest hostile (or non-hostile) ship, then each time this is
 		// repeated the next nearest, until every ship has been visited.
+		// Ships that can only be boarded have a button of their own, so the hostile ones are those that still fight.
 		const bool wantHostile = activeCommands.Has(Command::NEXT_HOSTILE);
-		const auto isCandidate = [&ship, wantHostile](const Ship &other)
+		const bool wantDisabled = activeCommands.Has(Command::NEXT_DISABLED);
+		const auto isCandidate = [&ship, wantHostile, wantDisabled](const Ship &other)
 		{
+			if(wantDisabled)
+				return &other != &ship && !other.IsYours() && other.IsTargetable() && other.IsDisabled()
+					&& other.GetSystem() == ship.GetSystem() && CanBoard(ship, other);
+			if(wantHostile && other.IsDisabled())
+				return false;
 			return &other != &ship && !other.IsYours() && other.IsTargetable()
 				&& other.GetSystem() == ship.GetSystem()
 				&& other.GetGovernment()->IsEnemy(ship.GetGovernment()) == wantHostile;
@@ -4988,6 +4995,9 @@ void AI::MovePlayer(Ship &ship, Command &activeCommands, Command &command)
 		// Start over if the current target is not part of this cycle.
 		if(!current || !isCandidate(*current))
 			cycledTargets.clear();
+		// Whatever is the target already does not have to be chosen again.
+		else if(cycledTargets.empty())
+			cycledTargets.push_back(current);
 		const auto findNearest = [&]() -> shared_ptr<Ship>
 		{
 			shared_ptr<Ship> nearest;
@@ -5021,7 +5031,8 @@ void AI::MovePlayer(Ship &ship, Command &activeCommands, Command &command)
 			UI::PlaySound(UI::UISound::TARGET);
 		}
 		else
-			Messages::Add({wantHostile ? "There are no hostile ships here." : "There are no friendly ships here.",
+			Messages::Add({wantDisabled ? "There are no disabled ships to board here."
+				: wantHostile ? "There are no hostile ships here." : "There are no friendly ships here.",
 				GameData::MessageCategories().Get("normal")});
 	}
 	else if(activeCommands.Has(Command::NEAREST))

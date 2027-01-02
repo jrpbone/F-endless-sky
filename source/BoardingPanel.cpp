@@ -128,6 +128,7 @@ BoardingPanel::BoardingPanel(PlayerInfo &player, const shared_ptr<Ship> &victim,
 	messageDisplay->SetRect(boarding->GetBox("messages"));
 	AddChild(messageDisplay);
 
+	guestRace = PlayerInfo::RaceOf(victim->GetGovernment());
 	canCapture = victim->IsCapturable() || player.CaptureOverriden(victim);
 	// Some "ships" do not represent something the player could actually pilot.
 	boardingState = player.GetBoardingState(victim);
@@ -1090,6 +1091,9 @@ BoardingBattle::Setup BoardingPanel::Describe() const
 	setup.veterans = player.BoardingVeterans();
 	setup.day = player.GetDate().DaysSinceEpoch();
 	setup.guests = player.Guests();
+	if(player.Flagship())
+		for(const auto &[race, count] : player.PeopleOf(*player.Flagship()))
+			setup.people += (setup.people.empty() ? "\"" : ",\"") + race + "\":" + to_string(count);
 	return setup;
 }
 
@@ -1218,9 +1222,12 @@ void BoardingPanel::TakeOver(int joined)
 	// Whoever does not want to join is only a passenger.
 	victim->AddCrew(-victim->Crew());
 	const BoardingBattle::Split split = BoardingBattle::ShareCrew(*you, *victim, yourCrew, joined, player.Guests());
+	const map<string, int> people = player.PeopleOf(*you);
+	const string race = PlayerInfo::RaceOf(victim->GetGovernment());
 	FinishCapture();
 	you->AddCrew(split.yours - you->Crew());
 	victim->AddCrew(split.captured - victim->Crew());
+	player.SharePeople(people, *you, *victim, race, joined);
 	remainingCrew = yourCrew - 1;
 
 	string message = "The " + victim->GivenName() + " is yours. ";
@@ -1245,9 +1252,12 @@ void BoardingPanel::SwitchOver(const BoardingBattle::Result &result)
 	const int people = you->Crew() + result.joined;
 	victim->AddCrew(-victim->Crew());
 	const BoardingBattle::Split split = BoardingBattle::ShareCrewSwitch(*you, *victim, people);
+	const map<string, int> who = player.PeopleOf(*you);
+	const string race = PlayerInfo::RaceOf(victim->GetGovernment());
 	FinishCapture();
 	you->AddCrew(split.yours - you->Crew());
 	victim->AddCrew(split.captured - victim->Crew());
+	player.SharePeople(who, *victim, *you, race, result.joined);
 	remainingCrew = max(0, people - result.joined - 1);
 	victim->SetLock(false);
 	player.SetFlagship(*victim);
@@ -1289,10 +1299,13 @@ void BoardingPanel::MoveOver(int aboard, int joined)
 		player.AddBoardingCasualties(victim, left);
 		player.LoseCrewPay(left);
 	}
+	const map<string, int> who = player.PeopleOf(*you);
+	const string race = PlayerInfo::RaceOf(victim->GetGovernment());
 	victim->AddCrew(-victim->Crew());
 	FinishCapture();
 	const int crew = max(1, min(aboard + joined, max(1, bunks)));
 	victim->AddCrew(crew - victim->Crew());
+	player.SharePeople(who, *victim, *you, race, joined);
 	remainingCrew = crew - 1;
 	victim->SetLock(false);
 	player.SetFlagship(*victim);
@@ -1313,7 +1326,7 @@ void BoardingPanel::TakeGuests(int refused)
 	if(victim->IsYours() && !victim->IsDestroyed())
 		room += max(0., victim->Attributes().Get("bunks") - victim->Crew());
 	const int stay = min(room, refused);
-	player.AddGuests(stay);
+	player.AddGuests(stay, guestRace);
 	if(stay)
 		report.push_back(Format::Number(stay) + " refused to join and will leave at the next port. You carry "
 			+ Format::Number(you->Crew() + (victim->IsYours() ? victim->Crew() : 0) + player.Guests()) + " people until then.");
@@ -1614,6 +1627,9 @@ BoardingBattle::Setup DefensePanel::Describe(const PlayerInfo &player, const sha
 	setup.veterans = player.BoardingVeterans();
 	setup.day = player.GetDate().DaysSinceEpoch();
 	setup.guests = player.Guests();
+	if(player.Flagship())
+		for(const auto &[race, count] : player.PeopleOf(*player.Flagship()))
+			setup.people += (setup.people.empty() ? "\"" : ",\"") + race + "\":" + to_string(count);
 	return setup;
 }
 
@@ -1702,9 +1718,9 @@ bool DefensePanel::Settle(PlayerInfo &player, const shared_ptr<Ship> &you, const
 		return max(0., you->Attributes().Get("bunks") - you->Crew() - player.Guests());
 	};
 	const int joined = min(result.joined, bunksFree());
-	you->AddCrew(joined);
+	player.HirePeople(*you, PlayerInfo::RaceOf(attacker->GetGovernment()), joined);
 	const int refused = min(result.refused, bunksFree());
-	player.AddGuests(refused);
+	player.AddGuests(refused, PlayerInfo::RaceOf(attacker->GetGovernment()));
 	if(joined)
 		report(Format::Number(joined) + (joined == 1 ? " person" : " people") + " joined your crew.");
 	if(refused)
@@ -1908,7 +1924,12 @@ void WalkPanel::Step()
 		return;
 	if(step == 3)
 	{
-		if(exchange(isOpen, false))
+		if(isOpen && BoardingBattle::IsParked())
+		{
+			isOpen = false;
+			BoardingBattle::Unpark(*you, DescribeDeck());
+		}
+		else if(exchange(isOpen, false))
 			BoardingBattle::Send("{\"deck\":" + BoardingBattle::Request(*you, *you, DescribeDeck()) + "}");
 		else
 			BoardingBattle::Start(*you, *you, DescribeDeck());
@@ -1977,6 +1998,14 @@ void WalkPanel::Talk()
 		}
 		else if(line == "drive 0")
 			GetUp();
+		else if(line == "again")
+		{
+			// The page was away for a while, or it did not hear anything for too long.
+			if(Helm::IsOn())
+				ShowAll();
+			else
+				BoardingBattle::Send("{\"lost\":1}");
+		}
 		else if(line == "repair")
 		{
 			you->Repair(.5);
@@ -2090,6 +2119,9 @@ BoardingBattle::Setup WalkPanel::DescribeDeck() const
 	BoardingBattle::Setup setup;
 	setup.isWalk = true;
 	setup.guests = player.Guests();
+	if(player.Flagship())
+		for(const auto &[race, count] : player.PeopleOf(*player.Flagship()))
+			setup.people += (setup.people.empty() ? "\"" : ",\"") + race + "\":" + to_string(count);
 	setup.veterans = player.BoardingVeterans();
 	setup.day = player.GetDate().DaysSinceEpoch();
 	setup.salaries = player.Salaries();
@@ -2241,7 +2273,7 @@ void WalkPanel::SettleWalk(const BoardingBattle::Result &result)
 	if(enlisted)
 	{
 		player.AddGuests(-enlisted);
-		you->AddCrew(enlisted);
+		player.HirePeople(*you, player.GuestRace().empty() ? "Human" : player.GuestRace(), enlisted);
 		Messages::Add({Format::Number(enlisted) + (enlisted == 1 ? " prisoner" : " prisoners") + " joined your crew.",
 			GameData::MessageCategories().Get("normal")});
 	}
@@ -2351,8 +2383,14 @@ bool WalkPanel::HandleStation(const string &line)
 
 void WalkPanel::SitDown(const string &text)
 {
-	if(Helm::IsOn() || you != player.FlagshipPtr() || you->IsDestroyed())
+	if(you != player.FlagshipPtr() || you->IsDestroyed())
 		return;
+	// The deck may have stopped waiting for the answer to its last call, and then it asks again.
+	if(Helm::IsOn())
+	{
+		ShowAll();
+		return;
+	}
 	// From now on, this is the real space again, so it has to look like what the player saw.
 	const BoardingBattle::Result result(text);
 	if(result.repaired)
@@ -2361,6 +2399,17 @@ void WalkPanel::SitDown(const string &text)
 	engine.AddShips(BoardingBattle::TakeArrivals());
 	BoardingBattle::StartLive();
 	Helm::Start(this);
+	liveStep = engine.GetStep();
+	BoardingBattle::Send(BoardingBattle::Snapshot(player, engine.Ships(), engine.Projectiles(), liveStep,
+			engine.FloatingCargo()));
+}
+
+
+
+// Tell the deck everything that is around, as if it had just begun.
+void WalkPanel::ShowAll()
+{
+	BoardingBattle::StartLive();
 	liveStep = engine.GetStep();
 	BoardingBattle::Send(BoardingBattle::Snapshot(player, engine.Ships(), engine.Projectiles(), liveStep,
 			engine.FloatingCargo()));
@@ -2465,7 +2514,10 @@ void WalkPanel::End(const string &text)
 		return;
 	}
 	if(hasLanded)
+	{
 		landedAt = result.standing.empty() ? "back" : result.standing;
+		BoardingBattle::KeepParked(*you);
+	}
 	ui.Pop(this);
 	if(result.showMap || result.hail >= 0)
 	{

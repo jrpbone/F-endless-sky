@@ -74,6 +74,7 @@ public:
 	// Mobile specific: cycle through ships by distance, or double tap the target display to clear it.
 	static const Command NEXT_HOSTILE;
 	static const Command NEXT_FRIENDLY;
+	static const Command NEXT_DISABLED;
 	static const Command TAP_TARGET;
 	static const Command NEAREST_ASTEROID;
 	static const Command DEPLOY;

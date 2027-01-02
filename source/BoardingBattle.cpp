@@ -71,6 +71,8 @@ namespace {
 	// Whether the player only walks around in his own ship.
 	bool isWalking = false;
 	// The part of a result that has arrived.
+	// The ship whose deck waits while the player is on a planet.
+	string parkedShip;
 	string fight;
 	// Since when the battle is open.
 	optional<chrono::steady_clock::time_point> opened;
@@ -864,6 +866,7 @@ string BoardingBattle::Request(const Ship &you, const Ship &victim, const Setup 
 		<< (ShipDecks::HasAny() ? ",\"decks\":1" : "")
 		<< ",\"need\":" << max(1, you.RequiredCrew())
 		<< ",\"crew\":" << you.Crew()
+		<< (setup.people.empty() ? "" : ",\"people\":{" + setup.people + "}")
 		<< ",\"bunks\":" << max<int>(1, you.Attributes().Get("bunks") - setup.guests)
 		<< ",\"men\":" << men
 		<< ",\"hand\":" << ListOutfits(you, IsWeapon)
@@ -1393,6 +1396,47 @@ void BoardingBattle::Cancel()
 	opened.reset();
 #ifdef ES_BATTLES
 	ES_BATTLES.Cancel();
+#endif
+}
+
+
+
+bool BoardingBattle::IsParked()
+{
+#ifdef ES_BATTLES
+	return ES_BATTLES.IsParked();
+#else
+	return false;
+#endif
+}
+
+
+
+void BoardingBattle::KeepParked(const Ship &you)
+{
+	parkedShip = you.TrueModelName() + ' ' + you.UUID().ToString() + ' ' + ShipDecks::Arrangement(you.UUID().ToString());
+}
+
+
+
+bool BoardingBattle::CanUnpark(const Ship &you)
+{
+	return IsParked() && parkedShip == you.TrueModelName() + ' ' + you.UUID().ToString() + ' '
+		+ ShipDecks::Arrangement(you.UUID().ToString());
+}
+
+
+
+void BoardingBattle::Unpark(const Ship &you, const Setup &setup)
+{
+	fight.clear();
+	const string request = Request(you, you, setup);
+#ifdef ES_BATTLES
+	opened = chrono::steady_clock::now();
+	if(ES_BATTLES.Unpark(request))
+		ES_BATTLES.Send("{\"deck\":" + request + "}");
+	else
+		ES_BATTLES.Start(request);
 #endif
 }
 

@@ -17,7 +17,10 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 
 #include "Panel.h"
 
+#include <string>
+
 class PlayerInfo;
+class Ship;
 
 
 
@@ -38,8 +41,16 @@ protected:
 
 
 private:
+	void DrawPeople(const Ship &flagship, int extra);
+	void Hire(int count);
+	void Fire(int count);
+
+
+private:
 	PlayerInfo &player;
 
 	int maxHire;
 	int maxFire;
+	// Who was chosen in the list.
+	std::string race;
 };

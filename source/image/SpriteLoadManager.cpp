@@ -355,6 +355,12 @@ void SpriteLoadManager::LoadThumbnail(TaskQueue &queue, const Sprite *sprite, co
 	if(it != loadedThumbnails.end())
 	{
 		it->second = 0;
+		// If it was asked for, but does not get here, try again after a while.
+		static map<const Sprite *, int> waiting;
+		if(sprite->IsLoaded() || preventSpriteUpload)
+			waiting.erase(sprite);
+		else if(++waiting[sprite] % 180 == 0 && waiting[sprite] < 1000)
+			LoadSprite(queue, image);
 		return;
 	}
 	loadedThumbnails[sprite] = 0;

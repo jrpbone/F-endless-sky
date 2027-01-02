@@ -370,7 +370,14 @@ void PlayerInfo::Load(const filesystem::path &path, const shared_ptr<PilotProfil
 		else if(key == "boarding veterans" && hasValue)
 			boardingVeterans = child.Token(1);
 		else if(key == "guests" && hasValue)
+		{
 			guests = max<int>(0, child.Value(1));
+			guestRace = child.Size() > 2 ? child.Token(2) : "";
+		}
+		else if(key == "ashore" && child.Size() >= 3)
+			ashore[child.Token(1)] = max<int>(0, child.Value(2));
+		else if(key == "kept people" && hasValue)
+			keptPeople.insert(child.Token(1));
 		else if(key == "idle time" && hasValue)
 			idleTime = child.Value(1);
 		else if(key == "travel" && hasValue)
@@ -1492,6 +1499,9 @@ void PlayerInfo::SellShip(const Ship *selected, bool storeOutfits)
 
 			accounts.AddCredits(cost);
 			ForgetGiftedShip(*it->get());
+			// Only the ship is sold. Its crew waits for another bunk.
+			for(const auto &[race, count] : PeopleOf(*selected))
+				ashore[race] += count;
 			ships.erase(it);
 			flagship.reset();
 			break;
@@ -5226,9 +5236,180 @@ int PlayerInfo::Guests() const
 
 
 
-void PlayerInfo::AddGuests(int count)
+void PlayerInfo::AddGuests(int count, const string &race)
 {
 	guests = max(0, guests + count);
+	if(!race.empty())
+		guestRace = race;
+}
+
+
+
+const string &PlayerInfo::GuestRace() const
+{
+	return guestRace;
+}
+
+
+
+string PlayerInfo::RaceOf(const Government *government)
+{
+	static const vector<pair<string, string>> RACES = {{"Hai", "Hai"}, {"Korath", "Korath"}, {"Kor ", "Korath"},
+		{"Wanderer", "Wanderer"}, {"Coalition", "Coalition"}, {"Heliarch", "Coalition"}, {"Lunarium", "Coalition"},
+		{"Gegno", "Gegno"}, {"Avgi", "Avgi"}, {"Bunrodea", "Bunrodea"}, {"Ka'het", "Ka'het"}, {"Quarg", "Quarg"},
+		{"Pug", "Pug"}, {"Drak", "Drak"}, {"Incipias", "Incipias"}, {"Successor", "Successor"}, {"Rulei", "Rulei"},
+		{"Sheragi", "Sheragi"}, {"Ember Waste", "Ka'het"}};
+	if(government)
+		for(const auto &[start, race] : RACES)
+			if(government->TrueName().find(start) != string::npos)
+				return race;
+	return "Human";
+}
+
+
+
+map<string, int> PlayerInfo::PeopleOf(const Ship &ship) const
+{
+	const bool isFlagship = (&ship == Flagship());
+	const int most = max(0, ship.Crew() - isFlagship);
+	map<string, int> people = ship.People();
+	int count = 0;
+	for(const auto &it : people)
+		count += it.second;
+	// Some of them may have died, or the port sent somebody away. Those who are kept are the last to go.
+	while(count > most)
+	{
+		auto worst = people.end();
+		for(auto it = people.begin(); it != people.end(); ++it)
+			if(it->second > 0 && (worst == people.end() || make_pair(!IsKept(it->first), it->second)
+					> make_pair(!IsKept(worst->first), worst->second)))
+				worst = it;
+		if(worst == people.end())
+			break;
+		--worst->second;
+		--count;
+	}
+	if(isFlagship && count < most)
+		people["Human"] += most - count;
+	erase_if(people, [](const auto &it) { return it.second <= 0; });
+	return people;
+}
+
+
+
+void PlayerInfo::HirePeople(Ship &ship, const string &race, int count)
+{
+	map<string, int> people = PeopleOf(ship);
+	const int before = ship.Crew();
+	ship.AddCrew(count);
+	people[race] = max(0, people[race] + ship.Crew() - before);
+	ship.SetPeople(people);
+}
+
+
+
+void PlayerInfo::SharePeople(map<string, int> people, Ship &home, Ship &other, const string &race, int joined) const
+{
+	// Strangers fly the other ship before anybody of the old crew has to go there.
+	map<string, int> there;
+	int seats = other.Crew();
+	const int strangers = min(joined, seats);
+	if(strangers)
+		there[race] += strangers;
+	seats -= strangers;
+	while(seats > 0)
+	{
+		auto next = people.end();
+		for(auto it = people.begin(); it != people.end(); ++it)
+			if(it->second > 0 && (next == people.end() || make_pair(!IsKept(it->first), it->second)
+					> make_pair(!IsKept(next->first), next->second)))
+				next = it;
+		if(next == people.end())
+			break;
+		--next->second;
+		++there[next->first];
+		--seats;
+	}
+	if(joined > strangers)
+		people[race] += joined - strangers;
+	home.SetPeople(people);
+	other.SetPeople(there);
+}
+
+
+
+const map<string, int> &PlayerInfo::Ashore() const
+{
+	return ashore;
+}
+
+
+
+int PlayerInfo::AshoreCount() const
+{
+	int count = 0;
+	for(const auto &it : ashore)
+		count += it.second;
+	return count;
+}
+
+
+
+void PlayerInfo::BoardAshore()
+{
+	Ship *ship = Flagship();
+	if(!ship || ashore.empty())
+		return;
+	// They take the seats of the people that the port has sent, and then the free bunks.
+	map<string, int> people = ship->People();
+	int count = 0;
+	for(const auto &it : people)
+		count += it.second;
+	const int bunks = static_cast<int>(ship->Attributes().Get("bunks")) - 1;
+	bool isNew = false;
+	for(auto &[race, waiting] : ashore)
+		while(waiting > 0 && count < bunks)
+		{
+			--waiting;
+			++people[race];
+			++count;
+			isNew = true;
+		}
+	erase_if(ashore, [](const auto &it) { return it.second <= 0; });
+	if(!isNew)
+		return;
+	ship->AddCrew(max(0, count + 1 - ship->Crew()));
+	ship->SetPeople(people);
+	UpdateCargoCapacities();
+}
+
+
+
+void PlayerInfo::DismissAshore(const string &race, int count)
+{
+	auto it = ashore.find(race);
+	if(it == ashore.end())
+		return;
+	it->second -= count;
+	if(it->second <= 0)
+		ashore.erase(it);
+}
+
+
+
+bool PlayerInfo::IsKept(const string &race) const
+{
+	return keptPeople.contains(race);
+}
+
+
+
+void PlayerInfo::SetKept(const string &race, bool isKept)
+{
+	if(isKept)
+		keptPeople.insert(race);
+	else
+		keptPeople.erase(race);
 }
 
 
@@ -5283,7 +5464,12 @@ void PlayerInfo::Save(DataWriter &out) const
 	if(!boardingVeterans.empty())
 		out.Write("boarding veterans", boardingVeterans);
 	if(guests)
-		out.Write("guests", guests);
+		out.Write("guests", guests, guestRace);
+	for(const auto &[race, count] : ashore)
+		if(count > 0)
+			out.Write("ashore", race, count);
+	for(const string &race : keptPeople)
+		out.Write("kept people", race);
 	out.Write("idle time", idleTime);
 	// This flag is set if the player must leave the planet immediately upon
 	// entering their ship (i.e. because a mission forced them to take off).

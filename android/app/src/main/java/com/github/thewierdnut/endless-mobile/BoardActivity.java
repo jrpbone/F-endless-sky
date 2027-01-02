@@ -135,7 +135,10 @@ public class BoardActivity extends Activity
     {
         // The page notices that it is hidden, and pauses the battle.
         if (web != null)
+        {
+            web.removeCallbacks(keepAwake);
             web.onPause();
+        }
         super.onPause();
     }
 
@@ -145,12 +148,28 @@ public class BoardActivity extends Activity
         super.onResume();
         if (web != null)
             web.onResume();
-        ESActivity.wakeGame();
+        keepAwake.run();
     }
+
+    // After the app was in the background, the game behind the page can stay asleep. Keep an eye on it.
+    private final Runnable keepAwake = new Runnable()
+    {
+        @Override
+        public void run()
+        {
+            if (web == null || finished || ESActivity.parkedPage == BoardActivity.this)
+                return;
+            ESActivity.wakeGame();
+            web.removeCallbacks(this);
+            web.postDelayed(this, 700);
+        }
+    };
 
     @Override
     protected void onDestroy()
     {
+        if (ESActivity.parkedPage == this)
+            ESActivity.parkedPage = null;
         if (web != null)
         {
             ViewGroup parent = (ViewGroup)web.getParent();
@@ -215,6 +234,44 @@ public class BoardActivity extends Activity
         finish();
     }
 
+    private void goBehind(String result)
+    {
+        if (finished)
+            return;
+        try
+        {
+            ESActivity.parkedPage = this;
+            ESActivity.battleResult = result;
+            startActivity(new Intent(this, ESActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            overridePendingTransition(0, 0);
+        }
+        catch (RuntimeException e)
+        {
+            Log.w(TAG, "The page can not wait", e);
+            ESActivity.parkedPage = null;
+            done(result);
+        }
+    }
+
+    // While it waits, the page is the first thing to go if the tablet needs the memory. The next
+    // take off loads the deck again then.
+    @Override
+    public void onTrimMemory(int level)
+    {
+        super.onTrimMemory(level);
+        if (ESActivity.parkedPage == this && (level == TRIM_MEMORY_RUNNING_CRITICAL || level >= TRIM_MEMORY_MODERATE))
+            leave();
+    }
+
+    // Nobody needs this page anymore.
+    void leave()
+    {
+        if (ESActivity.parkedPage == this)
+            ESActivity.parkedPage = null;
+        finished = true;
+        finish();
+    }
+
     // What the page can ask for.
     private class Bridge
     {
@@ -258,6 +315,17 @@ public class BoardActivity extends Activity
         public String poll()
         {
             return ESActivity.takeToBattle();
+        }
+
+        // The player landed. The page waits with everything that it has loaded until he takes off.
+        @JavascriptInterface
+        public void park(final String result)
+        {
+            runOnUiThread(new Runnable()
+            {
+                @Override
+                public void run() { goBehind(result); }
+            });
         }
 
         @JavascriptInterface
@@ -384,6 +452,11 @@ public class BoardActivity extends Activity
         public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail)
         {
             Log.e(TAG, "The battle stopped, crashed: " + detail.didCrash());
+            if (ESActivity.parkedPage == BoardActivity.this)
+            {
+                leave();
+                return true;
+            }
             // The game itself is still there, so open the battle again. It goes on from the
             // last checkpoint, or starts again on a small ship.
             if (!finished && ESActivity.battleRequest != null && ++ESActivity.battleCrashes <= 2)

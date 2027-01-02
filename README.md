@@ -15,11 +15,11 @@ Then start the game again.
 
 ## How do I get there?
 
-Not telling. But it takes no cheat, no key and no menu. Sit down in the pilot's seat of your own ship and have a good look at what is within reach of your hand.
+Not telling. But it takes no cheat and no menu. Sit down in the pilot's seat of your own ship and have a good look at what is within reach of your hand.
 
 <details><summary>Fine, tell me</summary>
 
-There is a small lever with a red knob on the edge of your console, a bit to the right. Tap it, or look at it and press F. It does nothing while enemies are close. The same lever brings you out again, to any system that you have been to.
+There is a small lever with a red knob on the edge of your console, a bit to the right. Tap it, or look at it and press F. It does nothing while enemies are close. Holding the picture of your ship for three seconds works as well, and so does holding `\`. The same ways bring you out again, to any system that you have been to.
 
 </details>
 

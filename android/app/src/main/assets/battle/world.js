@@ -2,10 +2,14 @@
 const GL_COMMON=`
 vec3 tone(vec3 c){c*=EXPO;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));return mix(vec3(dot(c,vec3(.3,.59,.11))),c,SAT);}
 vec3 bump(vec3 p,vec3 N,vec2 uv,vec2 t){vec3 a=dFdx(p),b=dFdy(p);vec2 c=dFdx(uv),d=dFdy(uv);vec3 x=cross(b,N),y=cross(N,a);vec3 T=x*c.x+y*d.x,B=x*c.y+y*d.y;float m=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-12));return normalize(T*m*t.x+B*m*t.y+N*sqrt(max(.05,1.-dot(t,t))));}
-vec3 flashes(vec3 p,vec3 n){vec3 s=vec3(0.);for(int i=0;i<3;i++){vec3 d=flP[i].xyz-p;float r=dot(d,d);s+=flC[i]*max(0.,dot(n,d)*inversesqrt(r+.01)*.7+.3)/(1.+r*1.4);}return s;}
+/* how much light the room has: 1 as always, 0 when the power is gone. rooms go dark one after the other, and come back the same way */
+float pwL(vec3 p,vec3 n){if(PWF.w<.5)return 1.;float r=texture2D(PWR,(p.xz+n.xz*.22-PWB.xy)*PWB.zw).r*255.,a=clamp(PWF.x-r,0.,1.),b=clamp(PWF.y-r,0.,1.);float k=b>0.?(b<1.?step(.45,fract(b*3.7+.2))*.7+.3*b:1.):(a<1.?1.-step(.4,fract(a*4.3))*(.4+.6*a):0.);return k;}
+vec3 dim(vec3 l,float k){return k>.999?l:mix(vec3(.010,.013,.020)+l*vec3(.030,.036,.046),l,k);}
+vec3 torch(vec3 p,vec3 n){vec3 s=vec3(0.);for(int i=0;i<3;i++){if(TP[i].w<=0.)continue;vec3 d=TP[i].xyz-p;float r=length(d);d/=max(r,.001);float c=dot(-d,TD[i]),k=smoothstep(.915,.985,c)*.9+smoothstep(.70,.95,c)*.045;s+=vec3(1.,.95,.84)*TP[i].w*k*(max(dot(n,d),0.)*.85+.15)/(1.+r*.10+r*r*.06);}return s;}
+vec3 flashes(vec3 p,vec3 n){vec3 s=PWF.w<.5?vec3(0.):torch(p,n);for(int i=0;i<3;i++){vec3 d=flP[i].xyz-p;float r=dot(d,d);s+=flC[i]*max(0.,dot(n,d)*inversesqrt(r+.01)*.7+.3)/(1.+r*1.4);}return s;}
 `;
-const U={flP:{value:[0,1,2].map(()=>new THREE.Vector4(0,-99,0,0))},flC:{value:[0,1,2].map(()=>new THREE.Vector3())},EXPO:{value:1.15},SAT:{value:1},HOLE:{value:new THREE.Vector4(-99,-99,.62,1)},HH:{value:3},HN:{value:new THREE.Vector2(0,1)},CUT:{value:99},SC:{value:new THREE.Vector4(0,0,0,0)},FOG:{value:null},FB:{value:new THREE.Vector4(0,0,1,1)}};
-const UD='uniform vec4 flP[3];uniform vec3 flC[3];uniform float EXPO,SAT,CUT;uniform vec4 SC;uniform sampler2D FOG;uniform vec4 FB;';
+const U={flP:{value:[0,1,2].map(()=>new THREE.Vector4(0,-99,0,0))},flC:{value:[0,1,2].map(()=>new THREE.Vector3())},EXPO:{value:1.15},SAT:{value:1},HOLE:{value:new THREE.Vector4(-99,-99,.62,1)},HH:{value:3},HN:{value:new THREE.Vector2(0,1)},CUT:{value:99},SC:{value:new THREE.Vector4(0,0,0,0)},PWF:{value:new THREE.Vector4(0,0,0,0)},PWB:{value:new THREE.Vector4(0,0,1,1)},PWR:{value:null},TP:{value:[0,1,2].map(()=>new THREE.Vector4(0,-99,0,0))},TD:{value:[0,1,2].map(()=>new THREE.Vector3(0,0,1))},FOG:{value:null},FB:{value:new THREE.Vector4(0,0,1,1)}};
+const UD='uniform vec4 flP[3];uniform vec3 flC[3];uniform float EXPO,SAT,CUT;uniform vec4 SC;uniform sampler2D FOG;uniform vec4 FB;uniform vec4 PWF,PWB,TP[3];uniform vec3 TD[3];uniform sampler2D PWR;';
 /* seen from above: walls end at CUT, and places nobody sees are dark */
 const ABOVE='if(CUT<50.&&SC.z<.5){vec2 fo=texture2D(FOG,(vP.xz-FB.xy)*FB.zw).rg;float se=smoothstep(.2,.8,fo.r),be=smoothstep(.2,.8,fo.g);c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.25+.75*se)*(.1+.24*be*(1.-se)+1.45*se);}if(SC.x>0.){float lu=dot(c,vec3(.3,.59,.11)),dx=SC.y-vP.x;vec3 b=dx<0.?vec3(0.):(vec3(.012,.07,.17)*(.25+2.4*lu)+vec3(.06,.3,.6)*exp(-dx*.55)*(.2+lu));b+=vec3(.35,.8,1.)*exp(-abs(dx)*3.);c=mix(c,b,SC.x);}';
 const loader=new THREE.TextureLoader();let texLeft=0,texAll=0,onTex=()=>{};
@@ -25,10 +29,10 @@ async function loadWorld(name,base='out/'){
  const mats={},vs='attribute vec2 lm;attribute vec3 tint;attribute float wk;varying float vK;varying vec2 vU,vL;varying vec3 vP,vN,vT;void main(){vK=wk;vU=uv;vL=lm;vP=position;vN=normal;vT=tint*1.594;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}';
  const fs=UD+GL_COMMON.replace('EXPO)','EXPO)')+`uniform vec4 HOLE;uniform float HH;uniform vec2 HN;uniform sampler2D map,nm,gm,lmc,lmd;uniform float hasG;varying float vK;varying vec2 vU,vL;varying vec3 vP,vN,vT;
  void main(){if(vP.y>CUT&&vK<.5)discard;if(HOLE.w>2.5){vec2 q=vP.xz-HOLE.xy;float u=dot(q,HN);if(u>-.55&&u<1.6){vec2 b=abs(vec2(dot(q,vec2(HN.y,-HN.x)),vP.y-HH))-vec2(HOLE.z-.2,.73);if(length(max(b,0.))+min(max(b.x,b.y),0.)<.2)discard;}}else if(HOLE.w>1.5){vec2 q=vP.xz-HOLE.xy;float l=length(q);if(vP.y>HH&&l<HOLE.z*1.12){float a=atan(q.x,q.y);if(l<HOLE.z*(1.+.045*sin(a*5.+1.)+.03*sin(a*11.+2.)+.02*sin(a*23.)))discard;}}else if(vP.y<.12&&abs(vP.x-HOLE.x)<HOLE.z&&abs(vP.z-HOLE.y)<HOLE.z)discard;vec3 al=pow(texture2D(map,vU).rgb,vec3(2.2))*1.5*vT;vec3 t=texture2D(nm,vU).rgb;vec3 N=normalize(vN),n=bump(vP,N,vU,(t.xy*2.-1.)*vec2(1.,1.));
- vec3 L=texture2D(lmc,vL).rgb;L=L*L*6.;vec3 d=texture2D(lmd,vL).rgb*2.-1.;float f=clamp(length(d),0.,1.);d=normalize(d+N*.02);float b=max(dot(N,d),.18);float k=mix(1.,clamp(dot(n,d)/b,0.,2.2),.85*f);
+ vec3 L=texture2D(lmc,vL).rgb;L=L*L*6.;float pw=pwL(vP,N);L=dim(L,pw);vec3 d=texture2D(lmd,vL).rgb*2.-1.;float f=clamp(length(d),0.,1.);d=normalize(d+N*.02);float b=max(dot(N,d),.18);float k=mix(1.,clamp(dot(n,d)/b,0.,2.2),.85*f);
  vec3 V=normalize(cameraPosition-vP),h=normalize(V+d);float s=pow(max(dot(n,h),0.),mix(10.,40.,t.b))*t.b*2.2*f;vec3 h2=reflect(-V,n);float fr=pow(1.-max(dot(n,V),0.),4.);
  vec3 c=al*(L*k+flashes(vP,n)*1.)+L*(s+fr*t.b*.35)*(al+.04)*1.6;
- if(hasG>.5)c+=pow(texture2D(gm,vU).rgb,vec3(2.2))*hasG*2.4;
+ if(hasG>.5)c+=pow(texture2D(gm,vU).rgb,vec3(2.2))*hasG*2.4*pw;
  ${ABOVE.replace('float se=','if(vK>.5&&N.y>-.5)c=max(c,al*(.10+.16*max(N.y,0.)));if(vK>.5&&vP.y>.3)for(int i=0;i<8;i++){float a=float(i)*.785;fo=max(fo,texture2D(FOG,(vP.xz+vec2(cos(a),sin(a))*(i-i/2*2==0?1.4:2.8)-FB.xy)*FB.zw).rg);}float se=')} float z=CUT<50.?0.:length(cameraPosition-vP);c=mix(c,vec3(.012,.014,.017),1.-exp(-z*.012));gl_FragColor=vec4(tone(c),1.);}`;
  const root=new T.Group(),rooms=[];
  for(const[r,m,s,n]of j.parts){const f=j.mats[m];let M=mats[m];if(!M){const gl=j.glow.includes(f);M=mats[m]=new T.ShaderMaterial({uniforms:{...U,map:{value:wt('out/'+'t_'+f+'.jpg',1)},nm:{value:wt('out/'+'t_'+f+'_n.jpg')},gm:{value:gl?wt('out/'+'t_'+f+'_g.jpg',1):null},hasG:{value:gl?1:0},lmc:{value:lm},lmd:{value:ld}},vertexShader:vs,fragmentShader:fs})}
@@ -61,5 +65,5 @@ function litMat(o){const T=THREE,def=o.skin?{USE_SKINNING:''}:{};
  fragmentShader:UD+GL_COMMON+`uniform sampler2D map,nm,gl,shirt;uniform vec3 tint,shc,glc,has,pr[6];uniform float amb;varying vec2 vU;varying vec3 vP,vN;
  vec3 amb6(vec3 n){vec3 q=n*n;return q.x*(n.x>0.?pr[0]:pr[1])+q.y*(n.y>0.?pr[2]:pr[3])+q.z*(n.z>0.?pr[4]:pr[5]);}
  void main(){if(vP.y>CUT)discard;vec4 m=texture2D(map,vU);vec3 al=pow(m.rgb,vec3(2.2))*tint;if(has.z>.5)al+=pow(texture2D(shirt,vU).r,1.5)*shc;vec3 N=normalize(vN)*(gl_FrontFacing?1.:-1.),n=N;float g=.25;if(has.x>.5){vec3 t=texture2D(nm,vU).rgb;n=bump(vP,N,vU,(t.xy*2.-1.)*vec2(1.,1.));g=t.b;}
- vec3 V=normalize(cameraPosition-vP),r=reflect(-V,n);float fr=pow(1.-max(dot(n,V),0.),3.);vec3 a=amb6(n);vec3 c=al*(a*1.25+amb+flashes(vP,n)*1.);vec3 s=amb6(r);c+=s*s*(g*.55+fr*.35)*(al+.05);
- if(has.y>.5)c+=pow(texture2D(gl,vU).rgb,vec3(2.2))*glc;${ABOVE}float z=CUT<50.?0.:length(cameraPosition-vP);c=mix(c,vec3(.012,.014,.017),1.-exp(-z*.012));gl_FragColor=vec4(tone(c),m.a);}`})}
+ vec3 V=normalize(cameraPosition-vP),r=reflect(-V,n);float fr=pow(1.-max(dot(n,V),0.),3.);float pw=pwL(vP,vec3(0.));vec3 a=dim(amb6(n),pw);vec3 c=al*(a*1.25+amb*pw+flashes(vP,n)*1.);vec3 s=dim(amb6(r),pw);c+=s*s*(g*.55+fr*.35)*(al+.05);
+ if(has.y>.5)c+=pow(texture2D(gl,vU).rgb,vec3(2.2))*glc*pw;${ABOVE}float z=CUT<50.?0.:length(cameraPosition-vP);c=mix(c,vec3(.012,.014,.017),1.-exp(-z*.012));gl_FragColor=vec4(tone(c),m.a);}`})}

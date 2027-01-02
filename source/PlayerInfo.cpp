@@ -31,6 +31,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "GameData.h"
 #include "Gamerules.h"
 #include "Government.h"
+#include "Helm.h"
 #include "Logger.h"
 #include "Messages.h"
 #include "Outfit.h"
@@ -2002,6 +2003,7 @@ bool PlayerInfo::TakeOff(UI &ui, const bool distributeCargo)
 		return false;
 
 	shouldLaunch = false;
+	Helm::NoteTakeOff();
 	Audio::Play(Audio::Get("takeoff"), SoundCategory::ENGINE);
 
 	// Jobs are only available when you are landed.

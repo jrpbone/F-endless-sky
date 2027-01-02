@@ -427,6 +427,8 @@ public:
 	void KeepHull(double least);
 	// Let some heat out. The share is a part of the maximum heat of this ship.
 	void Vent(double share);
+	// A fire or a leak on board: this share of the maximum hull or heat. It never disables the ship on its own.
+	void Burn(double hullShare, double heatShare);
 	// Plunder the given ship now, the usual way.
 	void Plunder(const std::shared_ptr<Ship> &victim);
 	// Set the shields and the hull after a fight that was fought somewhere else.

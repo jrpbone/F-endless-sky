@@ -126,6 +126,7 @@ const string Gamerules::BOARDING_DEFENSE = "boarding defense";
 const string Gamerules::DECK_SPEED = "deck speed";
 const string Gamerules::DECK_HEIGHT = "deck height";
 const string Gamerules::DECK_EFFECTS = "deck effects";
+const string Gamerules::DECK_EMERGENCIES = "deck emergencies";
 const string Gamerules::LOUD_MUSIC = "loud music";
 const string Gamerules::STEALTH_MUSIC = "stealth music";
 
@@ -1288,7 +1289,7 @@ Gamerules::Gamerules()
 		return std::nullopt;
 	});
 
-	settings[DECK_SPEED] = Setting::Unique("Speed of space seen from the deck");
+	settings[DECK_SPEED] = Setting::Unique("Speed of space on the deck");
 	settings[DECK_SPEED].SetDisplayFunc([this]() -> pair<string, bool> {
 		return make_pair(Format::Percentage(storage.deckSpeed, 2), true);
 	});
@@ -1319,7 +1320,7 @@ Gamerules::Gamerules()
 		return storage.deckHeight;
 	});
 
-	settings[DECK_EFFECTS] = Setting::TrueFalse("Show effects like ions and frost on the deck");
+	settings[DECK_EFFECTS] = Setting::TrueFalse("Ion and frost effects on deck");
 	settings[DECK_EFFECTS].SetOnToggleFunc([this](UI *) -> void {
 		storage.deckEffects = !storage.deckEffects;
 	});
@@ -1335,6 +1336,15 @@ Gamerules::Gamerules()
 	settings[BOARDING_LOSE_SHIP].SetResetRuleFunc([this](const Gamerules &preset) -> optional<int> {
 		storage.boardingLoseShip = preset.storage.boardingLoseShip;
 		return storage.boardingLoseShip;
+	});
+
+	settings[DECK_EMERGENCIES] = Setting::List("Emergencies on my ship", {"off", "normal", "often"});
+	settings[DECK_EMERGENCIES].SetOnToggleFunc([this](UI *) -> void {
+		storage.deckEmergencies = settings[DECK_EMERGENCIES].Index();
+	});
+	settings[DECK_EMERGENCIES].SetResetRuleFunc([this](const Gamerules &preset) -> optional<int> {
+		storage.deckEmergencies = preset.storage.deckEmergencies;
+		return storage.deckEmergencies;
 	});
 
 	settings[BOARDING_DEFENSE] = Setting::TrueFalse("Defend my ship when boarded");
@@ -1664,6 +1674,8 @@ void Gamerules::Load(const DataNode &node)
 			storage.deckSpeed = clamp(child.Value(1), .02, 1.);
 		else if(key == DECK_HEIGHT)
 			storage.deckHeight = child.BoolValue(1);
+		else if(key == DECK_EMERGENCIES)
+			storage.deckEmergencies = clamp<int>(child.Value(1), 0, 2);
 		else if(key == DECK_EFFECTS)
 			storage.deckEffects = child.BoolValue(1);
 		else
@@ -1874,6 +1886,8 @@ void Gamerules::Save(DataWriter &out, const Gamerules &preset) const
 			out.Write(DECK_SPEED, storage.deckSpeed);
 		if(storage.deckHeight != preset.storage.deckHeight)
 			out.Write(DECK_HEIGHT, storage.deckHeight ? 1 : 0);
+		if(storage.deckEmergencies != preset.storage.deckEmergencies)
+			out.Write(DECK_EMERGENCIES, storage.deckEmergencies);
 		if(storage.deckEffects != preset.storage.deckEffects)
 			out.Write(DECK_EFFECTS, storage.deckEffects ? 1 : 0);
 		if(storage.takeOffProtection != preset.storage.takeOffProtection)
@@ -2490,6 +2504,13 @@ bool Gamerules::DeckHeight() const
 
 
 
+int Gamerules::DeckEmergencies() const
+{
+	return storage.deckEmergencies;
+}
+
+
+
 bool Gamerules::DeckEffects() const
 {
 	return storage.deckEffects;
@@ -2522,6 +2543,7 @@ void Gamerules::SyncSettings()
 	settings[BOARDING_DEFENSE].SetIndex(BoardingDefense());
 	settings[DECK_HEIGHT].SetIndex(DeckHeight());
 	settings[DECK_EFFECTS].SetIndex(DeckEffects());
+	settings[DECK_EMERGENCIES].SetIndex(DeckEmergencies());
 	settings[BOARDING_DIFFICULTY].SetIndex(static_cast<int>(GetBoardingDifficulty()));
 	settings[FRIENDLY_FIRE_CARRIER_EXCEPTION].SetIndex(FriendlyFireCarrierException());
 	settings[CROSSFIRE_DISABLED_ONLY].SetIndex(CrossfireDisabledOnly(false));

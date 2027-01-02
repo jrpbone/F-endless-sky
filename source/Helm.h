@@ -56,6 +56,12 @@ public:
 	static void Handle(PlayerInfo &player, const std::list<std::shared_ptr<Ship>> &ships, const std::string &line);
 	// While they fight on the deck, everything outside is as slow as during any other boarding battle.
 	static void SetFighting(bool isFighting);
+	// While he flies the ship from outside, a heavy hit can start a fire. Take it over when he comes to the deck.
+	static void WatchFire(const PlayerInfo &player);
+	static bool TakeFire();
+	// Whether he took off since he was on the deck the last time. Somebody may have come on board unseen.
+	static void NoteTakeOff();
+	static bool TakeTakeOff();
 	// How many steps of the game to calculate now.
 	static int Steps();
 	// Time stands still while the ship flies through a rift.

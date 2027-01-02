@@ -3483,6 +3483,18 @@ void Ship::Vent(double share)
 
 
 
+void Ship::Burn(double hullShare, double heatShare)
+{
+	const double least = max(.45 * MaxHull(), minimumHull + 1.);
+	if(hullShare > 0. && levels.hull > least)
+		levels.hull = max(least, levels.hull - hullShare * MaxHull());
+	const double most = .9 * MaxHeat();
+	if(heatShare > 0. && levels.heat < most)
+		levels.heat = min(most, levels.heat + heatShare * MaxHeat());
+}
+
+
+
 void Ship::Plunder(const shared_ptr<Ship> &victim)
 {
 	SetTargetShip(victim);

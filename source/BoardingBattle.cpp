@@ -37,6 +37,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "Random.h"
 #include "Ship.h"
 #include "ShipDecks.h"
+#include "ShipJumpNavigation.h"
 #include "audio/Sound.h"
 #include "image/Sprite.h"
 #include "StellarObject.h"
@@ -57,6 +58,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <limits>
 #include <list>
 #include <map>
 #include <optional>
@@ -921,6 +923,8 @@ string BoardingBattle::Request(const Ship &you, const Ship &victim, const Setup 
 	if(setup.isWalk)
 	{
 		out << ",\"walk\":1,\"dh\":" << (rules.DeckHeight() ? 1 : 0) << ",\"dfx\":" << (rules.DeckEffects() ? 1 : 0)
+			<< ",\"emg\":" << rules.DeckEmergencies() << ",\"fire\":" << (setup.isBurning ? 1 : 0)
+			<< ",\"fresh\":" << (setup.hasTakenOff ? 1 : 0)
 			<< ",\"hold\":" << you.Cargo().Used()
 			<< ",\"pay\":" << setup.salaries << ",\"owed\":" << setup.owed
 			<< ",\"pax\":" << you.Cargo().Passengers()
@@ -1364,6 +1368,66 @@ string BoardingBattle::StarMap(const PlayerInfo &player)
 				out << (isFirst ? "" : ",") << goal;
 			isFirst &= goal < 0;
 		}
+	out << "]}";
+	return out.str();
+}
+
+
+
+string BoardingBattle::NextSystems(const PlayerInfo &player)
+{
+	// Everywhere that one jump can take him. Each one: the name, how to show it, how dangerous it is from 0 to 4,
+	// whether there is somewhere to land, and whether the fuel is enough.
+	ostringstream out;
+	out << "{\"hops\":[";
+	const Ship *flagship = player.Flagship();
+	const System *here = flagship ? flagship->GetSystem() : nullptr;
+	if(here)
+	{
+		const ShipJumpNavigation &drive = flagship->JumpNavigation();
+		set<const System *> near;
+		if(drive.HasHyperdrive() || drive.HasJumpDrive())
+			near.insert(here->Links().begin(), here->Links().end());
+		if(drive.HasJumpDrive())
+		{
+			const set<const System *> &more = here->JumpNeighbors(drive.JumpRange());
+			near.insert(more.begin(), more.end());
+		}
+		vector<const System *> systems;
+		for(const System *system : near)
+			if(system->IsValid() && !system->Inaccessible() && player.HasSeen(*system))
+				systems.push_back(system);
+		sort(systems.begin(), systems.end(), [&here](const System *a, const System *b) -> bool {
+			return a->Position().Distance(here->Position()) < b->Position().Distance(here->Position());
+		});
+		if(systems.size() > 12)
+			systems.resize(12);
+		// The same scale as the danger map.
+		double safest = numeric_limits<double>::max();
+		double worst = 0.;
+		for(const auto &[name, system] : GameData::Systems())
+			if(system.IsValid() && !system.Inaccessible() && player.HasVisited(system) && system.Danger() > 0.)
+			{
+				safest = min(safest, system.Danger());
+				worst = max(worst, system.Danger());
+			}
+		bool isFirst = true;
+		for(const System *system : systems)
+		{
+			const bool isKnown = player.KnowsName(*system);
+			const double danger = player.HasVisited(*system) ? system->Danger() : 0.;
+			const int level = !player.HasVisited(*system) ? -1 : danger <= 0. ? 0 : safest >= worst ? 1
+				: 1 + static_cast<int>(round(3. * log(danger / safest) / log(worst / safest)));
+			bool isPort = false;
+			if(player.HasVisited(*system))
+				for(const StellarObject &object : system->Objects())
+					isPort |= object.HasValidPlanet() && object.GetPlanet()->IsInhabited();
+			const double cost = drive.GetCheapestJump(here, system).fuelCost;
+			out << (isFirst ? "[" : ",[") << Quote(system->TrueName()) << ',' << Quote(isKnown ? system->DisplayName() : "")
+				<< ',' << level << ',' << (isPort ? 1 : 0) << ',' << (cost > 0. && flagship->FuelLevel() >= cost ? 1 : 0) << ']';
+			isFirst = false;
+		}
+	}
 	out << "]}";
 	return out.str();
 }

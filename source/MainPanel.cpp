@@ -26,6 +26,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "RadialSelectionPanel.h"
 #include "Weapon.h"
 #include "shader/FillShader.h"
+#include "Rift.h"
 #include "shader/RingShader.h"
 #include "comparators/ByGivenOrder.h"
 #include "CategoryList.h"
@@ -76,6 +77,8 @@ namespace {
 	// many pixels, to open the action wheel.
 	constexpr Uint32 SHIP_MENU_HOLD_TIME = 300;
 	constexpr double SHIP_MENU_DRAG = 20.;
+	// Hold the picture of the ship for this long to open a rift.
+	constexpr Uint32 RIFT_HOLD_TIME = 3000;
 }
 
 
@@ -266,10 +269,21 @@ void MainPanel::StepGame()
 		isActive = false;
 	}
 
+	// Hold the picture of the ship, or the key, to open a rift.
+	if(!isActive || !SDL_GetKeyboardState(nullptr)[SDL_SCANCODE_BACKSLASH])
+		keyTime = 0;
 	if(!isActive)
 		pictureFinger = -1;
+	else if((pictureFinger != -1 && SDL_GetTicks() - pictureTime >= RIFT_HOLD_TIME && Rift::IsAvailable(player))
+			|| (keyTime && SDL_GetTicks() - keyTime >= RIFT_HOLD_TIME))
+	{
+		TryRift();
+		isActive = IsFlying();
+	}
 
 	engine.Step(isActive);
+	if(isActive && !engine.IsPaused() && !Helm::IsOn())
+		Helm::WatchFire(player);
 
 	if(isActive && !engine.IsPaused())
 		player.StepMissionTimers(GetUI());
@@ -529,7 +543,9 @@ bool MainPanel::KeyDown(SDL_Keycode key, Uint16 mod, const Command &command, boo
 	if(player.IsDead())
 		return true;
 
-	if(command.Has(Command::MAP | Command::INFO | Command::MESSAGE_LOG | Command::HAIL | Command::HELP))
+	if(key == SDLK_BACKSLASH && !command && isNewPress && Rift::IsAvailable(player))
+		keyTime = max<Uint32>(1, SDL_GetTicks());
+	else if(command.Has(Command::MAP | Command::INFO | Command::MESSAGE_LOG | Command::HAIL | Command::HELP))
 		show = command;
 	else if (command.Has(Command::HAIL_PLANET))
 		show = command;
@@ -671,6 +687,7 @@ bool MainPanel::FingerDown(int x, int y, int fid)
 		if(pictureFinger == -1 && IsOnShipPicture(Point(x, y)))
 		{
 			pictureFinger = fid;
+			pictureTime = SDL_GetTicks();
 			return true;
 		}
 		// The joystick comes first, so that steering with one finger and touching
@@ -945,6 +962,25 @@ void MainPanel::ShowShipMenu()
 	menu->AddOption("ui/icon_walk", "Walk my ship", [this]() { WalkShip(); }, WalkPanel::IsPossible(player));
 
 	GetUI().Push(menu);
+}
+
+
+
+void MainPanel::TryRift()
+{
+	pictureFinger = -1;
+	keyTime = 0;
+	engine.Wait();
+	if(!Rift::IsAvailable(player))
+		return;
+	const string why = Rift::WhyNot(player, engine);
+	// From the station, he chooses where it leads.
+	if(why.empty() && Rift::IsThere(player))
+		GetUI().Push(new RiftMapPanel(player, engine));
+	else if(why.empty())
+		GetUI().Push(new RiftPanel(player, engine));
+	else
+		Messages::Add({why, GameData::MessageCategories().Get("high")});
 }
 
 

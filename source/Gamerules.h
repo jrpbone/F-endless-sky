@@ -179,6 +179,7 @@ public:
 	static const std::string DECK_SPEED;
 	static const std::string DECK_HEIGHT;
 	static const std::string DECK_EFFECTS;
+	static const std::string DECK_EMERGENCIES;
 	static const std::string LOUD_MUSIC;
 	static const std::string STEALTH_MUSIC;
 
@@ -295,6 +296,8 @@ public:
 	double DeckSpeed() const;
 	bool DeckHeight() const;
 	bool DeckEffects() const;
+	// How often something goes wrong on the player's ship: never, normal or often.
+	int DeckEmergencies() const;
 
 	bool operator==(const Gamerules &other) const;
 
@@ -385,6 +388,7 @@ private:
 		double boardingBattleSpeed = .05;
 		bool boardingLoseShip = true;
 		bool boardingDefense = true;
+		int deckEmergencies = 1;
 		double deckSpeed = .1;
 		bool deckHeight = true;
 		bool deckEffects = true;

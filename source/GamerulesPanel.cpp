@@ -429,6 +429,7 @@ void GamerulesPanel::DrawGamerules()
 		Gamerules::DECK_SPEED,
 		Gamerules::DECK_HEIGHT,
 		Gamerules::DECK_EFFECTS,
+		Gamerules::DECK_EMERGENCIES,
 		Gamerules::BOARDING_SUBTITLES,
 		Gamerules::LOUD_MUSIC,
 		Gamerules::STEALTH_MUSIC,

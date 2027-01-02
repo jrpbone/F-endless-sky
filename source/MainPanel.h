@@ -127,6 +127,9 @@ private:
 
 	// A tap on the picture of the ship leads to its deck. Whoever holds it goes somewhere else.
 	int pictureFinger = -1;
+	Uint32 pictureTime = 0;
+	Uint32 keyTime = 0;
+	void TryRift();
 
 	// A finger on the list of escorts scrolls it, or selects a ship if it does not move.
 	int escortFinger = -1;

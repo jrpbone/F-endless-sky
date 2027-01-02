@@ -2019,6 +2019,8 @@ void WalkPanel::Talk()
 			cooled = chrono::steady_clock::now();
 			coolEnd = cooled + chrono::seconds(60);
 		}
+		else if(line == "hops")
+			BoardingBattle::Send(BoardingBattle::NextSystems(player));
 		else if(line == "map")
 			BoardingBattle::Send(BoardingBattle::StarMap(player));
 		else if(line == "rift" || line.starts_with("rift "))
@@ -2127,6 +2129,8 @@ BoardingBattle::Setup WalkPanel::DescribeDeck() const
 	setup.salaries = player.Salaries();
 	setup.owed = player.Accounts().CrewSalariesOwed();
 	setup.hasRift = Rift::IsAvailable(player);
+	setup.isBurning = Helm::TakeFire();
+	setup.hasTakenOff = Helm::TakeTakeOff();
 	// The deck loads the rooms of a station before he flies into it.
 	const StellarObject *station = you->GetSystem() ? StationPanel::Find(*you->GetSystem()) : nullptr;
 	setup.isAtStation = station;

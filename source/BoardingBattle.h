@@ -143,6 +143,9 @@ public:
 		// The player's own ship is being boarded. The "victim" is the ship that attacks.
 		bool isDefense = false;
 		// The player only walks around in his own ship.
+		// A fire that broke out while he was not on the deck.
+		bool isBurning = false;
+		bool hasTakenOff = false;
 		bool isWalk = false;
 		// The player only moves the things inside his ship, while it is landed.
 		bool isArranging = false;
@@ -236,6 +239,8 @@ public:
 	static std::string Nearby(const Ship &ship);
 	// The systems that the player knows, and his route.
 	static std::string StarMap(const PlayerInfo &player);
+	// The systems that one jump can take him to, for the second in command.
+	static std::string NextSystems(const PlayerInfo &player);
 	// Get what the battle handed over, or an empty string if it is not over yet.
 	static std::string Poll();
 	// Check if the battle has covered the game for a while, so that nobody can see the game.

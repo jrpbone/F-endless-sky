@@ -20,9 +20,11 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include "Gamerules.h"
 #include "Government.h"
 #include "Hardpoint.h"
+#include "Messages.h"
 #include "Outfit.h"
 #include "PlayerInfo.h"
 #include "Projectile.h"
+#include "Random.h"
 #include "RoutePlan.h"
 #include "Ship.h"
 #include "System.h"
@@ -34,6 +36,7 @@ this program. If not, see <https://www.gnu.org/licenses/>.
 #include <deque>
 #include <map>
 #include <sstream>
+#include <utility>
 
 using namespace std;
 
@@ -58,6 +61,11 @@ namespace {
 	double wantedPitch = 0.;
 	// He wants to go back to the height of the planets.
 	bool isLeveling = false;
+	// A fire on board while the player flies the ship from outside. His second in command takes care of it.
+	int fire = 0;
+	bool hasTakenOff = false;
+	double lastHull = 0.;
+	const Ship *lastShip = nullptr;
 	optional<Point> glide;
 	double pace = 1.;
 	double wait = 0.;
@@ -325,6 +333,15 @@ void Helm::Handle(PlayerInfo &player, const list<shared_ptr<Ship>> &ships, const
 		if(!flagship->IsDestroyed() && hull > 0.)
 			flagship->SetCondition(flagship->ShieldLevel(), min(flagship->MaxHull(), flagship->HullLevel() + hull));
 	}
+	else if(key == "burn")
+	{
+		// A fire on board, or a coolant leak.
+		double hull = 0.;
+		double heat = 0.;
+		in >> hull >> heat;
+		if(!flagship->IsDestroyed() && !flagship->IsDisabled())
+			flagship->Burn(clamp(hull, 0., .01), clamp(heat, 0., .01));
+	}
 	else if(key == "pace")
 	{
 		in >> pace;
@@ -386,6 +403,66 @@ void Helm::Handle(PlayerInfo &player, const list<shared_ptr<Ship>> &ships, const
 		plan.insert(plan.begin(), more.begin(), more.end());
 		player.SetTravelDestination(nullptr);
 	}
+}
+
+
+
+void Helm::WatchFire(const PlayerInfo &player)
+{
+	static constexpr int LENGTH = 60 * 40;
+	static constexpr int PAUSE = 60 * 180;
+	const Ship *flagship = player.Flagship();
+	const int often = GameData::GetGamerules().DeckEmergencies();
+	if(!flagship || flagship != lastShip || !often || player.GetPlanet() || flagship->IsDisabled() || flagship->IsDestroyed())
+	{
+		fire = 0;
+		lastShip = flagship;
+		lastHull = flagship ? flagship->HullLevel() : 0.;
+		return;
+	}
+	const double hull = flagship->HullLevel();
+	const bool isHit = hull < lastHull - .001 && flagship->ShieldLevel() <= 0.;
+	lastHull = hull;
+	const auto tell = [&player](const string &text) -> void {
+		Messages::Add({text, GameData::MessageCategories().Get("normal")});
+	};
+	const bool hasHelp = flagship->Crew() > 1;
+	if(fire > 0 && !--fire)
+	{
+		tell(hasHelp ? "Your crew put out the fire on board." : "The fire on board is out.");
+		fire = -PAUSE;
+	}
+	else if(fire < 0)
+		++fire;
+	else if(!fire && isHit && hull < .5 * flagship->MaxHull() && !Random::Int(often > 1 ? 5 : 15))
+	{
+		tell(hasHelp ? "Fire on board! Your second in command is sending people." : "Fire on board!");
+		fire = LENGTH;
+	}
+}
+
+
+
+void Helm::NoteTakeOff()
+{
+	hasTakenOff = true;
+}
+
+
+
+bool Helm::TakeTakeOff()
+{
+	return exchange(hasTakenOff, false);
+}
+
+
+
+bool Helm::TakeFire()
+{
+	const bool isBurning = fire > 0;
+	if(isBurning)
+		fire = -60 * 180;
+	return isBurning;
 }
 
 
